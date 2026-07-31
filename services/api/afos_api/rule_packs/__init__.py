@@ -33,6 +33,8 @@ from afos_api.rule_packs.models import (
     ValidationIssue,
     ValidationReport,
 )
+from afos_api.rule_packs.runner import run_candidate_tests
+from afos_api.rule_packs.runner_models import TestRunOutcome
 from afos_api.rule_packs.validator import validate_draft_rule_pack
 
 __all__ = [
@@ -55,6 +57,7 @@ __all__ = [
     "NormativeSource",
     "PublicationCandidate",
     "SourceVerificationStatus",
+    "TestRunOutcome",
     "ValidationIssue",
     "ValidationReport",
     "canonicalize_semantic_projection",
@@ -63,5 +66,6 @@ __all__ = [
     "load_editorial_document",
     "parse_editorial_yaml",
     "prepare_candidate",
+    "run_candidate_tests",
     "validate_draft_rule_pack",
 ]

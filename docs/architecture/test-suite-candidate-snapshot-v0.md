@@ -7,7 +7,8 @@ artifact locali corrispondenti in una `PublicationCandidate` immutabile nello st
 boundary `READY_FOR_TEST`.
 
 Il candidato non è approvato, pubblicato o eseguibile. Conserva esclusivamente regole
-`DRAFT / UNVALIDATED` e prepara una snapshot verificabile per il runner futuro.
+`DRAFT / UNVALIDATED` e prepara una snapshot verificabile per il
+[`Deterministic Test Runner v0`](deterministic-test-runner-v0.md).
 
 Il boundary non usa rete, database, LLM, clock implicito o input come codice. Non chiama
 `evaluate_rule` o `aggregate_results`.
@@ -179,12 +180,13 @@ BLOCKED ⇔ candidate assente e almeno un errore
 Un report `READY` richiede candidate ID, pack ID e pack version. L'outcome richiede che
 tutti e tre coincidano con il candidato.
 
-## Incrementi successivi
+## Runner implementato e incrementi successivi
 
-La PR #2C introdurrà runner, copie temporanee realmente rivalidate senza
-`model_copy(update=...)`, `evaluate_rule`, `aggregate_results`, coverage e test report
-hash. Il runner v0 bloccherà fail-closed predicate applicability con lo stesso fact path
-del requisito; non implementerà un solver generale delle combinazioni same-path.
+La PR #2C implementa il runner deterministico separato: rivalida il candidato, crea
+copie temporanee realmente validate senza `model_copy(update=...)`, chiama
+`evaluate_rule` e `aggregate_results`, calcola direct/execution coverage e produce un
+test report hash-bound. Predicate applicability con lo stesso fact path del requisito
+blocca fail-closed; non viene introdotto un solver generale same-path.
 
 La PR #2D introdurrà approval legata almeno a candidate hash, test report hash e
 publication policy version, lifecycle, release ed `ExecutableRulePack`.

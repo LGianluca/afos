@@ -238,6 +238,21 @@ def valid_aggregate_test_suite() -> dict[str, object]:
     }
 
 
+def passing_aggregate_test_suite(
+    rule_ids: tuple[str, ...] = ("IT.PIE.TEST.001",),
+) -> dict[str, object]:
+    suite = valid_aggregate_test_suite()
+    rule_case = valid_rule_test_case()
+    case = suite["cases"][0]  # type: ignore[index]
+    case["facts"] = copy.deepcopy(rule_case["facts"])  # type: ignore[index]
+    expected = case["expected_result"]  # type: ignore[index]
+    expected["total_rules"] = len(rule_ids)  # type: ignore[index]
+    expected["counts"]["passed"] = len(rule_ids)  # type: ignore[index]
+    expected["evaluated_rule_ids"] = list(rule_ids)  # type: ignore[index]
+    expected["applicable_rule_ids"] = list(rule_ids)  # type: ignore[index]
+    return suite
+
+
 def encode_yaml_compatible(payload: object) -> bytes:
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
 
@@ -273,3 +288,104 @@ def write_pack(
         manifest.update(copy.deepcopy(manifest_changes))
     (root / "manifest.yaml").write_bytes(encode_yaml_compatible(manifest))
     return root
+
+
+def prepared_candidate(
+    root: Path,
+    *,
+    suites: dict[str, dict[str, object]] | None = None,
+    second_rule: bool = False,
+    rule_changes: dict[str, object] | None = None,
+):
+    """Build a fully ready synthetic candidate for runner contract tests."""
+    from afos_api.rule_packs import (
+        load_declared_candidate_documents,
+        prepare_candidate,
+        validate_draft_rule_pack,
+    )
+
+    payloads = suites or {"rules.yaml": valid_rule_test_suite()}
+    pack = write_pack(
+        root,
+        manifest_changes={"interpretations": [approved_interpretation()]},
+        rule_changes=rule_changes,
+        test_vectors={name: encode_yaml_compatible(value) for name, value in payloads.items()},
+    )
+    if second_rule:
+        second = valid_rule()
+        second.update(id="IT.PIE.TEST.002", title="Second synthetic rule")
+        second_content = encode_yaml_compatible(second)
+        second_path = pack / "rules" / "RULE-002.yaml"
+        second_path.write_bytes(second_content)
+        manifest_path = pack / "manifest.yaml"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["rule_files"].append(
+            {
+                "path": "rules/RULE-002.yaml",
+                "rule_id": "IT.PIE.TEST.002",
+                "rule_version": "1.0.0",
+                "source_sha256": hashlib.sha256(second_content).hexdigest(),
+            }
+        )
+        manifest_path.write_bytes(encode_yaml_compatible(manifest))
+    draft = validate_draft_rule_pack(pack)
+    documents = load_declared_candidate_documents(pack, draft)
+    outcome = prepare_candidate(
+        draft,
+        documents,
+        candidate_id="candidate-001",
+        created_at="2026-07-31T10:00:00Z",
+        created_by="owner-id",
+    )
+    assert outcome.candidate is not None
+    return outcome.candidate
+
+
+def prepared_candidate_with_rule_count(root: Path, rule_count: int):
+    """Build a genuinely validated candidate with a configurable rule count."""
+    from afos_api.rule_packs import (
+        LoaderLimits,
+        load_declared_candidate_documents,
+        prepare_candidate,
+        validate_draft_rule_pack,
+    )
+
+    if rule_count < 1:
+        raise ValueError("rule_count must be positive")
+    pack = write_pack(
+        root,
+        manifest_changes={"interpretations": [approved_interpretation()]},
+        test_vectors={"rules.yaml": encode_yaml_compatible(valid_rule_test_suite())},
+    )
+    manifest_path = pack / "manifest.yaml"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for index in range(2, rule_count + 1):
+        rule = valid_rule()
+        rule_id = f"IT.PIE.TEST.{index:03}"
+        source_file = f"rules/RULE-{index:03}.yaml"
+        rule.update(id=rule_id, title=f"Synthetic rule {index:03}")
+        content = encode_yaml_compatible(rule)
+        (pack / source_file).write_bytes(content)
+        manifest["rule_files"].append(
+            {
+                "path": source_file,
+                "rule_id": rule_id,
+                "rule_version": "1.0.0",
+                "source_sha256": hashlib.sha256(content).hexdigest(),
+            }
+        )
+    manifest_path.write_bytes(encode_yaml_compatible(manifest))
+    limits = LoaderLimits(max_rules=rule_count)
+    draft = validate_draft_rule_pack(pack, limits=limits)
+    documents = load_declared_candidate_documents(pack, draft, limits=limits)
+    outcome = prepare_candidate(
+        draft,
+        documents,
+        candidate_id=f"candidate-{rule_count}",
+        created_at="2026-07-31T10:00:00Z",
+        created_by="owner-id",
+        limits=limits,
+    )
+    assert outcome.candidate is not None
+    assert len(outcome.candidate.rules) == rule_count
+    return outcome.candidate
