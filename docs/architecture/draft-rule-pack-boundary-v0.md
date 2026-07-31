@@ -129,3 +129,17 @@ I messaggi non contengono stack trace, sorgente, valori documentali o path assol
 I test vector sono byte opachi: vengono controllati soltanto path, presenza, dimensione,
 inventario e source hash. Parsing, modelli, esecuzione, transizioni e publication gate
 sono fuori dal v0 DRAFT.
+
+## Handoff verso Candidate Snapshot v0
+
+Il contratto [`test-suite-candidate-snapshot-v0.md`](test-suite-candidate-snapshot-v0.md)
+rilegge la snapshot dichiarata, ricomputa i digest e interpreta esclusivamente i file
+test tramite lo stesso `RestrictedSafeLoader`. La preparation rivalida autonomamente
+anche dimensioni per tipo, dimensione pack e numero di documenti: non assume che gli
+input siano già passati dall'helper del loader. Il Draft Boundary non cambia semantica:
+continua a restituire regole `DRAFT / UNVALIDATED` e test opachi.
+
+La candidate preparation può risolvere soltanto i warning
+`PUBLICATION_GATE_NOT_EVALUATED` e `TEST_VECTOR_CONTENT_NOT_EVALUATED`; ogni altro
+warning draft resta bloccante. Il candidato risultante è soltanto `READY_FOR_TEST`, non
+è eseguibile e non rappresenta approvazione o pubblicazione.
