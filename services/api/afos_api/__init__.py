@@ -1,0 +1,2 @@
+"""AFOS domain API."""
+

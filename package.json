@@ -1,0 +1,19 @@
+{
+  "name": "afos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AFOS — Agentic Finance OS by Yepa Research S.r.l.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @afos/web",
+    "build": "npm run build --workspace @afos/web",
+    "typecheck": "npm run typecheck --workspace @afos/web",
+    "check": "npm run typecheck && npm run build"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
+

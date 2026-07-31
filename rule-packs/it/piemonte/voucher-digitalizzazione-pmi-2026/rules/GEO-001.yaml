@@ -1,0 +1,32 @@
+schema_version: afos.rule/v0.1
+id: IT.PIE.VDPMI2026.ELIG.GEO.001
+measure_id: IT.PIE.VDPMI2026
+measure_version: DRAFT
+jurisdiction: IT-21
+title: Unità operativa interessata in Piemonte
+status: DRAFT
+binding_level: UNVALIDATED
+source_ref: PENDING
+interpretation_id: PENDING
+severity: HARD
+subject_scope: OPERATING_UNIT
+input_contract:
+  - path: operating_unit.region_code
+    type: enum:IT_REGIONS
+    required: true
+predicate:
+  op: equals
+  left:
+    fact: operating_unit.region_code
+  right:
+    literal: IT-21
+messages:
+  pass: L'unità operativa dichiarata risulta in Piemonte.
+  fail: L'unità operativa non risulta in Piemonte.
+  unknown: Indicare e documentare l'unità operativa interessata.
+tests:
+  - T.GEO.001.POS
+  - T.GEO.001.NEG
+  - T.GEO.001.MISSING
+  - T.GEO.001.CONFLICT
+
