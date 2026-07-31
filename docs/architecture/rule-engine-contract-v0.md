@@ -240,9 +240,17 @@ quelli con `evaluation_stage = REQUIREMENT`.
 - L'engine non interpreta norme e non accetta output LLM come decisione.
 - Una regola non approvata, non validata o priva di fonti complete non viene valutata.
 
+## Confine dei Rule Pack
+
+Il caricamento editoriale DRAFT è definito in
+[`draft-rule-pack-boundary-v0.md`](draft-rule-pack-boundary-v0.md). Il boundary converte
+esplicitamente i DTO YAML nel modello `Rule`, ma restituisce soltanto regole
+`DRAFT / UNVALIDATED` e non abilita l'esecuzione. Publication gate e test vector restano
+separati dal Rule Engine.
+
 ## Funzionalità rinviate
 
-- loader e type-checker dei Rule Pack YAML;
+- publication gate ed esecuzione dei test vector dei Rule Pack;
 - migrazione e rilascio di `GEO-001.yaml`;
 - severity diverse da `HARD` e outcome `CONDITIONAL`;
 - operatori logici, regex, range, arithmetic e valori osservati lista;
