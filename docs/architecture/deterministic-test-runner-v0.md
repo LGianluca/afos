@@ -124,5 +124,9 @@ stack trace, messaggi grezzi, durata macchina o timestamp impliciti.
 
 Il runner v0 è sequenziale, supporta `AlwaysApplicability` e predicate su fact path
 diverso, e non risolve combinazioni same-path. Non approva regole, non crea pack
-eseguibili e non applica soglie. La futura PR #2D userà il report hash-bound come input
-di una policy di pubblicazione e review umana separata.
+eseguibili e non applica soglie.
+
+La [Publication Policy Evaluation v0](publication-policy-evaluation-v0.md) usa il report
+hash-bound come input, lo confronta con il catalogo ricostruito dal candidato e applica
+soglie e condizioni senza rieseguire test. Anche una policy soddisfatta resta distinta
+dalla futura review e approval umana della PR #2E.

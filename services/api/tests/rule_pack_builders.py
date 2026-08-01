@@ -389,3 +389,55 @@ def prepared_candidate_with_rule_count(root: Path, rule_count: int):
     assert outcome.candidate is not None
     assert len(outcome.candidate.rules) == rule_count
     return outcome.candidate
+
+
+def completed_test_report(candidate, *, run_id: str = "run-policy-001"):
+    """Build a validated deterministic report for publication-policy tests."""
+    from afos_api.rule_packs import run_candidate_tests
+
+    outcome = run_candidate_tests(
+        candidate,
+        run_id=run_id,
+        executed_at="2026-07-31T11:00:00Z",
+        executed_by="tester-id",
+    )
+    assert outcome.test_report is not None
+    return outcome.test_report
+
+
+def valid_publication_policy(**changes):
+    """Build a hash-coherent v0 publication policy with permissive defaults."""
+    from afos_api.rule_packs.publication_policy_hashes import (
+        publication_policy_record_sha256,
+    )
+    from afos_api.rule_packs.publication_policy_models import (
+        CANDIDATE_CONTRACT_VERSION,
+        RULE_ENGINE_CONTRACT_VERSION,
+        RUNNER_CONTRACT_VERSION,
+        PublicationPolicyV0,
+    )
+
+    values = {
+        "schema_version": "afos.publication-policy/v0",
+        "policy_id": "policy-v0",
+        "policy_version": "1.0.0",
+        "candidate_contract_version": CANDIDATE_CONTRACT_VERSION,
+        "runner_contract_version": RUNNER_CONTRACT_VERSION,
+        "rule_engine_contract_version": RULE_ENGINE_CONTRACT_VERSION,
+        "require_test_report_passed": True,
+        "minimum_direct_coverage_basis_points": 0,
+        "minimum_execution_coverage_basis_points": 0,
+        "minimum_direct_cases_per_rule": 0,
+        "minimum_aggregate_case_count": 0,
+        "required_direct_rule_states_per_rule": (),
+        "required_direct_reason_codes_per_rule": (),
+        "required_aggregate_states": (),
+        "required_aggregate_reason_codes": (),
+        "target_pack_id": None,
+        "target_pack_version": None,
+        "target_measure_id": None,
+        "target_measure_version": None,
+    }
+    values.update(changes)
+    digest = publication_policy_record_sha256(**values)
+    return PublicationPolicyV0(**values, policy_sha256=digest)
