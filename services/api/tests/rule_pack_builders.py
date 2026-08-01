@@ -441,3 +441,55 @@ def valid_publication_policy(**changes):
     values.update(changes)
     digest = publication_policy_record_sha256(**values)
     return PublicationPolicyV0(**values, policy_sha256=digest)
+
+
+def completed_policy_evaluation(candidate, report, policy):
+    """Build a validated policy evaluation for approval-boundary tests."""
+    from afos_api.rule_packs import evaluate_publication_policy
+
+    outcome = evaluate_publication_policy(
+        candidate,
+        report,
+        policy,
+        evaluation_id="policy-evaluation-001",
+        evaluated_at="2026-07-31T12:00:00Z",
+        evaluated_by="policy-reviewer-id",
+    )
+    assert outcome.evaluation is not None
+    return outcome.evaluation
+
+
+def valid_approval_attestation(candidate, report, policy, evaluation, **changes):
+    """Build a hash-coherent approval attestation with explicit artifact binding."""
+    from afos_api.rule_packs.approval_hashes import (
+        approval_attestation_record_sha256,
+    )
+    from afos_api.rule_packs.approval_models import (
+        APPROVAL_CONTRACT_VERSION,
+        ApprovalAttestationV0,
+        ApprovalDecision,
+        ApprovalRole,
+    )
+
+    values = {
+        "schema_version": "afos.approval-attestation/v0",
+        "approval_contract_version": APPROVAL_CONTRACT_VERSION,
+        "attestation_id": "attestation-owner-001",
+        "role": ApprovalRole.MEASURE_OWNER,
+        "decision": ApprovalDecision.APPROVE,
+        "actor_id": "owner-id",
+        "attested_at": "2026-07-31T13:00:00Z",
+        "decision_record_id": "decision-owner-001",
+        "candidate_id": candidate.candidate_id,
+        "candidate_sha256": candidate.candidate_sha256,
+        "test_run_id": report.run_id,
+        "test_report_sha256": report.test_report_sha256,
+        "policy_id": policy.policy_id,
+        "policy_version": policy.policy_version,
+        "policy_sha256": policy.policy_sha256,
+        "policy_evaluation_id": evaluation.evaluation_id,
+        "policy_evaluation_sha256": evaluation.policy_evaluation_sha256,
+    }
+    values.update(changes)
+    digest = approval_attestation_record_sha256(**values)
+    return ApprovalAttestationV0(**values, attestation_sha256=digest)

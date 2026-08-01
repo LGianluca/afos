@@ -127,5 +127,8 @@ non chiama `evaluate_rule` o `aggregate_results`, non usa `eval`/`exec` e non es
 dati documentali. Non produce approvazioni, firme, release hash o
 `ExecutableRulePack`.
 
-La PR #2E potrà consumare `candidate_sha256`, `test_report_sha256`, `policy_sha256` e
-`policy_evaluation_sha256` per un processo umano separato di review e approval.
+L'[Human Approval Record v0](human-approval-record-v0.md) consuma
+`candidate_sha256`, `test_report_sha256`, `policy_sha256` e
+`policy_evaluation_sha256`, riproduce questa valutazione e registra separatamente la
+decisione dei due ruoli umani. Anche un approval record `APPROVED` non pubblica né
+rilascia il Rule Pack.
