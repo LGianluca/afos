@@ -1,0 +1,29 @@
+schema_version: afos.rule/v0
+id: IT.PIE.VDPMI2026.SUBJ.010
+rule_version: 0.1.0
+measure_id: IT.PIE.VDPMI2026
+interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.010
+interpretation_version: 0.1.0
+lifecycle_status: DRAFT
+binding_level: UNVALIDATED
+title: Conformità agli obblighi sulle polizze catastrofali
+fact_path: applicant.catastrophe_insurance_obligations_compliant
+operator: equals
+expected:
+  type: boolean
+  value: true
+severity: HARD
+applicability:
+  mode: always
+messages:
+  pass_message: Gli obblighi di stipula delle polizze catastrofali risultano rispettati.
+  fail: Gli obblighi di stipula delle polizze catastrofali non risultano rispettati.
+  unknown: La conformità agli obblighi sulle polizze catastrofali non è verificabile.
+  not_applicable: Il requisito non è applicabile nel periodo di efficacia considerato.
+  conflict: Le evidenze sulla conformità agli obblighi assicurativi sono discordanti.
+normative_references:
+  - source_id: IT.PIE.VDPMI2026.BANDO
+    source_version: V7_17.07.2026
+    locator: Art. 4, comma 1, lettera j)
+effective_from: 2026-10-22
+effective_to: 2026-12-15

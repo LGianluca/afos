@@ -1,0 +1,192 @@
+schema_version: afos.rule-test-suite/v0
+suite_id: IT.PIE.VDPMI2026.SUBJ.008.SUITE
+pack_id: IT.PIE.VDPMI2026
+pack_version: 0.1.0
+cases:
+  - test_case_id: SUBJ.008.PASS
+    rule_id: IT.PIE.VDPMI2026.SUBJ.008
+    rule_version: 0.1.0
+    evaluation_context:
+      evaluation_id: SUBJ.008.PASS
+      as_of: 2026-10-22
+    facts:
+      facts:
+        - path: applicant.durc_is_regular
+          observations:
+            - value:
+                type: boolean
+                value: true
+              evidence:
+                evidence_id: EV.SUBJ.008.PASS.001
+                source_id: SYNTHETIC.TEST.VECTOR
+                source_type: HUMAN_DECLARATION
+                document_id: null
+                document_version: null
+                page: null
+                locator: caso editoriale sintetico
+                extraction_method: HUMAN_DECLARED
+              observed_at: 2026-10-22T10:00:00Z
+              effective_date: 2026-10-22
+              observation_version: synthetic-v1
+    expected_result:
+      evaluation_id: SUBJ.008.PASS
+      rule_id: IT.PIE.VDPMI2026.SUBJ.008
+      rule_version: 0.1.0
+      state: PASS
+      reason_code: PREDICATE_SATISFIED
+      evaluation_stage: REQUIREMENT
+      severity: HARD
+      message: La regolarità contributiva ai fini DURC risulta soddisfatta.
+      observed:
+        type: boolean
+        value: true
+      expected:
+        type: boolean
+        value: true
+      applicability_evidence_ids: []
+      used_evidence_ids: [EV.SUBJ.008.PASS.001]
+      conflicting_evidence_ids: []
+      normative_references:
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h)
+      as_of: 2026-10-22
+  - test_case_id: SUBJ.008.FAIL
+    rule_id: IT.PIE.VDPMI2026.SUBJ.008
+    rule_version: 0.1.0
+    evaluation_context:
+      evaluation_id: SUBJ.008.FAIL
+      as_of: 2026-10-22
+    facts:
+      facts:
+        - path: applicant.durc_is_regular
+          observations:
+            - value:
+                type: boolean
+                value: false
+              evidence:
+                evidence_id: EV.SUBJ.008.FAIL.001
+                source_id: SYNTHETIC.TEST.VECTOR
+                source_type: HUMAN_DECLARATION
+                document_id: null
+                document_version: null
+                page: null
+                locator: caso editoriale sintetico
+                extraction_method: HUMAN_DECLARED
+              observed_at: 2026-10-22T10:00:00Z
+              effective_date: 2026-10-22
+              observation_version: synthetic-v1
+    expected_result:
+      evaluation_id: SUBJ.008.FAIL
+      rule_id: IT.PIE.VDPMI2026.SUBJ.008
+      rule_version: 0.1.0
+      state: FAIL
+      reason_code: PREDICATE_NOT_SATISFIED
+      evaluation_stage: REQUIREMENT
+      severity: HARD
+      message: Risultano violazioni ostative al rilascio del DURC.
+      observed:
+        type: boolean
+        value: false
+      expected:
+        type: boolean
+        value: true
+      applicability_evidence_ids: []
+      used_evidence_ids: [EV.SUBJ.008.FAIL.001]
+      conflicting_evidence_ids: []
+      normative_references:
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h)
+      as_of: 2026-10-22
+  - test_case_id: SUBJ.008.UNKNOWN
+    rule_id: IT.PIE.VDPMI2026.SUBJ.008
+    rule_version: 0.1.0
+    evaluation_context:
+      evaluation_id: SUBJ.008.UNKNOWN
+      as_of: 2026-10-22
+    facts:
+      facts:
+        []
+    expected_result:
+      evaluation_id: SUBJ.008.UNKNOWN
+      rule_id: IT.PIE.VDPMI2026.SUBJ.008
+      rule_version: 0.1.0
+      state: UNKNOWN
+      reason_code: MISSING_FACT
+      evaluation_stage: REQUIREMENT
+      severity: HARD
+      message: La regolarità contributiva ai fini DURC non è disponibile o verificabile.
+      observed: null
+      expected:
+        type: boolean
+        value: true
+      applicability_evidence_ids: []
+      used_evidence_ids: []
+      conflicting_evidence_ids: []
+      normative_references:
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h)
+      as_of: 2026-10-22
+  - test_case_id: SUBJ.008.CONFLICT
+    rule_id: IT.PIE.VDPMI2026.SUBJ.008
+    rule_version: 0.1.0
+    evaluation_context:
+      evaluation_id: SUBJ.008.CONFLICT
+      as_of: 2026-10-22
+    facts:
+      facts:
+        - path: applicant.durc_is_regular
+          observations:
+            - value:
+                type: boolean
+                value: true
+              evidence:
+                evidence_id: EV.SUBJ.008.CONFLICT.001
+                source_id: SYNTHETIC.TEST.VECTOR
+                source_type: HUMAN_DECLARATION
+                document_id: null
+                document_version: null
+                page: null
+                locator: caso editoriale sintetico
+                extraction_method: HUMAN_DECLARED
+              observed_at: 2026-10-22T10:00:00Z
+              effective_date: 2026-10-22
+              observation_version: synthetic-v1
+            - value:
+                type: boolean
+                value: false
+              evidence:
+                evidence_id: EV.SUBJ.008.CONFLICT.002
+                source_id: SYNTHETIC.TEST.VECTOR
+                source_type: HUMAN_DECLARATION
+                document_id: null
+                document_version: null
+                page: null
+                locator: caso editoriale sintetico
+                extraction_method: HUMAN_DECLARED
+              observed_at: 2026-10-22T10:00:00Z
+              effective_date: 2026-10-22
+              observation_version: synthetic-v1
+    expected_result:
+      evaluation_id: SUBJ.008.CONFLICT
+      rule_id: IT.PIE.VDPMI2026.SUBJ.008
+      rule_version: 0.1.0
+      state: CONFLICT
+      reason_code: EVIDENCE_CONFLICT
+      evaluation_stage: REQUIREMENT
+      severity: HARD
+      message: Le evidenze sulla regolarità contributiva ai fini DURC sono discordanti.
+      observed: null
+      expected:
+        type: boolean
+        value: true
+      applicability_evidence_ids: []
+      used_evidence_ids: [EV.SUBJ.008.CONFLICT.001, EV.SUBJ.008.CONFLICT.002]
+      conflicting_evidence_ids: [EV.SUBJ.008.CONFLICT.001, EV.SUBJ.008.CONFLICT.002]
+      normative_references:
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h)
+      as_of: 2026-10-22
