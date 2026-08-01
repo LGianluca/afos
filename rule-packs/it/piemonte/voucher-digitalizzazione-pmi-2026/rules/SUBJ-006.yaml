@@ -1,0 +1,29 @@
+schema_version: afos.rule/v0
+id: IT.PIE.VDPMI2026.SUBJ.006
+rule_version: 0.1.0
+measure_id: IT.PIE.VDPMI2026
+interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.006
+interpretation_version: 0.1.0
+lifecycle_status: DRAFT
+binding_level: UNVALIDATED
+title: Assenza di sanzioni interdittive o divieto di contrarre con la PA
+fact_path: applicant.has_public_contracting_prohibition
+operator: equals
+expected:
+  type: boolean
+  value: false
+severity: HARD
+applicability:
+  mode: always
+messages:
+  pass_message: Non risultano sanzioni interdittive o divieti di contrarre con la pubblica amministrazione.
+  fail: Risulta una sanzione interdittiva o un divieto di contrarre con la pubblica amministrazione.
+  unknown: L'assenza di sanzioni interdittive o divieti di contrarre non è verificabile.
+  not_applicable: Il requisito non è applicabile nel periodo di efficacia considerato.
+  conflict: Le evidenze su sanzioni interdittive o divieti di contrarre sono discordanti.
+normative_references:
+  - source_id: IT.PIE.VDPMI2026.BANDO
+    source_version: V7_17.07.2026
+    locator: Art. 4, comma 1, lettera f)
+effective_from: 2026-10-22
+effective_to: 2026-12-15

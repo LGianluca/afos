@@ -1,0 +1,29 @@
+schema_version: afos.rule/v0
+id: IT.PIE.VDPMI2026.SUBJ.004
+rule_version: 0.1.0
+measure_id: IT.PIE.VDPMI2026
+interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.004
+interpretation_version: 0.1.0
+lifecycle_status: DRAFT
+binding_level: UNVALIDATED
+title: Assenza di forniture in essere con Unioncamere Piemonte
+fact_path: applicant.has_active_supply_with_unioncamere_piemonte
+operator: equals
+expected:
+  type: boolean
+  value: false
+severity: HARD
+applicability:
+  mode: always
+messages:
+  pass_message: Non risultano forniture in essere con Unioncamere Piemonte.
+  fail: Risulta almeno una fornitura in essere con Unioncamere Piemonte.
+  unknown: L'assenza di forniture in essere con Unioncamere Piemonte non è verificabile.
+  not_applicable: Il requisito non è applicabile nel periodo di efficacia considerato.
+  conflict: Le evidenze sulle forniture in essere con Unioncamere Piemonte sono discordanti.
+normative_references:
+  - source_id: IT.PIE.VDPMI2026.BANDO
+    source_version: V7_17.07.2026
+    locator: Art. 4, comma 1, lettera d)
+effective_from: 2026-10-22
+effective_to: 2026-12-15
