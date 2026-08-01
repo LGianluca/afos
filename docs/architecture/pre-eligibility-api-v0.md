@@ -13,8 +13,11 @@ esistenti. Il request envelope chiuso è:
 }
 ```
 
-Snapshot e pack completi sono l'input temporaneo del v0; evaluation e dossier
-sono sempre prodotti dal server. L'outcome versionato contiene `status`,
+Snapshot e pack completi restano l'input temporaneo di questa API v0; evaluation e
+dossier sono sempre prodotti dal server. Il kernel separato Rule Pack Release
+Registry v0 ora definisce la risoluzione attendibile per misura, versione e `as_of`,
+ma la sua integrazione nel boundary HTTP è intenzionalmente rinviata a una slice
+successiva. L'outcome versionato contiene `status`,
 `evaluation`, `dossier`, `markdown` e `blocking_findings`.
 
 ## State machine applicativa
@@ -64,5 +67,6 @@ senza esempi reali o sensibili.
 Non esiste un hash aggiuntivo del workflow: evaluation e dossier hanno binding
 crittografici propri e il Markdown è deterministico. La slice non usa filesystem,
 rete, database, environment, clock, random, persistenza o background task.
-Registry della release, database, tenancy, autenticazione e UI sono handoff futuri;
-la revisione umana prima dell'uso esterno resta obbligatoria.
+L'adapter server-controlled del registry, la sostituzione dell'input pack arbitrario,
+database, tenancy, autenticazione e UI sono handoff futuri; la revisione umana prima
+dell'uso esterno resta obbligatoria.
