@@ -33,6 +33,14 @@ from afos_api.rule_packs.models import (
     ValidationIssue,
     ValidationReport,
 )
+from afos_api.rule_packs.publication_policy import evaluate_publication_policy
+from afos_api.rule_packs.publication_policy_models import (
+    PublicationPolicyDecision,
+    PublicationPolicyEvaluation,
+    PublicationPolicyOutcome,
+    PublicationPolicyOutcomeStatus,
+    PublicationPolicyV0,
+)
 from afos_api.rule_packs.runner import run_candidate_tests
 from afos_api.rule_packs.runner_models import TestRunOutcome
 from afos_api.rule_packs.validator import validate_draft_rule_pack
@@ -56,11 +64,17 @@ __all__ = [
     "LoaderLimits",
     "NormativeSource",
     "PublicationCandidate",
+    "PublicationPolicyDecision",
+    "PublicationPolicyEvaluation",
+    "PublicationPolicyOutcome",
+    "PublicationPolicyOutcomeStatus",
+    "PublicationPolicyV0",
     "SourceVerificationStatus",
     "TestRunOutcome",
     "ValidationIssue",
     "ValidationReport",
     "canonicalize_semantic_projection",
+    "evaluate_publication_policy",
     "inspect_rule_pack_root",
     "load_declared_candidate_documents",
     "load_editorial_document",
