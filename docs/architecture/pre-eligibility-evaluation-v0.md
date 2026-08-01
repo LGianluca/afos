@@ -92,3 +92,10 @@ sostituisce simultaneamente tutti gli input di ricalcolare digest non firmati.
 Il futuro Dossier AFOS di Pre-Ammissibilità userà l'artifact come input decisionale
 tracciabile. Prima dell'esposizione esterna serviranno registry, selezione/attivazione
 della release, autorizzazione tenant-scoped e revisione umana.
+# Collegamento al dossier
+
+Una evaluation `COMPLETED` può essere trasformata, senza nuova decisione o
+reinterpretazione delle regole, nel Dossier di Pre-Ammissibilità descritto in
+[`pre-eligibility-dossier-v0.md`](pre-eligibility-dossier-v0.md). Il boundary del dossier
+rivalida gli artifact, verifica il cross-binding e ripete una sola volta questo coordinatore
+pubblico; l'outcome fornito deve coincidere integralmente con il replay.
