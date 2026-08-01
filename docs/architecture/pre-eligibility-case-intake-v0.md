@@ -148,9 +148,20 @@ semanticamente rilevante sì. Nessuna proiezione passa attraverso float.
 
 ## Funzionalità rinviate
 
-- valutazione e aggregazione delle regole;
 - selezione di un `ExecutableRulePack` autorizzato e attivo;
 - selezione/superseding delle observation;
 - ingestion documentale, OCR, LLM e fact extraction;
 - database, API HTTP, tenancy e autorizzazione;
 - scoring, dossier, revisione e rilascio umano.
+
+## Handoff alla valutazione
+
+La snapshot può essere passata al boundary puro
+`evaluate_pre_eligibility_case(snapshot, executable_rule_pack)`, descritto in
+[`pre-eligibility-evaluation-v0.md`](pre-eligibility-evaluation-v0.md). Il coordinatore
+confronta `pack_semantic_sha256` con il `draft_pack_semantic_sha256` propagato nel pack
+eseguibile, ricostruisce il catalogo dalle regole e invoca il runtime deterministico.
+
+La selezione del pack resta responsabilità del chiamante. Il coordinatore non prova
+autenticità esterna, attivazione della release o autorizzazione tenant; questi boundary
+restano necessari prima dell'uso del futuro dossier.
