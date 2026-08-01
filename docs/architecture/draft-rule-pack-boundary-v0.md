@@ -143,3 +143,13 @@ La candidate preparation può risolvere soltanto i warning
 `PUBLICATION_GATE_NOT_EVALUATED` e `TEST_VECTOR_CONTENT_NOT_EVALUATED`; ogni altro
 warning draft resta bloccante. Il candidato risultante è soltanto `READY_FOR_TEST`, non
 è eseguibile e non rappresenta approvazione o pubblicazione.
+
+## Handoff verso Pre-Eligibility Case Intake v0
+
+Il contratto [`pre-eligibility-case-intake-v0.md`](pre-eligibility-case-intake-v0.md)
+rivalida via JSON la `DraftRulePackValidation`, ricomputa il semantic hash del pack e
+delle compiled rule e deriva da queste ultime l'unico catalogo di fact path e tipi
+ammesso per un caso. Il Draft Boundary resta invariato: le regole consegnate sono
+sempre `DRAFT / UNVALIDATED`, non vengono approvate né eseguite e i warning non vengono
+rimossi. L'handoff produce esclusivamente una snapshot di input per una futura
+valutazione.
