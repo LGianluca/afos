@@ -72,6 +72,27 @@ from afos_api.rule_packs.models import (
     ValidationIssue,
     ValidationReport,
 )
+from afos_api.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
+from afos_api.rule_packs.pre_eligibility_dossier_hashes import (
+    pre_eligibility_dossier_sha256,
+)
+from afos_api.rule_packs.pre_eligibility_dossier_markdown import (
+    render_pre_eligibility_dossier_markdown,
+)
+from afos_api.rule_packs.pre_eligibility_dossier_models import (
+    PRE_ELIGIBILITY_DOSSIER_CONTRACT_VERSION,
+    DossierAction,
+    DossierActionType,
+    DossierScopeAndLimitations,
+    EvidenceInventoryItem,
+    PreEligibilityDossier,
+    PreEligibilityDossierFinding,
+    PreEligibilityDossierOutcome,
+    PreEligibilityDossierReasonCode,
+    PreEligibilityDossierStatus,
+    RequirementClassification,
+    RequirementFinding,
+)
 from afos_api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
     pre_eligibility_evaluation_sha256,
@@ -171,6 +192,18 @@ __all__ = [
     "PreEligibilityCasePreparationOutcome",
     "PreEligibilityCaseSnapshot",
     "PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION",
+    "PRE_ELIGIBILITY_DOSSIER_CONTRACT_VERSION",
+    "DossierAction",
+    "DossierActionType",
+    "DossierScopeAndLimitations",
+    "EvidenceInventoryItem",
+    "PreEligibilityDossier",
+    "PreEligibilityDossierFinding",
+    "PreEligibilityDossierOutcome",
+    "PreEligibilityDossierReasonCode",
+    "PreEligibilityDossierStatus",
+    "RequirementClassification",
+    "RequirementFinding",
     "PreEligibilityEvaluation",
     "PreEligibilityEvaluationFinding",
     "PreEligibilityEvaluationOutcome",
@@ -197,6 +230,7 @@ __all__ = [
     "ValidationReport",
     "canonicalize_semantic_projection",
     "case_snapshot_sha256",
+    "build_pre_eligibility_dossier",
     "build_publication_release",
     "evaluate_approval_record",
     "evaluate_publication_policy",
@@ -210,6 +244,8 @@ __all__ = [
     "prepare_candidate",
     "prepare_pre_eligibility_case",
     "pre_eligibility_evaluation_sha256",
+    "pre_eligibility_dossier_sha256",
+    "render_pre_eligibility_dossier_markdown",
     "run_candidate_tests",
     "validate_draft_rule_pack",
 ]
