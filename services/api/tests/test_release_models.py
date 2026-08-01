@@ -30,8 +30,10 @@ from afos_api.rule_packs.release_models import (
 )
 
 
-def _released(tmp_path, *, second_rule=False):
-    candidate = prepared_candidate(tmp_path / "pack", second_rule=second_rule)
+def _released(tmp_path, *, second_rule=False, rule_changes=None):
+    candidate = prepared_candidate(
+        tmp_path / "pack", second_rule=second_rule, rule_changes=rule_changes
+    )
     report = completed_test_report(candidate)
     policy = valid_publication_policy()
     evaluation = completed_policy_evaluation(candidate, report, policy)
@@ -63,6 +65,175 @@ def test_models_are_strict_frozen_extra_forbid_and_json_round_trip(tmp_path):
         )
     with pytest.raises(ValidationError):
         release.release_id = "changed"  # type: ignore[misc]
+
+
+@pytest.mark.parametrize("artifact_name", ["release", "pack"])
+def test_legacy_artifacts_without_provenance_are_rejected(tmp_path, artifact_name):
+    outcome = _released(tmp_path)
+    artifact_type, artifact = (
+        (RulePackRelease, outcome.rule_pack_release)
+        if artifact_name == "release"
+        else (ExecutableRulePack, outcome.executable_rule_pack)
+    )
+    assert artifact is not None
+    payload = artifact.model_dump(mode="json")
+    payload.pop("draft_pack_semantic_sha256")
+    with pytest.raises(ValidationError):
+        artifact_type.model_validate(payload)
+
+
+@pytest.mark.parametrize("artifact_name", ["release", "pack"])
+@pytest.mark.parametrize("invalid", ["A" * 64, "0" * 63, "not-a-hash"])
+def test_invalid_provenance_hash_format_is_rejected(tmp_path, artifact_name, invalid):
+    outcome = _released(tmp_path)
+    artifact_type, artifact = (
+        (RulePackRelease, outcome.rule_pack_release)
+        if artifact_name == "release"
+        else (ExecutableRulePack, outcome.executable_rule_pack)
+    )
+    assert artifact is not None
+    payload = artifact.model_dump(mode="json")
+    payload["draft_pack_semantic_sha256"] = invalid
+    with pytest.raises(ValidationError):
+        artifact_type.model_validate(payload)
+
+
+def test_provenance_tampering_without_rehash_is_rejected(tmp_path):
+    outcome = _released(tmp_path)
+    release = outcome.rule_pack_release
+    pack = outcome.executable_rule_pack
+    assert release is not None and pack is not None
+    changed = "0" * 64
+    with pytest.raises(ValidationError):
+        RulePackRelease.model_validate(
+            {**release.model_dump(), "draft_pack_semantic_sha256": changed}
+        )
+    with pytest.raises(ValidationError):
+        ExecutableRulePack.model_validate(
+            {**pack.model_dump(), "draft_pack_semantic_sha256": changed}
+        )
+
+
+def test_hash_coherent_provenance_mismatch_is_rejected_by_outcome(tmp_path):
+    outcome = _released(tmp_path)
+    release = outcome.rule_pack_release
+    pack = outcome.executable_rule_pack
+    assert release is not None and pack is not None
+    changed = "0" * 64
+
+    release_values = {
+        **{
+            name: getattr(release, name)
+            for name in RulePackRelease.model_fields
+            if name != "release_sha256"
+        },
+        "draft_pack_semantic_sha256": changed,
+    }
+    changed_release = RulePackRelease(
+        **release_values,
+        release_sha256=rule_pack_release_record_sha256(**release_values),
+    )
+    changed_pack_values = {
+        **{
+            name: getattr(pack, name)
+            for name in ExecutableRulePack.model_fields
+            if name != "executable_rule_pack_sha256"
+        },
+        "draft_pack_semantic_sha256": changed,
+    }
+    changed_pack = ExecutableRulePack(
+        **changed_pack_values,
+        executable_rule_pack_sha256=executable_rule_pack_record_sha256(
+            **changed_pack_values
+        ),
+    )
+    assert changed_release.release_sha256 != release.release_sha256
+    assert changed_pack.executable_rule_pack_sha256 != (
+        pack.executable_rule_pack_sha256
+    )
+    with pytest.raises(ValidationError):
+        PublicationReleaseOutcome(
+            status=PublicationReleaseOutcomeStatus.RELEASED,
+            rule_pack_release=release,
+            executable_rule_pack=changed_pack,
+            release_violations=(),
+            blocking_findings=(),
+        )
+    pack_values = {
+        **{
+            name: getattr(pack, name)
+            for name in ExecutableRulePack.model_fields
+            if name != "executable_rule_pack_sha256"
+        },
+        "release_sha256": changed_release.release_sha256,
+    }
+    rebound_pack = ExecutableRulePack(
+        **pack_values,
+        executable_rule_pack_sha256=executable_rule_pack_record_sha256(**pack_values),
+    )
+    assert changed_release.draft_pack_semantic_sha256 != (
+        rebound_pack.draft_pack_semantic_sha256
+    )
+    with pytest.raises(ValidationError):
+        PublicationReleaseOutcome(
+            status=PublicationReleaseOutcomeStatus.RELEASED,
+            rule_pack_release=changed_release,
+            executable_rule_pack=rebound_pack,
+            release_violations=(),
+            blocking_findings=(),
+        )
+
+
+def test_model_construct_cannot_bypass_provenance_binding(tmp_path):
+    outcome = _released(tmp_path)
+    release = outcome.rule_pack_release
+    pack = outcome.executable_rule_pack
+    assert release is not None and pack is not None
+    constructed = ExecutableRulePack.model_construct(
+        **{
+            **pack.model_dump(),
+            "draft_pack_semantic_sha256": "0" * 64,
+        }
+    )
+    with pytest.raises(ValidationError):
+        PublicationReleaseOutcome(
+            status=PublicationReleaseOutcomeStatus.RELEASED,
+            rule_pack_release=release,
+            executable_rule_pack=constructed,
+            release_violations=(),
+            blocking_findings=(),
+        )
+
+
+def test_authentic_release_rejects_pack_from_semantically_different_candidate(
+    tmp_path,
+):
+    first_root = tmp_path / "first"
+    second_root = tmp_path / "second"
+    first_root.mkdir()
+    second_root.mkdir()
+    first = _released(first_root)
+    second = _released(
+        second_root, rule_changes={"title": "Semantically different title"}
+    )
+    first_release = first.rule_pack_release
+    second_pack = second.executable_rule_pack
+    assert first_release is not None and second_pack is not None
+    assert (first_release.pack_id, first_release.pack_version) == (
+        second_pack.pack_id,
+        second_pack.pack_version,
+    )
+    assert first_release.draft_pack_semantic_sha256 != (
+        second_pack.draft_pack_semantic_sha256
+    )
+    with pytest.raises(ValidationError):
+        PublicationReleaseOutcome(
+            status=PublicationReleaseOutcomeStatus.RELEASED,
+            rule_pack_release=first_release,
+            executable_rule_pack=second_pack,
+            release_violations=(),
+            blocking_findings=(),
+        )
 
 
 def test_unknown_enums_and_non_static_messages_are_rejected():

@@ -54,7 +54,9 @@ Il boundary confronta esattamente:
 - evaluation e approval: evaluation ID/hash e decisione, oltre a tutti i digest
   upstream;
 - release e pack: release ID/hash, pack, misura, catalog hash e identità completa di
-  entries e transizioni.
+  entries e transizioni;
+- candidate, release e pack: `draft_pack_semantic_sha256`, propagato senza
+  ricostruzione o fallback dalla candidate rivalidata fino al consumer runtime.
 
 Un digest coerente con un payload manipolato non sostituisce replay e invarianti
 semantiche. Qualunque divergenza blocca senza artifact parziali.
@@ -83,9 +85,11 @@ Tutti i digest usano `afos.sha256/v0`, JSON canonico UTF-8 e proiezioni esplicit
 2. `executable-rule-catalog`, schema `afos.executable-rule-catalog/v0`, include le
    entry complete ordinate per rule ID/versione;
 3. `rule-pack-release`, schema `afos.rule-pack-release/v0`, include metadata, digest
-   upstream, catalog hash e transizioni; esclude solo `release_sha256`;
+   upstream, `draft_pack_semantic_sha256`, catalog hash e transizioni; esclude solo
+   `release_sha256`;
 4. `executable-rule-pack`, schema `afos.executable-rule-pack/v0`, include release
-   ID/hash, pack/misura, catalog hash ed entry complete; esclude solo il proprio digest.
+   ID/hash, `draft_pack_semantic_sha256`, pack/misura, catalog hash ed entry complete;
+   esclude solo il proprio digest.
 
 I modelli pubblici ricalcolano i digest con `hmac.compare_digest`. L'ordine evita una
 dipendenza circolare: rule → catalog → release → executable pack.
@@ -116,6 +120,13 @@ richiederanno boundary separati e versionati.
 Un consumer futuro non deve fidarsi del solo `ExecutableRulePack`: deve verificare
 almeno il release hash, il catalog hash e il binding con un `RulePackRelease` ottenuto
 da un record di release attendibile.
+
+`draft_pack_semantic_sha256` rende disponibile anche senza la candidate l'anchor
+semantico originario necessario al futuro confronto con una
+`PreEligibilityCaseSnapshot`. Il valore non viene ricostruito dalle regole promosse:
+la proiezione semantica draft comprende anche manifest, fonti, interpretazioni e
+dichiarazioni non presenti nel pack eseguibile. Gli hash garantiscono integrità e
+binding deterministico degli artifact, non autenticità esterna o autorizzazione.
 
 ## Collegamento al runtime evaluation
 

@@ -190,7 +190,7 @@ def test_runtime_report_sha256_golden_and_replay() -> None:
     )
     assert outcome.report is not None
     assert outcome.report.runtime_evaluation_report_sha256 == (
-        "10314cbe5f46711666575f59fb49ebf4d95e2fca6f3e9f9085220230979eb37a"
+        "9770cf23f4d691d7a352c3a317fb8f63167171cc81574af3a9ae45f29f987a03"
     )
 
 

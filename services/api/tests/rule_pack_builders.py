@@ -622,6 +622,7 @@ def executable_rule_pack(rule_count: int = 1, **rule_changes):
         "release_contract_version": "afos.rule-pack-publication-release/v0",
         "release_id": "release-runtime-001",
         "release_sha256": "b" * 64,
+        "draft_pack_semantic_sha256": "c" * 64,
         "pack_id": "IT.PIE.TEST",
         "pack_version": "0.1.0",
         "measure_id": "IT.PIE.TEST",
