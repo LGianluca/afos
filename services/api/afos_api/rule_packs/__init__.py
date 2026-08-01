@@ -51,6 +51,15 @@ from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
+from afos_api.rule_packs.release import build_publication_release
+from afos_api.rule_packs.release_models import (
+    ExecutableRuleEntry,
+    ExecutableRulePack,
+    PublicationReleaseOutcome,
+    PublicationReleaseOutcomeStatus,
+    RuleLifecycleTransition,
+    RulePackRelease,
+)
 from afos_api.rule_packs.runner import run_candidate_tests
 from afos_api.rule_packs.runner_models import TestRunOutcome
 from afos_api.rule_packs.validator import validate_draft_rule_pack
@@ -76,6 +85,8 @@ __all__ = [
     "EditorialBoundaryError",
     "EditorialInterpretation",
     "EditorialRule",
+    "ExecutableRuleEntry",
+    "ExecutableRulePack",
     "IssueCode",
     "IssueSeverity",
     "LoaderLimits",
@@ -86,11 +97,16 @@ __all__ = [
     "PublicationPolicyOutcome",
     "PublicationPolicyOutcomeStatus",
     "PublicationPolicyV0",
+    "PublicationReleaseOutcome",
+    "PublicationReleaseOutcomeStatus",
+    "RuleLifecycleTransition",
+    "RulePackRelease",
     "SourceVerificationStatus",
     "TestRunOutcome",
     "ValidationIssue",
     "ValidationReport",
     "canonicalize_semantic_projection",
+    "build_publication_release",
     "evaluate_approval_record",
     "evaluate_publication_policy",
     "inspect_rule_pack_root",
