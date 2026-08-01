@@ -44,6 +44,7 @@ def _release_values(release):
         "decision_record_id": release.decision_record_id,
         "candidate_id": release.candidate_id,
         "candidate_sha256": release.candidate_sha256,
+        "draft_pack_semantic_sha256": release.draft_pack_semantic_sha256,
         "test_run_id": release.test_run_id,
         "test_report_sha256": release.test_report_sha256,
         "policy_id": release.policy_id,
@@ -68,6 +69,7 @@ def _pack_values(pack):
         "release_contract_version": pack.release_contract_version,
         "release_id": pack.release_id,
         "release_sha256": pack.release_sha256,
+        "draft_pack_semantic_sha256": pack.draft_pack_semantic_sha256,
         "pack_id": pack.pack_id,
         "pack_version": pack.pack_version,
         "measure_id": pack.measure_id,
@@ -87,10 +89,10 @@ def test_all_four_hash_contracts_have_stable_golden_values(tmp_path):
         "d844f8faeb8ed46e100369429d5d6481185f0659e08c0b4b436573d7d5002703"
     )
     assert release.release_sha256 == (
-        "90fcfec3889136ce5317e58a178f049426b8fdf989709960f37f2ee1652c1551"
+        "77f1630697232727bb4b41341c83641fd76e674abdf2fe980f9a73347027a3dd"
     )
     assert pack.executable_rule_pack_sha256 == (
-        "d23779c31b38c46c045e34f5850f452f4af64b8fa9d149e4579a8473b17ba314"
+        "9d66142491993a02c3d2241c1fd301abcf003a06089f99486c5b8c23da02c19b"
     )
 
 
@@ -113,6 +115,7 @@ def test_each_upstream_digest_changes_release_hash(tmp_path):
     base = _release_values(release)
     digest_fields = (
         "candidate_sha256",
+        "draft_pack_semantic_sha256",
         "test_report_sha256",
         "policy_sha256",
         "policy_evaluation_sha256",
@@ -122,6 +125,55 @@ def test_each_upstream_digest_changes_release_hash(tmp_path):
     for field in digest_fields:
         changed = {**base, field: ("0" if base[field][0] != "0" else "1") + base[field][1:]}
         assert rule_pack_release_record_sha256(**changed) != release.release_sha256
+
+
+def test_provenance_hash_changes_pack_hash_independently(tmp_path):
+    _, pack = _artifacts(tmp_path)
+    values = _pack_values(pack)
+    values["draft_pack_semantic_sha256"] = "0" * 64
+    assert executable_rule_pack_record_sha256(**values) != (
+        pack.executable_rule_pack_sha256
+    )
+
+
+def test_same_pack_identity_with_changed_draft_semantics_cascades_downstream_hashes(
+    tmp_path,
+):
+    first_candidate = prepared_candidate(tmp_path / "first")
+    second_candidate = prepared_candidate(
+        tmp_path / "second", rule_changes={"title": "Semantically changed title"}
+    )
+    first_report = completed_test_report(first_candidate)
+    second_report = completed_test_report(second_candidate)
+    policy = valid_publication_policy()
+    first_evaluation = completed_policy_evaluation(first_candidate, first_report, policy)
+    second_evaluation = completed_policy_evaluation(second_candidate, second_report, policy)
+    first_approval = completed_approval_record(
+        first_candidate, first_report, policy, first_evaluation
+    )
+    second_approval = completed_approval_record(
+        second_candidate, second_report, policy, second_evaluation
+    )
+    first = completed_publication_release(
+        first_candidate, first_report, policy, first_evaluation, first_approval
+    )
+    second = completed_publication_release(
+        second_candidate, second_report, policy, second_evaluation, second_approval
+    )
+    assert first.rule_pack_release is not None and first.executable_rule_pack is not None
+    assert second.rule_pack_release is not None and second.executable_rule_pack is not None
+    assert (first_candidate.pack_id, first_candidate.pack_version) == (
+        second_candidate.pack_id,
+        second_candidate.pack_version,
+    )
+    assert first_candidate.draft_pack_semantic_sha256 != (
+        second_candidate.draft_pack_semantic_sha256
+    )
+    assert first_candidate.candidate_sha256 != second_candidate.candidate_sha256
+    assert first.rule_pack_release.release_sha256 != second.rule_pack_release.release_sha256
+    assert first.executable_rule_pack.executable_rule_pack_sha256 != (
+        second.executable_rule_pack.executable_rule_pack_sha256
+    )
 
 
 def test_release_hash_changes_executable_pack_hash(tmp_path):

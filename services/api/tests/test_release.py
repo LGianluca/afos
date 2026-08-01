@@ -130,6 +130,11 @@ def test_releases_one_or_more_rules_without_mutating_candidate(tmp_path, second_
     assert outcome.status is PublicationReleaseOutcomeStatus.RELEASED
     assert outcome.rule_pack_release is not None
     assert outcome.executable_rule_pack is not None
+    assert (
+        candidate.draft_pack_semantic_sha256
+        == outcome.rule_pack_release.draft_pack_semantic_sha256
+        == outcome.executable_rule_pack.draft_pack_semantic_sha256
+    )
     assert len(outcome.executable_rule_pack.entries) == (2 if second_rule else 1)
     assert candidate.model_dump_json() == before
     assert all(

@@ -189,6 +189,7 @@ class RulePackRelease(PublicationReleaseModel):
     decision_record_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     candidate_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     candidate_sha256: str = Field(pattern=SHA256_PATTERN)
+    draft_pack_semantic_sha256: str = Field(pattern=SHA256_PATTERN)
     test_run_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     test_report_sha256: str = Field(pattern=SHA256_PATTERN)
     policy_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
@@ -250,6 +251,7 @@ class ExecutableRulePack(PublicationReleaseModel):
     release_contract_version: Literal[RELEASE_CONTRACT_VERSION] = RELEASE_CONTRACT_VERSION
     release_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     release_sha256: str = Field(pattern=SHA256_PATTERN)
+    draft_pack_semantic_sha256: str = Field(pattern=SHA256_PATTERN)
     pack_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     pack_version: str = Field(pattern=SEMVER_PATTERN, max_length=100)
     measure_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
@@ -355,6 +357,7 @@ class PublicationReleaseOutcome(PublicationReleaseModel):
             if (
                 pack.release_id,
                 pack.release_sha256,
+                pack.draft_pack_semantic_sha256,
                 pack.pack_id,
                 pack.pack_version,
                 pack.measure_id,
@@ -363,6 +366,7 @@ class PublicationReleaseOutcome(PublicationReleaseModel):
             ) != (
                 release.release_id,
                 release.release_sha256,
+                release.draft_pack_semantic_sha256,
                 release.pack_id,
                 release.pack_version,
                 release.measure_id,
