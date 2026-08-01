@@ -493,3 +493,51 @@ def valid_approval_attestation(candidate, report, policy, evaluation, **changes)
     values.update(changes)
     digest = approval_attestation_record_sha256(**values)
     return ApprovalAttestationV0(**values, attestation_sha256=digest)
+
+
+def completed_approval_record(candidate, report, policy, evaluation):
+    """Build an authentic approval record by replaying the complete upstream chain."""
+    from afos_api.rule_packs import evaluate_approval_record
+    from afos_api.rule_packs.approval_models import ApprovalRole
+
+    owner = valid_approval_attestation(candidate, report, policy, evaluation)
+    reviewer = valid_approval_attestation(
+        candidate,
+        report,
+        policy,
+        evaluation,
+        attestation_id="attestation-reviewer-001",
+        role=ApprovalRole.INDEPENDENT_REVIEWER,
+        actor_id="reviewer-id",
+        decision_record_id="decision-reviewer-001",
+        attested_at="2026-07-31T13:30:00Z",
+    )
+    outcome = evaluate_approval_record(
+        candidate,
+        report,
+        policy,
+        evaluation,
+        (owner, reviewer),
+        approval_record_id="approval-record-001",
+        recorded_at="2026-07-31T14:00:00Z",
+        recorded_by="approval-recorder-id",
+    )
+    assert outcome.approval_record is not None
+    return outcome.approval_record
+
+
+def completed_publication_release(candidate, report, policy, evaluation, approval):
+    """Build a released outcome using explicit deterministic release metadata."""
+    from afos_api.rule_packs import build_publication_release
+
+    return build_publication_release(
+        candidate,
+        report,
+        policy,
+        evaluation,
+        approval,
+        release_id="release-001",
+        released_at="2026-07-31T15:00:00Z",
+        released_by="release-manager-id",
+        decision_record_id="release-decision-001",
+    )

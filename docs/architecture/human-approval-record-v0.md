@@ -97,3 +97,9 @@ La futura PR #2F riceverà questo artifact come handoff verificabile, ma non pot
 fidarsi del solo `ApprovalRecord`: dovrà rivalidare e cross-bindare anche candidato,
 report, policy ed evaluation upstream, oltre ad applicare un boundary separato per
 pubblicazione e release.
+
+Il [Rule Pack Publication & Release v0](rule-pack-publication-release-v0.md) implementa
+ora questo handoff: rivalida e cross-binda tutti gli artifact upstream, riesegue sia la
+policy evaluation sia l'approval record e promuove esclusivamente nuove copie delle
+regole dopo il superamento di tutti i gate. L'approval record originale resta immutato
+e distinto dalla release tecnica.
