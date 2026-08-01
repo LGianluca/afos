@@ -1,3 +1,13 @@
+from afos_api.rule_packs.approval import evaluate_approval_record
+from afos_api.rule_packs.approval_models import (
+    ApprovalAttestationV0,
+    ApprovalDecision,
+    ApprovalRecord,
+    ApprovalRecordDecision,
+    ApprovalRecordOutcome,
+    ApprovalRecordOutcomeStatus,
+    ApprovalRole,
+)
 from afos_api.rule_packs.candidate import (
     load_declared_candidate_documents,
     prepare_candidate,
@@ -47,6 +57,13 @@ from afos_api.rule_packs.validator import validate_draft_rule_pack
 
 __all__ = [
     "DEFAULT_LIMITS",
+    "ApprovalAttestationV0",
+    "ApprovalDecision",
+    "ApprovalRecord",
+    "ApprovalRecordDecision",
+    "ApprovalRecordOutcome",
+    "ApprovalRecordOutcomeStatus",
+    "ApprovalRole",
     "ArtifactDigest",
     "CandidateBoundaryStatus",
     "CandidatePreparationOutcome",
@@ -74,6 +91,7 @@ __all__ = [
     "ValidationIssue",
     "ValidationReport",
     "canonicalize_semantic_projection",
+    "evaluate_approval_record",
     "evaluate_publication_policy",
     "inspect_rule_pack_root",
     "load_declared_candidate_documents",
