@@ -541,3 +541,95 @@ def completed_publication_release(candidate, report, policy, evaluation, approva
         released_by="release-manager-id",
         decision_record_id="release-decision-001",
     )
+
+
+def runtime_fact_set(*, value: str = "IT-21", evidence_id: str = "ev-runtime-001"):
+    """Build a strict FactSet suitable for runtime-boundary tests."""
+    from afos_api.rules.models import FactSet
+
+    return FactSet.model_validate_json(
+        json.dumps(
+            {
+            "facts": (
+                {
+                    "path": "operating_unit.region_code",
+                    "observations": (
+                        {
+                            "value": {"type": "string", "value": value},
+                            "evidence": valid_evidence(evidence_id),
+                            "observed_at": "2026-07-30T10:00:00Z",
+                            "effective_date": None,
+                            "observation_version": "runtime-v1",
+                        },
+                    ),
+                },
+            )
+            }
+        )
+    )
+
+
+def runtime_evaluation_context():
+    from datetime import date
+
+    from afos_api.rules.models import EvaluationContext
+
+    return EvaluationContext(evaluation_id="runtime-evaluation-001", as_of=date(2026, 7, 31))
+
+
+def executable_rule_pack(rule_count: int = 1, **rule_changes):
+    """Build a hash-coherent released artifact without replaying publication workflow."""
+    from afos_api.rule_packs.release_hashes import (
+        executable_rule_catalog_sha256,
+        executable_rule_pack_record_sha256,
+        executable_rule_record_sha256,
+    )
+    from afos_api.rule_packs.release_models import ExecutableRuleEntry, ExecutableRulePack
+    from afos_api.rules.models import Rule
+
+    entries = []
+    for index in range(1, rule_count + 1):
+        source = valid_rule()
+        source.pop("schema_version")
+        source.pop("measure_id")
+        source.pop("interpretation_id")
+        source.pop("interpretation_version")
+        source.update(
+            id=f"IT.PIE.TEST.{index:03}",
+            lifecycle_status="APPROVED",
+            binding_level="VALIDATED",
+            **copy.deepcopy(rule_changes),
+        )
+        rule = Rule.model_validate_json(json.dumps(source))
+        values = {
+            "rule": rule,
+            "rule_id": rule.id,
+            "rule_version": rule.rule_version,
+            "source_sha256": f"{index:064x}",
+            "draft_rule_semantic_sha256": f"{index + 100:064x}",
+            "interpretation_id": "INT.GEO.001",
+            "interpretation_version": "1.0.0",
+        }
+        entries.append(
+            ExecutableRuleEntry(
+                **values,
+                executable_rule_sha256=executable_rule_record_sha256(**values),
+            )
+        )
+    catalog = tuple(entries)
+    pack_values = {
+        "schema_version": "afos.executable-rule-pack/v0",
+        "release_contract_version": "afos.rule-pack-publication-release/v0",
+        "release_id": "release-runtime-001",
+        "release_sha256": "b" * 64,
+        "pack_id": "IT.PIE.TEST",
+        "pack_version": "0.1.0",
+        "measure_id": "IT.PIE.TEST",
+        "measure_version": "2026.1",
+        "executable_catalog_sha256": executable_rule_catalog_sha256(catalog),
+        "entries": catalog,
+    }
+    return ExecutableRulePack(
+        **pack_values,
+        executable_rule_pack_sha256=executable_rule_pack_record_sha256(**pack_values),
+    )

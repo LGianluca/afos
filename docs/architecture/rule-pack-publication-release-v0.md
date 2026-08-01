@@ -116,3 +116,14 @@ richiederanno boundary separati e versionati.
 Un consumer futuro non deve fidarsi del solo `ExecutableRulePack`: deve verificare
 almeno il release hash, il catalog hash e il binding con un `RulePackRelease` ottenuto
 da un record di release attendibile.
+
+## Collegamento al runtime evaluation
+
+Un `ExecutableRulePack` può ora essere valutato dal boundary puro
+`evaluate_executable_rule_pack`, descritto in
+`executable-rule-pack-runtime-evaluation-v0.md`. Il boundary rivalida l'artifact,
+esegue il Rule Engine e produce un report runtime completo oppure un outcome bloccato.
+
+Questo collegamento non registra, persiste, autorizza o attiva il pack. La selezione di
+una release attiva e attendibile resta fuori perimetro e richiederà un registry e un
+boundary di autorizzazione separati.

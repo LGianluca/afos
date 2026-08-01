@@ -62,6 +62,18 @@ from afos_api.rule_packs.release_models import (
 )
 from afos_api.rule_packs.runner import run_candidate_tests
 from afos_api.rule_packs.runner_models import TestRunOutcome
+from afos_api.rule_packs.runtime_evaluation import evaluate_executable_rule_pack
+from afos_api.rule_packs.runtime_evaluation_models import (
+    MAX_RUNTIME_EVIDENCE_IDS,
+    MAX_RUNTIME_FACTS,
+    MAX_RUNTIME_OBSERVATIONS,
+    EvaluatedRuleIdentity,
+    RuntimeEvaluationBlockingFinding,
+    RuntimeEvaluationBlockingReasonCode,
+    RuntimeEvaluationOutcome,
+    RuntimeEvaluationReport,
+    RuntimeEvaluationStatus,
+)
 from afos_api.rule_packs.validator import validate_draft_rule_pack
 
 __all__ = [
@@ -87,9 +99,13 @@ __all__ = [
     "EditorialRule",
     "ExecutableRuleEntry",
     "ExecutableRulePack",
+    "EvaluatedRuleIdentity",
     "IssueCode",
     "IssueSeverity",
     "LoaderLimits",
+    "MAX_RUNTIME_EVIDENCE_IDS",
+    "MAX_RUNTIME_FACTS",
+    "MAX_RUNTIME_OBSERVATIONS",
     "NormativeSource",
     "PublicationCandidate",
     "PublicationPolicyDecision",
@@ -101,6 +117,11 @@ __all__ = [
     "PublicationReleaseOutcomeStatus",
     "RuleLifecycleTransition",
     "RulePackRelease",
+    "RuntimeEvaluationBlockingFinding",
+    "RuntimeEvaluationBlockingReasonCode",
+    "RuntimeEvaluationOutcome",
+    "RuntimeEvaluationReport",
+    "RuntimeEvaluationStatus",
     "SourceVerificationStatus",
     "TestRunOutcome",
     "ValidationIssue",
@@ -109,6 +130,7 @@ __all__ = [
     "build_publication_release",
     "evaluate_approval_record",
     "evaluate_publication_policy",
+    "evaluate_executable_rule_pack",
     "inspect_rule_pack_root",
     "load_declared_candidate_documents",
     "load_editorial_document",
