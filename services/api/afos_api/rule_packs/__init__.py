@@ -122,6 +122,29 @@ from afos_api.rule_packs.release_models import (
     RuleLifecycleTransition,
     RulePackRelease,
 )
+from afos_api.rule_packs.release_registry import resolve_executable_rule_pack
+from afos_api.rule_packs.release_registry_hashes import (
+    rule_pack_release_not_found_sha256,
+    rule_pack_release_registry_entry_sha256,
+    rule_pack_release_registry_sha256,
+    rule_pack_release_resolution_sha256,
+)
+from afos_api.rule_packs.release_registry_models import (
+    MAX_REGISTRY_ENTRIES,
+    MAX_REGISTRY_EXECUTABLE_RULE_ENTRIES,
+    MAX_RESOLUTION_FINDINGS,
+    RulePackReleaseActivationStatus,
+    RulePackReleaseNotFoundReasonCode,
+    RulePackReleaseNotFoundRecordV0,
+    RulePackReleaseRegistryEntryV0,
+    RulePackReleaseRegistryV0,
+    RulePackReleaseResolutionBlockingFinding,
+    RulePackReleaseResolutionBlockingReasonCode,
+    RulePackReleaseResolutionOutcome,
+    RulePackReleaseResolutionRecordV0,
+    RulePackReleaseResolutionRequestV0,
+    RulePackReleaseResolutionStatus,
+)
 from afos_api.rule_packs.runner import run_candidate_tests
 from afos_api.rule_packs.runner_models import TestRunOutcome
 from afos_api.rule_packs.runtime_evaluation import evaluate_executable_rule_pack
@@ -186,6 +209,9 @@ __all__ = [
     "MAX_RUNTIME_EVIDENCE_IDS",
     "MAX_RUNTIME_FACTS",
     "MAX_RUNTIME_OBSERVATIONS",
+    "MAX_REGISTRY_ENTRIES",
+    "MAX_REGISTRY_EXECUTABLE_RULE_ENTRIES",
+    "MAX_RESOLUTION_FINDINGS",
     "NormativeSource",
     "ExpectedCaseFact",
     "PreEligibilityCaseIntakeV0",
@@ -219,6 +245,17 @@ __all__ = [
     "PublicationReleaseOutcomeStatus",
     "RuleLifecycleTransition",
     "RulePackRelease",
+    "RulePackReleaseActivationStatus",
+    "RulePackReleaseNotFoundRecordV0",
+    "RulePackReleaseNotFoundReasonCode",
+    "RulePackReleaseRegistryEntryV0",
+    "RulePackReleaseRegistryV0",
+    "RulePackReleaseResolutionBlockingFinding",
+    "RulePackReleaseResolutionBlockingReasonCode",
+    "RulePackReleaseResolutionOutcome",
+    "RulePackReleaseResolutionRecordV0",
+    "RulePackReleaseResolutionRequestV0",
+    "RulePackReleaseResolutionStatus",
     "RuntimeEvaluationBlockingFinding",
     "RuntimeEvaluationBlockingReasonCode",
     "RuntimeEvaluationOutcome",
@@ -246,6 +283,11 @@ __all__ = [
     "pre_eligibility_evaluation_sha256",
     "pre_eligibility_dossier_sha256",
     "render_pre_eligibility_dossier_markdown",
+    "resolve_executable_rule_pack",
+    "rule_pack_release_registry_entry_sha256",
+    "rule_pack_release_registry_sha256",
+    "rule_pack_release_not_found_sha256",
+    "rule_pack_release_resolution_sha256",
     "run_candidate_tests",
     "validate_draft_rule_pack",
 ]
