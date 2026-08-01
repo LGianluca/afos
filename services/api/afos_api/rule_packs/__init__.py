@@ -72,6 +72,18 @@ from afos_api.rule_packs.models import (
     ValidationIssue,
     ValidationReport,
 )
+from afos_api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
+    pre_eligibility_evaluation_sha256,
+)
+from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+    PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION,
+    PreEligibilityEvaluation,
+    PreEligibilityEvaluationFinding,
+    PreEligibilityEvaluationOutcome,
+    PreEligibilityEvaluationReasonCode,
+    PreEligibilityEvaluationStatus,
+)
 from afos_api.rule_packs.publication_policy import evaluate_publication_policy
 from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyDecision,
@@ -158,6 +170,12 @@ __all__ = [
     "PreEligibilityCaseIntakeV0",
     "PreEligibilityCasePreparationOutcome",
     "PreEligibilityCaseSnapshot",
+    "PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION",
+    "PreEligibilityEvaluation",
+    "PreEligibilityEvaluationFinding",
+    "PreEligibilityEvaluationOutcome",
+    "PreEligibilityEvaluationReasonCode",
+    "PreEligibilityEvaluationStatus",
     "PublicationCandidate",
     "PublicationPolicyDecision",
     "PublicationPolicyEvaluation",
@@ -182,6 +200,7 @@ __all__ = [
     "build_publication_release",
     "evaluate_approval_record",
     "evaluate_publication_policy",
+    "evaluate_pre_eligibility_case",
     "evaluate_executable_rule_pack",
     "document_catalog_sha256",
     "inspect_rule_pack_root",
@@ -190,6 +209,7 @@ __all__ = [
     "parse_editorial_yaml",
     "prepare_candidate",
     "prepare_pre_eligibility_case",
+    "pre_eligibility_evaluation_sha256",
     "run_candidate_tests",
     "validate_draft_rule_pack",
 ]
