@@ -158,7 +158,7 @@ class PreEligibilityEvaluation(PreEligibilityEvaluationModel):
             or self.missing_fact_paths != tuple(sorted(set(self.missing_fact_paths)))
         ):
             raise ValueError("evaluation and runtime report binding mismatch")
-        if not hmac.compare_digest(
+        if type(self) is PreEligibilityEvaluation and not hmac.compare_digest(
             pre_eligibility_evaluation_sha256(self),
             self.pre_eligibility_evaluation_sha256,
         ):

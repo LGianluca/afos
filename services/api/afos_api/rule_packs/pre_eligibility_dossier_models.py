@@ -394,7 +394,7 @@ class PreEligibilityDossier(PreEligibilityDossierModel):
             or (self.effective_to is not None and self.effective_to < self.effective_from)
         ):
             raise ValueError("effective period is not coherent")
-        if not hmac.compare_digest(
+        if type(self) is PreEligibilityDossier and not hmac.compare_digest(
             pre_eligibility_dossier_sha256(self), self.pre_eligibility_dossier_sha256
         ):
             raise ValueError("pre-eligibility dossier hash mismatch")

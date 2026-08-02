@@ -1,5 +1,8 @@
 # Publication Policy Evaluation v0
 
+> Il downstream governed e' ADR-022. Il requisito fisso dei due ruoli citato in
+> questo documento appartiene esclusivamente al legacy approval v0.
+
 ## Scopo e confini
 
 `evaluate_publication_policy(candidate, test_report, policy, *, evaluation_id,

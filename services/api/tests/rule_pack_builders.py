@@ -495,6 +495,85 @@ def valid_approval_attestation(candidate, report, policy, evaluation, **changes)
     return ApprovalAttestationV0(**values, attestation_sha256=digest)
 
 
+def valid_automated_review_evidence(candidate, report, policy, evaluation, **changes):
+    """Build synthetic, hash-coherent automated review evidence."""
+    from afos_api.rule_packs.approval_governance_hashes import (
+        automated_review_evidence_record_sha256,
+    )
+    from afos_api.rule_packs.approval_governance_models import (
+        APPROVAL_GOVERNANCE_CONTRACT_VERSION,
+        ActorKind,
+        AutomatedReviewEvidenceV0,
+    )
+    from afos_api.rule_packs.approval_models import ApprovalDecision
+
+    values = {
+        "schema_version": "afos.automated-review-evidence/v0",
+        "governance_contract_version": APPROVAL_GOVERNANCE_CONTRACT_VERSION,
+        "evidence_id": "automated-evidence-001",
+        "actor_kind": ActorKind.AUTOMATED_SYSTEM,
+        "reviewer_id": "YEPA_RESEARCH_LLM_REVIEWER",
+        "system_id": "AFOS_REVIEW_PIPELINE",
+        "model_id": "synthetic-test-model",
+        "decision": ApprovalDecision.APPROVE,
+        "generated_at": "2026-07-31T12:30:00Z",
+        "candidate_id": candidate.candidate_id,
+        "candidate_sha256": candidate.candidate_sha256,
+        "test_run_id": report.run_id,
+        "test_report_sha256": report.test_report_sha256,
+        "policy_id": policy.policy_id,
+        "policy_version": policy.policy_version,
+        "policy_sha256": policy.policy_sha256,
+        "policy_evaluation_id": evaluation.evaluation_id,
+        "policy_evaluation_sha256": evaluation.policy_evaluation_sha256,
+    }
+    values.update(changes)
+    return AutomatedReviewEvidenceV0(
+        **values,
+        evidence_sha256=automated_review_evidence_record_sha256(**values),
+    )
+
+
+def valid_human_approval_attestation(candidate, report, policy, evaluation, **changes):
+    """Build a synthetic, hash-coherent human governance attestation."""
+    from afos_api.rule_packs.approval_governance_hashes import (
+        human_approval_attestation_record_sha256,
+    )
+    from afos_api.rule_packs.approval_governance_models import (
+        APPROVAL_GOVERNANCE_CONTRACT_VERSION,
+        ActorKind,
+        GovernanceRole,
+        HumanApprovalAttestationV0,
+    )
+    from afos_api.rule_packs.approval_models import ApprovalDecision
+
+    values = {
+        "schema_version": "afos.human-approval-attestation/v0",
+        "governance_contract_version": APPROVAL_GOVERNANCE_CONTRACT_VERSION,
+        "attestation_id": "human-attestation-001",
+        "actor_kind": ActorKind.HUMAN,
+        "actor_id": "YEPA_RESEARCH_GIANLUCA_LAMMINO",
+        "role": GovernanceRole.ACCOUNTABLE_PUBLISHER,
+        "decision": ApprovalDecision.APPROVE,
+        "attested_at": "2026-07-31T13:00:00Z",
+        "decision_record_id": "decision-human-001",
+        "candidate_id": candidate.candidate_id,
+        "candidate_sha256": candidate.candidate_sha256,
+        "test_run_id": report.run_id,
+        "test_report_sha256": report.test_report_sha256,
+        "policy_id": policy.policy_id,
+        "policy_version": policy.policy_version,
+        "policy_sha256": policy.policy_sha256,
+        "policy_evaluation_id": evaluation.evaluation_id,
+        "policy_evaluation_sha256": evaluation.policy_evaluation_sha256,
+    }
+    values.update(changes)
+    return HumanApprovalAttestationV0(
+        **values,
+        attestation_sha256=human_approval_attestation_record_sha256(**values),
+    )
+
+
 def completed_approval_record(candidate, report, policy, evaluation):
     """Build an authentic approval record by replaying the complete upstream chain."""
     from afos_api.rule_packs import evaluate_approval_record
@@ -526,6 +605,53 @@ def completed_approval_record(candidate, report, policy, evaluation):
     return outcome.approval_record
 
 
+def completed_governed_approval_record(candidate, report, policy, evaluation):
+    """Build the synthetic Piemonte-style single-publisher v1 record."""
+    from afos_api.rule_packs.approval_governance import evaluate_approval_governance
+    from afos_api.rule_packs.approval_governance_models import (
+        AssuranceLevel,
+        GovernanceProfile,
+    )
+
+    human = valid_human_approval_attestation(candidate, report, policy, evaluation)
+    evidence = valid_automated_review_evidence(candidate, report, policy, evaluation)
+    outcome = evaluate_approval_governance(
+        candidate,
+        report,
+        policy,
+        evaluation,
+        (human,),
+        (evidence,),
+        governance_profile=GovernanceProfile.SINGLE_ACCOUNTABLE_PUBLISHER,
+        assurance_level=AssuranceLevel.HUMAN_CONFIRMED,
+        approval_record_id="approval-governance-001",
+        recorded_at="2026-07-31T14:00:00Z",
+        recorded_by="approval-recorder-id",
+    )
+    assert outcome.approval_record is not None
+    return outcome.approval_record
+
+
+def completed_governed_publication_release(candidate, report, policy, evaluation, approval):
+    """Build deterministic synthetic governed release artifacts."""
+    from afos_api.rule_packs.release_governance import build_publication_release_v1
+
+    outcome = build_publication_release_v1(
+        candidate,
+        report,
+        policy,
+        evaluation,
+        approval,
+        release_id="release-governed-001",
+        released_at="2026-07-31T15:00:00Z",
+        released_by="release-operator-id",
+        decision_record_id="release-decision-001",
+    )
+    assert outcome.rule_pack_release is not None
+    assert outcome.executable_rule_pack is not None
+    return outcome.rule_pack_release, outcome.executable_rule_pack
+
+
 def completed_publication_release(candidate, report, policy, evaluation, approval):
     """Build a released outcome using explicit deterministic release metadata."""
     from afos_api.rule_packs import build_publication_release
@@ -550,20 +676,20 @@ def runtime_fact_set(*, value: str = "IT-21", evidence_id: str = "ev-runtime-001
     return FactSet.model_validate_json(
         json.dumps(
             {
-            "facts": (
-                {
-                    "path": "operating_unit.region_code",
-                    "observations": (
-                        {
-                            "value": {"type": "string", "value": value},
-                            "evidence": valid_evidence(evidence_id),
-                            "observed_at": "2026-07-30T10:00:00Z",
-                            "effective_date": None,
-                            "observation_version": "runtime-v1",
-                        },
-                    ),
-                },
-            )
+                "facts": (
+                    {
+                        "path": "operating_unit.region_code",
+                        "observations": (
+                            {
+                                "value": {"type": "string", "value": value},
+                                "evidence": valid_evidence(evidence_id),
+                                "observed_at": "2026-07-30T10:00:00Z",
+                                "effective_date": None,
+                                "observation_version": "runtime-v1",
+                            },
+                        ),
+                    },
+                )
             }
         )
     )

@@ -1,5 +1,9 @@
 # Piemonte Editorial Review Records v0
 
+> Questi record editoriali, incluso il set `.002`, restano invariati. Non sono
+> attestazioni umane governed; i riferimenti ai due ruoli riguardano solo il
+> successivo contratto approval legacy v0.
+
 ## Scopo
 
 Il boundary registra in modo deterministico la revisione editoriale delle dodici

@@ -1,4 +1,15 @@
 from afos_api.rule_packs.approval import evaluate_approval_record
+from afos_api.rule_packs.approval_governance import evaluate_approval_governance
+from afos_api.rule_packs.approval_governance_models import (
+    ActorKind,
+    ApprovalRecordV1,
+    ApprovalRecordV1Status,
+    AssuranceLevel,
+    AutomatedReviewEvidenceV0,
+    GovernanceProfile,
+    GovernanceRole,
+    HumanApprovalAttestationV0,
+)
 from afos_api.rule_packs.approval_models import (
     ApprovalAttestationV0,
     ApprovalDecision,
@@ -336,4 +347,13 @@ __all__ = [
     "rule_pack_release_resolution_sha256",
     "run_candidate_tests",
     "validate_draft_rule_pack",
+    "ActorKind",
+    "ApprovalRecordV1",
+    "ApprovalRecordV1Status",
+    "AssuranceLevel",
+    "AutomatedReviewEvidenceV0",
+    "GovernanceProfile",
+    "GovernanceRole",
+    "HumanApprovalAttestationV0",
+    "evaluate_approval_governance",
 ]

@@ -1,5 +1,8 @@
 # ADR-020 — Piemonte Editorial Review Records v0
 
+> ADR-022 chiarisce che questi record non sono attestazioni governed e che il
+> set `.002` resta invariato.
+
 ## Stato
 
 Accepted

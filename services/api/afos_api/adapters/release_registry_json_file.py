@@ -10,6 +10,10 @@ from enum import StrEnum
 from pathlib import Path
 
 from afos_api.routes.registry_provider import load_server_controlled_registry
+from afos_api.rule_packs.release_registry_governance import (
+    RulePackReleaseRegistryV1,
+    load_server_controlled_governed_registry,
+)
 from afos_api.rule_packs.release_registry_models import RulePackReleaseRegistryV0
 
 MAX_REGISTRY_FILE_BYTES = 8 * 1024 * 1024
@@ -201,8 +205,8 @@ def _reject_non_finite_numbers(parsed: object) -> None:
             pending.extend(value)
 
 
-def load_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV0:
-    """Load one immutable registry snapshot from a bounded, restricted JSON file."""
+def _read_restricted_registry_json(path: Path) -> tuple[str, dict[str, object]]:
+    """Read and parse once; callers discriminate schema before model validation."""
     initial_metadata = _validate_path(path)
     content = _read_verified_file(path, initial_metadata)
     if len(content) > MAX_REGISTRY_FILE_BYTES:
@@ -228,8 +232,31 @@ def load_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV0:
     if type(parsed) is not dict:
         raise RegistryAdapterError(RegistryAdapterErrorCode.JSON_INVALID)
     _reject_non_finite_numbers(parsed)
+    return text, parsed
+
+
+def _require_schema(parsed: dict[str, object], expected: str) -> None:
+    if type(parsed.get("schema_version")) is not str or parsed["schema_version"] != expected:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT)
+
+
+def load_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV0:
+    """Load only an explicitly declared immutable v0 registry snapshot."""
+    text, parsed = _read_restricted_registry_json(path)
+    _require_schema(parsed, "afos.rule-pack-release-registry/v0")
     try:
         registry = RulePackReleaseRegistryV0.model_validate_json(text, strict=True)
         return load_server_controlled_registry(lambda: registry)
+    except Exception:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
+
+
+def load_governed_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV1:
+    """Load only an explicitly declared immutable governed v1 registry snapshot."""
+    text, parsed = _read_restricted_registry_json(path)
+    _require_schema(parsed, "afos.rule-pack-release-registry/v1")
+    try:
+        registry = RulePackReleaseRegistryV1.model_validate_json(text, strict=True)
+        return load_server_controlled_governed_registry(registry)
     except Exception:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
