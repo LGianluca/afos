@@ -27,3 +27,11 @@ I registry JSON hanno loader separati e fail-closed. Entrambi preservano
 apertura singola, descriptor verificato, lettura bounded e JSON ristretto; la
 discriminazione dello schema precede qualsiasi validazione Pydantic e non
 attiva fallback fra v0 e v1.
+
+Il profilo Piemonte reale è specializzato da
+[Piemonte Governed Publication Approval v1](piemonte-governed-publication-approval-v1.md):
+l'evidence automatizzata è legata al final review packet e l'attestazione umana
+è legata all'evidence verificata. Il generic governance boundary resta
+riutilizzabile; il boundary Piemonte applica inoltre identità chiuse e converte
+ogni percorso diverso dall'approvazione umana esplicita in `BLOCKED` senza
+record parziale.

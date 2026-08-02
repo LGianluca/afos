@@ -17,6 +17,7 @@ APPROVAL_GOVERNANCE_CONTRACT_VERSION = "afos.approval-governance/v1"
 MAX_HUMAN_ATTESTATIONS = 2
 MAX_AUTOMATED_EVIDENCE = 10
 MAX_FINDINGS = 20
+MAX_AUTOMATED_REVIEW_FINDINGS = 20
 
 
 class GovernanceModel(BaseModel):
@@ -168,6 +169,18 @@ class ArtifactBinding(GovernanceModel):
     policy_evaluation_sha256: str = Field(pattern=SHA256_PATTERN)
 
 
+class AutomatedReviewFinding(GovernanceModel):
+    finding_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    summary: str = Field(min_length=1, max_length=500)
+
+    @field_validator("summary")
+    @classmethod
+    def validate_summary(cls, value: str) -> str:
+        if any(ord(character) < 32 or ord(character) == 127 for character in value):
+            raise ValueError("automated review finding summary must be single-line text")
+        return value
+
+
 class AutomatedReviewEvidenceV0(ArtifactBinding):
     schema_version: Literal["afos.automated-review-evidence/v0"] = (
         "afos.automated-review-evidence/v0"
@@ -182,6 +195,22 @@ class AutomatedReviewEvidenceV0(ArtifactBinding):
     model_id: str | None = Field(default=None, pattern=IDENTIFIER_PATTERN, max_length=100)
     decision: ApprovalDecision
     generated_at: str
+    final_review_packet_id: str | None = Field(
+        default=None,
+        pattern=IDENTIFIER_PATTERN,
+        max_length=100,
+        exclude_if=lambda value: value is None,
+    )
+    final_review_packet_sha256: str | None = Field(
+        default=None,
+        pattern=SHA256_PATTERN,
+        exclude_if=lambda value: value is None,
+    )
+    findings: tuple[AutomatedReviewFinding, ...] = Field(
+        default=(),
+        max_length=MAX_AUTOMATED_REVIEW_FINDINGS,
+        exclude_if=lambda value: not value,
+    )
     evidence_sha256: str = Field(pattern=SHA256_PATTERN)
 
     @field_validator("generated_at")
@@ -193,9 +222,21 @@ class AutomatedReviewEvidenceV0(ArtifactBinding):
     def validate_hash(self) -> AutomatedReviewEvidenceV0:
         from afos_api.rule_packs.approval_governance_hashes import automated_review_evidence_sha256
 
+        finding_keys = tuple(item.finding_id for item in self.findings)
+        if finding_keys != tuple(sorted(set(finding_keys))):
+            raise ValueError("automated review findings must be unique and ordered")
+        if (self.final_review_packet_id is None) != (
+            self.final_review_packet_sha256 is None
+        ):
+            raise ValueError("final review packet binding must be complete")
         if not hmac.compare_digest(automated_review_evidence_sha256(self), self.evidence_sha256):
             raise ValueError("automated review evidence hash mismatch")
         return self
+
+    @property
+    def assessment(self) -> ApprovalDecision:
+        """Governed-review terminology for the existing approval decision enum."""
+        return self.decision
 
 
 class HumanApprovalAttestationV0(ArtifactBinding):
@@ -212,6 +253,17 @@ class HumanApprovalAttestationV0(ArtifactBinding):
     decision: ApprovalDecision
     attested_at: str
     decision_record_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    automated_evidence_id: str | None = Field(
+        default=None,
+        pattern=IDENTIFIER_PATTERN,
+        max_length=100,
+        exclude_if=lambda value: value is None,
+    )
+    automated_evidence_sha256: str | None = Field(
+        default=None,
+        pattern=SHA256_PATTERN,
+        exclude_if=lambda value: value is None,
+    )
     attestation_sha256: str = Field(pattern=SHA256_PATTERN)
 
     @field_validator("attested_at")
@@ -223,6 +275,10 @@ class HumanApprovalAttestationV0(ArtifactBinding):
     def validate_hash(self) -> HumanApprovalAttestationV0:
         from afos_api.rule_packs.approval_governance_hashes import human_approval_attestation_sha256
 
+        if (self.automated_evidence_id is None) != (
+            self.automated_evidence_sha256 is None
+        ):
+            raise ValueError("automated evidence binding must be complete")
         if not hmac.compare_digest(
             human_approval_attestation_sha256(self), self.attestation_sha256
         ):
@@ -279,6 +335,17 @@ class ApprovalRecordV1(ArtifactBinding):
     human_attestation_count: int = Field(ge=0, le=MAX_HUMAN_ATTESTATIONS)
     automated_review_evidence_count: int = Field(ge=0, le=MAX_AUTOMATED_EVIDENCE)
     human_roles: tuple[GovernanceRole, ...] = Field(max_length=MAX_HUMAN_ATTESTATIONS)
+    final_review_packet_id: str | None = Field(
+        default=None,
+        pattern=IDENTIFIER_PATTERN,
+        max_length=100,
+        exclude_if=lambda value: value is None,
+    )
+    final_review_packet_sha256: str | None = Field(
+        default=None,
+        pattern=SHA256_PATTERN,
+        exclude_if=lambda value: value is None,
+    )
     approval_record_sha256: str = Field(pattern=SHA256_PATTERN)
 
     @field_validator("recorded_at")
@@ -318,6 +385,10 @@ class ApprovalRecordV1(ArtifactBinding):
             raise ValueError("approval governance counts are invalid")
         if self.human_roles != tuple(item.role for item in self.human_attestations):
             raise ValueError("approval governance roles are invalid")
+        if (self.final_review_packet_id is None) != (
+            self.final_review_packet_sha256 is None
+        ):
+            raise ValueError("approval packet binding must be complete")
         expected_status = ApprovalRecordV1Status.NOT_APPROVED
         human_approves = all(
             item.decision is ApprovalDecision.APPROVE for item in self.human_attestations
@@ -373,6 +444,33 @@ class ApprovalRecordV1(ArtifactBinding):
             item.generated_at > self.recorded_at for item in self.automated_review_evidence
         ):
             raise ValueError("approval governance times are invalid")
+        if self.final_review_packet_id is not None:
+            if (
+                self.governance_profile
+                is not GovernanceProfile.SINGLE_ACCOUNTABLE_PUBLISHER
+                or self.assurance_level is not AssuranceLevel.HUMAN_CONFIRMED
+                or self.status is not ApprovalRecordV1Status.APPROVED
+                or len(self.human_attestations) != 1
+                or len(self.automated_review_evidence) != 1
+            ):
+                raise ValueError("governed packet approval composition is invalid")
+            human = self.human_attestations[0]
+            evidence = self.automated_review_evidence[0]
+            if (
+                evidence.actor_kind is not ActorKind.AUTOMATED_SYSTEM
+                or evidence.reviewer_id != "YEPA_RESEARCH_LLM_REVIEWER"
+                or evidence.decision is not ApprovalDecision.APPROVE
+                or evidence.final_review_packet_id != self.final_review_packet_id
+                or evidence.final_review_packet_sha256
+                != self.final_review_packet_sha256
+                or human.actor_kind is not ActorKind.HUMAN
+                or human.actor_id != "YEPA_RESEARCH_GIANLUCA_LAMMINO"
+                or human.role is not GovernanceRole.ACCOUNTABLE_PUBLISHER
+                or human.decision is not ApprovalDecision.APPROVE
+                or human.automated_evidence_id != evidence.evidence_id
+                or human.automated_evidence_sha256 != evidence.evidence_sha256
+            ):
+                raise ValueError("governed packet approval binding is invalid")
         if not hmac.compare_digest(approval_record_v1_sha256(self), self.approval_record_sha256):
             raise ValueError("approval record v1 hash mismatch")
         return self

@@ -41,7 +41,7 @@ def _binding(values: dict[str, object]) -> dict[str, object]:
 
 
 def automated_review_evidence_record_projection(**values: object) -> dict[str, object]:
-    return {
+    projection = {
         "schema_version": values["schema_version"],
         "governance_contract_version": values["governance_contract_version"],
         "evidence_id": values["evidence_id"],
@@ -53,6 +53,14 @@ def automated_review_evidence_record_projection(**values: object) -> dict[str, o
         "generated_at": values["generated_at"],
         **_binding(values),
     }
+    if values.get("final_review_packet_id") is not None:
+        projection.update(
+            final_review_packet_id=values["final_review_packet_id"],
+            final_review_packet_sha256=values["final_review_packet_sha256"],
+        )
+    if values.get("findings"):
+        projection["findings"] = values["findings"]
+    return projection
 
 
 def automated_review_evidence_record_sha256(**values: object) -> str:
@@ -70,7 +78,7 @@ def automated_review_evidence_sha256(value: AutomatedReviewEvidenceV0) -> str:
 
 
 def human_approval_attestation_record_projection(**values: object) -> dict[str, object]:
-    return {
+    projection = {
         "schema_version": values["schema_version"],
         "governance_contract_version": values["governance_contract_version"],
         "attestation_id": values["attestation_id"],
@@ -82,6 +90,12 @@ def human_approval_attestation_record_projection(**values: object) -> dict[str, 
         "decision_record_id": values["decision_record_id"],
         **_binding(values),
     }
+    if values.get("automated_evidence_id") is not None:
+        projection.update(
+            automated_evidence_id=values["automated_evidence_id"],
+            automated_evidence_sha256=values["automated_evidence_sha256"],
+        )
+    return projection
 
 
 def human_approval_attestation_record_sha256(**values: object) -> str:
@@ -99,7 +113,7 @@ def human_approval_attestation_sha256(value: HumanApprovalAttestationV0) -> str:
 
 
 def approval_record_v1_projection(**values: object) -> dict[str, object]:
-    return {
+    projection = {
         "schema_version": values["schema_version"],
         "governance_contract_version": values["governance_contract_version"],
         "approval_record_id": values["approval_record_id"],
@@ -116,8 +130,12 @@ def approval_record_v1_projection(**values: object) -> dict[str, object]:
         "automated_review_evidence_count": values["automated_review_evidence_count"],
         "human_roles": values["human_roles"],
     }
-
-
+    if values.get("final_review_packet_id") is not None:
+        projection.update(
+            final_review_packet_id=values["final_review_packet_id"],
+            final_review_packet_sha256=values["final_review_packet_sha256"],
+        )
+    return projection
 def approval_record_v1_record_sha256(**values: object) -> str:
     return _digest(
         "approval-record", str(values["schema_version"]), approval_record_v1_projection(**values)
