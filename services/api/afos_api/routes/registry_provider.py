@@ -1,11 +1,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from afos_api.application.registry_backed_pre_eligibility import _preflight_registry
 from afos_api.rule_packs.release_registry_models import RulePackReleaseRegistryV0
 
 RegistryProvider = Callable[[], RulePackReleaseRegistryV0 | None]
+
+
+@dataclass(frozen=True, slots=True)
+class StaticRegistryProvider:
+    registry: RulePackReleaseRegistryV0
+
+    def __post_init__(self) -> None:
+        validated = load_server_controlled_registry(lambda: self.registry)
+        object.__setattr__(self, "registry", validated)
+
+    def __call__(self) -> RulePackReleaseRegistryV0:
+        return self.registry
 
 
 def _unconfigured_registry_provider() -> None:

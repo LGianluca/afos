@@ -67,3 +67,11 @@ questa slice non legge environment, filesystem, rete o database.
 
 Hash e canonical JSON garantiscono integrità e coerenza, non autenticità. Non sono
 implementati persistenza, tenant authorization, firma, revoca, rollback o deployment.
+
+## Adapter server-controlled
+
+La successiva slice `Server-Controlled Registry Adapter v0` realizza il boundary di
+bootstrap senza modificare coordinator, resolver o registry core. Uno snapshot JSON
+locale viene letto e rivalidato una volta dalla composition root configurata, quindi
+esposto alle request tramite un provider statico per-app. Non sono introdotti hot
+reload, fallback, persistenza editoriale o autenticazione crittografica.
