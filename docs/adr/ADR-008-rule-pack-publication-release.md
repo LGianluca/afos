@@ -1,5 +1,8 @@
 # ADR-008 — Rule Pack Publication & Release v0
 
+> ADR-022 introduce release ed executable pack governed v1. Gli artifact qui
+> descritti restano validator legacy e non sono convertiti implicitamente.
+
 - Stato: Accepted
 - Data: 2026-08-01
 

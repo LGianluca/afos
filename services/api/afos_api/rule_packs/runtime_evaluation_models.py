@@ -22,9 +22,7 @@ MAX_BLOCKING_FINDINGS = 20
 MAX_RUNTIME_FACTS = 1000
 MAX_RUNTIME_OBSERVATIONS = 10000
 MAX_RUNTIME_EVIDENCE_IDS = 10000
-EvidenceIdentifier = Annotated[
-    str, Field(pattern=IDENTIFIER_PATTERN, min_length=1, max_length=100)
-]
+EvidenceIdentifier = Annotated[str, Field(pattern=IDENTIFIER_PATTERN, min_length=1, max_length=100)]
 
 
 class RuntimeEvaluationModel(BaseModel):
@@ -111,9 +109,7 @@ class RuntimeEvaluationReport(RuntimeEvaluationModel):
     available_evidence_ids: tuple[EvidenceIdentifier, ...] = Field(
         max_length=MAX_RUNTIME_EVIDENCE_IDS
     )
-    evaluated_rules: tuple[EvaluatedRuleIdentity, ...] = Field(
-        min_length=1, max_length=MAX_RULES
-    )
+    evaluated_rules: tuple[EvaluatedRuleIdentity, ...] = Field(min_length=1, max_length=MAX_RULES)
     rule_results: tuple[RuleResult, ...] = Field(min_length=1, max_length=MAX_RULES)
     aggregate_result: AggregateResult
     runtime_evaluation_report_sha256: str = Field(pattern=SHA256_PATTERN)
@@ -138,17 +134,13 @@ class RuntimeEvaluationReport(RuntimeEvaluationModel):
             runtime_evaluation_report_sha256,
         )
 
-        identity_keys = tuple(
-            (item.rule_id, item.rule_version) for item in self.evaluated_rules
-        )
+        identity_keys = tuple((item.rule_id, item.rule_version) for item in self.evaluated_rules)
         result_keys = tuple((item.rule_id, item.rule_version) for item in self.rule_results)
         if identity_keys != tuple(sorted(identity_keys)) or len(set(identity_keys)) != len(
             identity_keys
         ):
             raise ValueError("evaluated rule identities must be unique and ordered")
-        if len({item.rule_id for item in self.evaluated_rules}) != len(
-            self.evaluated_rules
-        ):
+        if len({item.rule_id for item in self.evaluated_rules}) != len(self.evaluated_rules):
             raise ValueError("evaluated rule IDs must be unique")
         if result_keys != identity_keys:
             raise ValueError("rule results must match the evaluated rule catalog")
@@ -171,9 +163,10 @@ class RuntimeEvaluationReport(RuntimeEvaluationModel):
         replayed = rule_engine.aggregate_results(self.rule_results, context)
         if replayed != self.aggregate_result:
             raise ValueError("aggregate result does not match rule results")
-        if not hmac.compare_digest(
-            runtime_evaluation_report_sha256(self),
-            self.runtime_evaluation_report_sha256,
+        # Subclasses add their own domain-separated hash contract after reusing
+        # these semantic consistency checks. The v0 validator remains exact.
+        if type(self) is RuntimeEvaluationReport and not hmac.compare_digest(
+            runtime_evaluation_report_sha256(self), self.runtime_evaluation_report_sha256
         ):
             raise ValueError("runtime evaluation report hash mismatch")
         return self
@@ -208,9 +201,7 @@ class RuntimeEvaluationOutcome(RuntimeEvaluationModel):
 
     @model_validator(mode="after")
     def validate_outcome(self) -> RuntimeEvaluationOutcome:
-        ordered = tuple(
-            sorted(set(self.blocking_findings), key=blocking_finding_sort_key)
-        )
+        ordered = tuple(sorted(set(self.blocking_findings), key=blocking_finding_sort_key))
         if self.blocking_findings != ordered:
             raise ValueError("blocking findings must be unique and ordered")
         if self.status is RuntimeEvaluationStatus.COMPLETED:

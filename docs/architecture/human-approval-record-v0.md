@@ -1,5 +1,8 @@
 # Human Approval Record v0
 
+> Contratto legacy: rimane soltanto un validator v0 e non e' accettato dalla
+> catena governed. Vedere [Approval Governance Profiles v0](approval-governance-profiles-v0.md).
+
 ## Scopo e confini
 
 `evaluate_approval_record(candidate, test_report, policy, policy_evaluation,

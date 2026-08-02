@@ -1,5 +1,9 @@
 # Piemonte Rule Pack Publication Readiness v0
 
+> Nota governed: i riferimenti successivi a due attestatori descrivono il
+> boundary legacy v0. I nuovi artifact seguono ADR-022 e non richiedono un
+> secondo umano nel profilo `SINGLE_ACCOUNTABLE_PUBLISHER`.
+
 ## Scopo
 
 Il boundary `build_piemonte_publication_readiness` rappresenta lo stato verificabile

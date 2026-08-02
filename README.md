@@ -42,6 +42,10 @@ questa baseline in produzione o per dossier destinati a clienti.
 
 ### Registry server-controlled
 
+`/v1/pre-eligibility/dossiers` e' legacy v0 e deprecated.
+`/v2/pre-eligibility/dossiers` usa soltanto la catena governed v1, espone
+profilo/assurance e richiede almeno `HUMAN_CONFIRMED`, senza fallback.
+
 L'endpoint dossier richiede uno snapshot JSON del Rule Pack Release Registry
 predisposto dal deployment. Il path assoluto è configurato esclusivamente tramite
 `AFOS_RULE_PACK_RELEASE_REGISTRY_PATH`; il processo legge e rivalida il file una sola

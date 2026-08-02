@@ -1,5 +1,7 @@
 # ADR-009 — Executable Rule Pack Runtime Evaluation v0
 
+> ADR-022 introduce il runtime governed v1; questo contratto resta legacy v0.
+
 - Stato: Accepted
 - Data: 2026-08-01
 

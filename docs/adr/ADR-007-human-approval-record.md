@@ -1,5 +1,8 @@
 # ADR-007 — Human Approval Record v0
 
+> Superato per i nuovi artifact da ADR-022. Resta un validator legacy v0 e non
+> viene reinterpretato.
+
 - Stato: Accepted
 - Data: 2026-08-01
 

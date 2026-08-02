@@ -29,6 +29,7 @@ _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
+
 class _DuplicateKeyError(ValueError):
     pass
 
@@ -124,9 +125,7 @@ async def _create_pre_eligibility_dossier(
 
     try:
         registry = load_server_controlled_registry(registry_provider)
-        raw_outcome = execute_registry_backed_pre_eligibility_workflow(
-            envelope.snapshot, registry
-        )
+        raw_outcome = execute_registry_backed_pre_eligibility_workflow(envelope.snapshot, registry)
         if type(raw_outcome) is not RegistryBackedPreEligibilityOutcome:
             raise TypeError("unsupported workflow outcome")
         outcome = RegistryBackedPreEligibilityOutcome.model_validate_json(
@@ -150,12 +149,14 @@ def create_pre_eligibility_router(registry_provider: RegistryProvider) -> APIRou
         "/v1/pre-eligibility/dossiers",
         summary="Build a pre-eligibility dossier",
         description=(
-            "Validates a v0 case snapshot, resolves an executable Rule Pack exclusively "
+            "Deprecated legacy endpoint. Validates a v0 case snapshot, resolves a legacy "
+            "v0 executable Rule Pack exclusively "
             "from the server-controlled registry, builds the hash-bound dossier, and "
             "renders its deterministic Markdown. A structurally valid request returns "
             "HTTP 200 for COMPLETED, NOT_FOUND, and BLOCKED. Client-supplied executable "
             "Rule Packs are rejected."
         ),
+        deprecated=True,
         response_model=RegistryBackedPreEligibilityOutcome,
         responses={
             400: {"model": ApiError, "description": "Invalid JSON or request contract"},
