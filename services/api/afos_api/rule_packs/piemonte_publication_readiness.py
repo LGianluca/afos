@@ -64,7 +64,7 @@ from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
 from afos_api.rules.models import LifecycleStatus, ReasonCode, RuleState
 
 EXPECTED_PACK_ID = "IT.PIE.VDPMI2026"
-EXPECTED_PACK_VERSION = "0.2.0"
+EXPECTED_PACK_VERSION = "0.2.1"
 EXPECTED_MEASURE_ID = "IT.PIE.VDPMI2026"
 EXPECTED_MEASURE_VERSION = "V7_17.07.2026"
 EXPECTED_RULE_COUNT = 12

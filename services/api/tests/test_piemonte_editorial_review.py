@@ -5,9 +5,9 @@ import io
 import json
 import sys
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
+from piemonte_editorial_review_builders import build_pre_application_pack
 from pydantic import ValidationError
 from test_editorial_review_models import _hash_coherent_binding_tampering
 
@@ -38,13 +38,7 @@ from afos_api.rule_packs.editorial_review_models import (
 from afos_api.rule_packs.loader import LoadedEditorialDocument
 from afos_api.rule_packs.models import DraftRulePackValidation
 
-PACK_ROOT = (
-    Path(__file__).resolve().parents[3]
-    / "rule-packs"
-    / "it"
-    / "piemonte"
-    / "voucher-digitalizzazione-pmi-2026"
-)
+PACK_ROOT = build_pre_application_pack()
 PACKET_METADATA = {
     "packet_id": "SYNTHETIC.PIEMONTE.EDITORIAL.PACKET",
     "prepared_at": "2026-08-02T10:00:00Z",

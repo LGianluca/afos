@@ -126,19 +126,15 @@ Exit code:
 
 ## Handoff controllato
 
-Il pack reale produce oggi soltanto un packet `COMPLETED`: non contiene decisioni reali
-e non dichiara review completata. Dopo una revisione esterna autentica, un record set con
-dodici `APPROVE` può essere usato in un incremento separato per proporre l'aggiornamento
-del manifest. Un `REJECT` lascia il manifest invariato e richiede correzione o nuova
-versione dell'interpretazione.
+Il packet operativo `.002` e il record set `.002` con dodici `APPROVE` sono stati
+autorizzati e applicati dal boundary descritto in ADR-021. Il manifest risultante è
+`0.2.1`; le versioni delle interpretazioni revisionate restano quelle del packet.
 
-Il primo packet esterno è inutilizzabile per corruzione della codifica. Le decisioni
-collegate a quel packet non vengono importate e i suoi hash non sono riutilizzati. Dopo
-il merge del Rule Pack `0.2.0` verrà generato un nuovo packet operativo `.002` in UTF-8
-e sottoposto a una nuova revisione completa delle dodici interpretazioni.
+Il primo packet esterno resta inutilizzabile per corruzione della codifica. Le decisioni
+collegate a quel packet non sono importate e i suoi hash non sono riutilizzati.
 
-L'applicazione al manifest deve essere esplicita, atomica e separata. Dopo di essa si
-rieseguono draft validation e Piemonte Publication Readiness. Le successive attestazioni
+L'applicazione al manifest è esplicita, atomica e separata. Dopo di essa sono rieseguite
+draft validation e Piemonte Publication Readiness. Le successive attestazioni
 `MEASURE_OWNER` e `INDEPENDENT_REVIEWER`, approval e release restano boundary distinti.
 
 ## Limite di autenticità e trust anchor
@@ -148,7 +144,7 @@ reviewer e non dimostrano il controllo di una identità o di una chiave. Un atta
 sostituisca simultaneamente packet e decisioni e ricalcoli tutti gli hash coerentemente
 non è rilevabile usando soltanto questi artifact.
 
-Il futuro boundary di applicazione al manifest dovrà quindi rivalidare il record set
-contro draft e documenti server-controlled, verificare nuovamente ogni binding e
-risolvere l'identità reale del reviewer tramite un trust anchor esterno al record.
+Il boundary di applicazione rivalida il record set contro draft e documenti
+server-controlled e verifica nuovamente ogni binding. L'identità reale del reviewer
+resta autorizzata tramite un trust anchor umano esterno al record.
 `COMPLETED` non equivale ad autenticazione, approval o applicazione al manifest.

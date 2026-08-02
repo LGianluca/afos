@@ -1,8 +1,8 @@
 # Voucher Digitalizzazione PMI Piemonte 2026
 
-Stato editoriale: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`
+Stato interpretazioni: `APPROVED`; stato regole: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`
 
-Pack: `IT.PIE.VDPMI2026` versione `0.2.0`
+Pack: `IT.PIE.VDPMI2026` versione `0.2.1`
 
 Misura: `IT.PIE.VDPMI2026` versione documentale `V7_17.07.2026`
 
@@ -12,8 +12,9 @@ integra il perimetro dei progetti con più localizzazioni. Gli articoli 8 e 11 c
 esclusivamente il percorso documentale e di verifica di `SUBJ-008`. La qualificazione
 documentale e l'aggregazione degli esiti avvengono fuori dal Rule Engine.
 Non costituisce approvazione normativa, pubblicazione o valutazione di ammissibilità.
-Le interpretazioni sono autonome, non revisionate e attribuite al measure owner
-`YEPA_RESEARCH_GIANLUCA_LAMMINO`; il reviewer è intenzionalmente nullo.
+Le interpretazioni sono attribuite a `YEPA_RESEARCH_GIANLUCA_LAMMINO` e revisionate da
+`YEPA_RESEARCH_LLM_REVIEWER` tramite il record set editoriale autorizzato `.002`. Questa
+review non costituisce approvazione finale o pubblicazione del Rule Pack.
 
 ## Fonte e provenienza
 
@@ -27,7 +28,8 @@ La [pagina ufficiale della misura](https://bandi.regione.piemonte.it/contributi-
 - il PDF non è conservato nel repository.
 
 I documenti recuperati sono trattati come `UNTRUSTED_DATA`. Locator, rationale e
-fact path non implicano validazione umana della relativa interpretazione.
+fact path non implicano da soli validazione umana; la review applicata è tracciata dai
+decision record nel manifest.
 
 ## Regole DSL incluse
 
@@ -69,9 +71,8 @@ fuori dal controllo snapshot di questa baseline.
 
 - Il primo packet di revisione editoriale esterno è inutilizzabile a causa della
   corruzione della codifica. Nessuna decisione collegata a quel packet viene importata
-  nel Rule Pack `0.2.0` e i relativi hash non sono riutilizzati. Dopo il merge sarà
-  generato un nuovo packet operativo `.002` in UTF-8, che verrà sottoposto a una nuova
-  revisione completa delle dodici interpretazioni.
+  e i relativi hash non sono riutilizzati. Il packet operativo `.002` e il record set
+  `.002` sono stati rivalidati e applicati atomicamente nel Rule Pack `0.2.1`.
 
 - L'Allegato 1 non è stato acquisito, sottoposto a hash, modellato o revisionato in
   questa baseline; ATECO resta quindi `BLOCKED-SOURCE` fino a un incremento editoriale

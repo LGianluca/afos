@@ -1,7 +1,7 @@
 schema_version: afos.rule-test-suite/v0
 suite_id: IT.PIE.VDPMI2026.SUBJ.001.SUITE
 pack_id: IT.PIE.VDPMI2026
-pack_version: 0.2.0
+pack_version: 0.2.1
 cases:
   - test_case_id: SUBJ.001.PASS
     rule_id: IT.PIE.VDPMI2026.SUBJ.001

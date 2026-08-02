@@ -1,6 +1,6 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.PIE.VDPMI2026
-pack_version: 0.2.0
+pack_version: 0.2.1
 measure_id: IT.PIE.VDPMI2026
 measure_version: V7_17.07.2026
 country: IT
@@ -27,19 +27,19 @@ interpretations:
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.001
     interpretation_version: 0.2.0
     title: Perimetro della qualifica dimensionale europea
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera a)
     rationale: La baseline rappresenta esclusivamente le tre categorie MICRO, SMALL e MEDIUM determinate o verificate secondo la definizione UE; il calcolo e la qualificazione della dimensione d'impresa restano fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.001
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.002
     interpretation_version: 0.2.0
     title: Localizzazione di tutte le sedi legali e/o unità locali operative di intervento
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
@@ -49,12 +49,12 @@ interpretations:
         locator: Art. 5, possibilità di coinvolgere più unità locali operative purché tutte localizzate in Piemonte
     rationale: Il fatto booleano qualificato aggrega tutte le sedi legali e/o unità locali operative nelle quali sono realizzati gli interventi e vale true solo quando ciascuna è in Piemonte; la qualificazione delle localizzazioni e l'aggregazione restano fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.002
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.003
     interpretation_version: 0.2.0
     title: Stato attivo e produttivo di tutte le sedi e/o unità di intervento rilevanti
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
@@ -64,60 +64,60 @@ interpretations:
         locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
     rationale: Il fatto booleano qualificato aggrega tutte le sedi legali e/o unità locali operative rilevanti per gli interventi, inclusa la sede legale quando utilizzata per l'intervento, e vale true solo quando ciascuna è attiva e produttiva; l'Art. 5 fornisce il solo contesto delle localizzazioni multiple e la qualificazione e l'aggregazione restano fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.003
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.004
     interpretation_version: 0.1.0
     title: Forniture in essere con Unioncamere Piemonte
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera d)
     rationale: Il requisito è soddisfatto soltanto quando un'evidenza attesta l'assenza di forniture in essere con Unioncamere Piemonte alla data rilevante.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.004
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.005
     interpretation_version: 0.1.0
     title: Cause antimafia ostative
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera e)
     rationale: Il fatto riassume esclusivamente la presenza di una causa ostativa o di un tentativo di infiltrazione nei termini richiamati dal bando; la qualificazione giuridica resta esterna al Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.005
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.006
     interpretation_version: 0.1.0
     title: Sanzioni interdittive e divieti di contrarre
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera f)
     rationale: Il fatto indica se sia applicata almeno una sanzione interdittiva o altra sanzione che comporti il divieto di contrarre con la pubblica amministrazione.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.006
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.007
     interpretation_version: 0.1.0
     title: Condanne definitive ostative
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera g)
     rationale: Il fatto attesta l'esito della verifica giuridica sulle condanne ostative e sulle eccezioni indicate dal bando; il Rule Engine non interpreta reati, riabilitazioni, estinzioni o revoche.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.007
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.008
     interpretation_version: 0.2.0
     title: Soddisfacimento complessivo del requisito contributivo
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
@@ -130,56 +130,56 @@ interpretations:
         locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
     rationale: Il fatto qualificato rappresenta il soddisfacimento complessivo del requisito mediante DURC regolare oppure, per un soggetto effettivamente privo di posizione INPS/INAIL, mediante Allegato G acquisito e validato nel processo upstream; la qualificazione documentale resta fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.008
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.009
     interpretation_version: 0.1.0
     title: Delocalizzazione o cessazione ostativa
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera i)
     rationale: Il fatto attesta l'esito della verifica sulle operazioni ostative richiamate dal bando; le relazioni temporali e la qualificazione dell'operazione restano fuori dal motore v0.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.009
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.010
     interpretation_version: 0.1.0
     title: Obblighi relativi alle polizze catastrofali
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera j)
     rationale: Il fatto rappresenta l'esito documentato della verifica di conformità agli obblighi di stipula richiamati dal bando, senza inferire l'assoggettamento o le scadenze.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.010
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.011
     interpretation_version: 0.1.0
     title: Precedente Voucher Digitalizzazione PMI 2023
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera k), Bando Voucher digitalizzazione PMI 2023
     rationale: La ricezione del contributo 2023 è rappresentata separatamente per evitare una combinazione OR non supportata e per conservare la provenienza dell'esito.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.011
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.012
     interpretation_version: 0.1.0
     title: Precedente Voucher Digitalizzazione PMI 2024
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera k), Bando Voucher digitalizzazione PMI 2024
     rationale: La ricezione del contributo 2024 è rappresentata separatamente per evitare una combinazione OR non supportata e per conservare la provenienza dell'esito.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.012
 rule_files:
   - path: rules/SUBJ-001.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.001
@@ -231,26 +231,26 @@ rule_files:
     source_sha256: d6e988467abe593638151ea06b8c61f9802df4d0040b4fc3a6229d1e4c436f3a
 test_vector_files:
   - path: tests/SUBJ-001.yaml
-    source_sha256: 355adb2f2ed6228a97d5c981c2505ff65737ee6b65c26a02a11af29ff059f400
+    source_sha256: 30d0fdb2fdcfa2b905c38e0e093b8600f3a662de0dab8d66566dbfbb390ae3ea
   - path: tests/SUBJ-002.yaml
-    source_sha256: 33fe15bf5e3d2221c1ec62c31f18f34de1dd7382449316ed6c1e0a00b5bab504
+    source_sha256: 4796f9447184b1f6d7fbab4801b773d8b5e3f83248db73bde19b99cfe10c963b
   - path: tests/SUBJ-003.yaml
-    source_sha256: c0105afa5cd300d2fb68d70419d01009c8fc5a6afc276c911c46edfe5db3f299
+    source_sha256: 7a1e65a940e38096133ac953a054d65bedf0ba8401c02e1d47e9f07e05ffdf39
   - path: tests/SUBJ-004.yaml
-    source_sha256: b3e9fa9f9271a8da7df7ae4a893a9c9a2f9370c1ca29989506775dd343ca0245
+    source_sha256: d12da0bc1d7a74562e73c3e38faa62cbc283c0b45ea2a992a4f34a6df12aee6b
   - path: tests/SUBJ-005.yaml
-    source_sha256: a12b73d1326a9f680df039c30b2229a10581d59a42bc8d1bf966a79cb4e46c1a
+    source_sha256: e3570b55b4caf6b1c5f250811f70cc723914d1729c925dc5ee3b0581468d1a1e
   - path: tests/SUBJ-006.yaml
-    source_sha256: 112d7f632a936b16fed783e9193b23010dd6107337bac9ac5484fc05c4b405f9
+    source_sha256: 48aa21952b09835bd8dbb6606587b44e02d0b29a5434c5fcaa6c42d44642fad0
   - path: tests/SUBJ-007.yaml
-    source_sha256: b4d39a0e75d270fbb71884a39ef6b59548a7a442a8d64d93ca78325115d97ac3
+    source_sha256: 191b5287c688a9928a15b19db1699add37156ca131fd60c48c97f4eb30e5ae47
   - path: tests/SUBJ-008.yaml
-    source_sha256: c7260ca8ab12b90d91e789d9b50025d99b97b51756260d17d86c3fa9364f799f
+    source_sha256: cade1f77373466774b1ccaa945cbaaecffb215182656859a4fd72c5e92014cac
   - path: tests/SUBJ-009.yaml
-    source_sha256: 389e0f1c3c5eb45453e787bbed71d6df788cf26edfbed595b8664cb282ea9027
+    source_sha256: 8476236d4a17941d790e334815475c9ddf3003d45fb0d9c101c6e9b20ccea31c
   - path: tests/SUBJ-010.yaml
-    source_sha256: a5590ae538e600f2ba74c3f93fcdb5b97baa4d2d95b60efc9894d5c5daa420a7
+    source_sha256: 04a3b7b8bc19803097bb7681664894d109609cfca412b756aff17bf281b7aeab
   - path: tests/SUBJ-011.yaml
-    source_sha256: 74d6ed9ec0a21ac4c12e0bbb8ec64f9d8ff6c43ca6f98c19cdea0a2ba0c962a0
+    source_sha256: 13c6713fad94c8ad5f9ee20b219d1959ad992da823f1f70007dbf59f92a45d16
   - path: tests/SUBJ-012.yaml
-    source_sha256: 15cc12ac56a19e98ff786dc21b0f3666146d90379b45d8477d224e9862b0e133
+    source_sha256: f53ffafea0c49a03970b16970886323a17ef785b8aed9083810f5a51b23cadc0

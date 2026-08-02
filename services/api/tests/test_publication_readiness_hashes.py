@@ -73,7 +73,7 @@ def test_draft_artifact_source_catalog_projection_is_explicit_and_ordered() -> N
 def test_draft_artifact_source_catalog_golden_hash() -> None:
     _, documents, _ = readiness_inputs()
     assert draft_artifact_source_catalog_sha256(documents) == (
-        "7de7c5ed94f9c2c7b122381eb65052c75148a9ef09d801dd4c0769e50ecf789b"
+        "0f49d37d96e187c09eb00ce55bb638067e90f0a7c8633eaeda830624edf4caf1"
     )
     assert draft_artifact_source_catalog_sha256(tuple(reversed(documents))) == (
         draft_artifact_source_catalog_sha256(documents)
@@ -87,10 +87,10 @@ def test_readiness_projection_is_explicit_and_excludes_only_own_hash() -> None:
     assert "readiness_bundle_sha256" not in projection
 
 
-def test_real_blocked_bundle_golden_hash() -> None:
+def test_real_ready_bundle_golden_hash() -> None:
     bundle = build_bundle()
     assert bundle.readiness_bundle_sha256 == (
-        "7888de620081d46be67e323288eaa52b7c96bef9c0a58a47658ddf57de6aea6b"
+        "1cc3aaad6cf4b8ef8984c162dc39933d41faf8a399a6c62340b0246992155f55"
     )
     assert publication_readiness_bundle_sha256(bundle) == bundle.readiness_bundle_sha256
 
@@ -103,7 +103,7 @@ def test_every_semantic_bundle_field_is_hash_bound() -> None:
         "manifest_source_sha256": "a" * 64,
         "draft_pack_semantic_sha256": "b" * 64,
         "declared_case_count": 47,
-        "status": "READY_FOR_HUMAN_REVIEW",
+        "status": "BLOCKED",
     }
     for field, value in changes.items():
         changed = {**values, field: value}
