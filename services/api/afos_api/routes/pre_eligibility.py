@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
@@ -21,7 +20,6 @@ from afos_api.application.registry_backed_pre_eligibility_models import (
 )
 from afos_api.routes.registry_provider import (
     RegistryProvider,
-    get_rule_pack_release_registry_provider,
     load_server_controlled_registry,
 )
 
@@ -30,9 +28,6 @@ _SECURITY_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
 }
-
-router = APIRouter(tags=["pre-eligibility"])
-
 
 class _DuplicateKeyError(ValueError):
     pass
@@ -83,40 +78,10 @@ async def _bounded_body(request: Request) -> bytes | None:
     return bytes(body)
 
 
-@router.post(
-    "/v1/pre-eligibility/dossiers",
-    summary="Build a pre-eligibility dossier",
-    description=(
-        "Validates a v0 case snapshot, resolves an executable Rule Pack exclusively "
-        "from the server-controlled registry, builds the hash-bound dossier, and "
-        "renders its deterministic Markdown. A structurally valid request returns "
-        "HTTP 200 for COMPLETED, NOT_FOUND, and BLOCKED. Client-supplied executable "
-        "Rule Packs are rejected."
-    ),
-    response_model=RegistryBackedPreEligibilityOutcome,
-    responses={
-        400: {"model": ApiError, "description": "Invalid JSON or request contract"},
-        413: {"model": ApiError, "description": "Request body exceeds the v0 limit"},
-        415: {"model": ApiError, "description": "Unsupported media type"},
-        500: {"model": ApiError, "description": "Internal workflow boundary failure"},
-    },
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {
-                "application/json": {
-                    "schema": {"$ref": "#/components/schemas/PreEligibilityApiRequest"}
-                }
-            },
-        }
-    },
-)
-async def create_pre_eligibility_dossier(
+async def _create_pre_eligibility_dossier(
     request: Request,
     response: Response,
-    registry_provider: Annotated[
-        RegistryProvider, Depends(get_rule_pack_release_registry_provider)
-    ],
+    registry_provider: RegistryProvider,
 ) -> RegistryBackedPreEligibilityOutcome | JSONResponse:
     if not _has_supported_content_type(request.headers.get("content-type")):
         return _error(415, ApiErrorCode.UNSUPPORTED_MEDIA_TYPE)
@@ -171,3 +136,49 @@ async def create_pre_eligibility_dossier(
         return _error(500, ApiErrorCode.INTERNAL_ERROR)
     response.headers.update(_SECURITY_HEADERS)
     return outcome
+
+
+def create_pre_eligibility_router(registry_provider: RegistryProvider) -> APIRouter:
+    router = APIRouter(tags=["pre-eligibility"])
+
+    def provide_registry_provider() -> RegistryProvider:
+        return registry_provider
+
+    provider_dependency = Depends(provide_registry_provider)
+
+    @router.post(
+        "/v1/pre-eligibility/dossiers",
+        summary="Build a pre-eligibility dossier",
+        description=(
+            "Validates a v0 case snapshot, resolves an executable Rule Pack exclusively "
+            "from the server-controlled registry, builds the hash-bound dossier, and "
+            "renders its deterministic Markdown. A structurally valid request returns "
+            "HTTP 200 for COMPLETED, NOT_FOUND, and BLOCKED. Client-supplied executable "
+            "Rule Packs are rejected."
+        ),
+        response_model=RegistryBackedPreEligibilityOutcome,
+        responses={
+            400: {"model": ApiError, "description": "Invalid JSON or request contract"},
+            413: {"model": ApiError, "description": "Request body exceeds the v0 limit"},
+            415: {"model": ApiError, "description": "Unsupported media type"},
+            500: {"model": ApiError, "description": "Internal workflow boundary failure"},
+        },
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {"$ref": "#/components/schemas/PreEligibilityApiRequest"}
+                    }
+                },
+            }
+        },
+    )
+    async def create_pre_eligibility_dossier(
+        request: Request,
+        response: Response,
+        supplied_provider: RegistryProvider = provider_dependency,
+    ) -> RegistryBackedPreEligibilityOutcome | JSONResponse:
+        return await _create_pre_eligibility_dossier(request, response, supplied_provider)
+
+    return router

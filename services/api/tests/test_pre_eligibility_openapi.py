@@ -4,7 +4,9 @@ import json
 
 from fastapi.testclient import TestClient
 
-from afos_api.main import app
+from afos_api.main import create_app
+
+app = create_app()
 
 
 def test_openapi_declares_request_outcome_and_static_errors_without_sensitive_examples():

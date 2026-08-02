@@ -7,26 +7,21 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_json, api_registry, maximal_api_envelope
 from release_registry_builders import registry, registry_entry
 
-from afos_api.main import app
+from afos_api.main import create_app
 from afos_api.routes.pre_eligibility import MAX_API_REQUEST_BYTES
-from afos_api.routes.registry_provider import get_rule_pack_release_registry_provider
+from afos_api.routes.registry_provider import StaticRegistryProvider
 from afos_api.rule_packs.release_registry_models import RulePackReleaseActivationStatus
 
-client = TestClient(app)
+client = TestClient(create_app(registry=api_registry()))
 URL = "/v1/pre-eligibility/dossiers"
 
 
-@pytest.fixture(autouse=True)
-def inject_server_controlled_registry():
-    app.dependency_overrides[get_rule_pack_release_registry_provider] = (
-        lambda: lambda: api_registry()
+def post_raw(body: bytes | str, test_client: TestClient = client, **headers):
+    return test_client.post(
+        URL,
+        content=body,
+        headers={"content-type": "application/json", **headers},
     )
-    yield
-    app.dependency_overrides.clear()
-
-
-def post_raw(body: bytes | str, **headers):
-    return client.post(URL, content=body, headers={"content-type": "application/json", **headers})
 
 
 @pytest.mark.parametrize(
@@ -63,10 +58,7 @@ def test_not_found_is_http_200_with_only_its_audit_record():
             ),
         )
     )
-    app.dependency_overrides[get_rule_pack_release_registry_provider] = (
-        lambda: lambda: inactive
-    )
-    response = post_raw(api_json())
+    response = post_raw(api_json(), TestClient(create_app(registry=inactive)))
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "NOT_FOUND"
@@ -179,6 +171,9 @@ def test_restricted_json_rejects_invalid_forms(body):
         {"schema_version": "wrong"},
         {"snapshot": None},
         {"executable_rule_pack": {"client": "controlled"}},
+        {"registry": {"client": "controlled"}},
+        {"registry_provider": "client-controlled"},
+        {"registry_path": "C:/client/registry.json"},
     ],
 )
 def test_invalid_contract_is_static_and_sanitized(change):
@@ -229,45 +224,43 @@ def test_exact_body_limit_is_accepted_and_plus_one_is_rejected():
 
 def test_maximum_v0_artifacts_fit_and_are_accepted_without_padding():
     envelope, supplied_registry = maximal_api_envelope()
-    app.dependency_overrides[get_rule_pack_release_registry_provider] = (
-        lambda: lambda: supplied_registry
-    )
     body = envelope.model_dump_json().encode("utf-8")
     assert len(body) <= MAX_API_REQUEST_BYTES
-    response = post_raw(body)
+    response = post_raw(body, TestClient(create_app(registry=supplied_registry)))
     assert response.status_code == 200
     assert response.json()["status"] == "COMPLETED"
     assert response.json()["dossier"]["total_rules"] == 100
     assert len(response.json()["dossier"]["available_evidence_ids"]) == 1000
 
 
-def test_absent_and_hostile_registry_providers_are_static_500():
-    app.dependency_overrides.clear()
-    absent = post_raw(api_json())
+def test_absent_and_hostile_registry_providers_are_static_500(monkeypatch):
+    absent = post_raw(api_json(), TestClient(create_app()))
     assert absent.status_code == 500
     assert absent.json()["code"] == "INTERNAL_ERROR"
 
     marker = "C:/customer/private-registry.json"
 
-    def explode():
+    hostile_client = TestClient(create_app(registry=api_registry()))
+
+    def explode(_self):
         raise RuntimeError(marker)
 
-    app.dependency_overrides[get_rule_pack_release_registry_provider] = lambda: explode
-    hostile = post_raw(api_json())
+    monkeypatch.setattr(StaticRegistryProvider, "__call__", explode)
+    hostile = post_raw(api_json(), hostile_client)
     assert hostile.status_code == 500
     assert hostile.json()["code"] == "INTERNAL_ERROR"
     assert marker not in hostile.text
 
 
-def test_incoherent_registry_provider_is_static_500():
+def test_incoherent_registry_provider_is_static_500(monkeypatch):
     valid = api_registry()
+    incoherent_client = TestClient(create_app(registry=valid))
     incoherent = type(valid).model_construct(
         **{**valid.__dict__, "registry_sha256": "0" * 64}
     )
-    app.dependency_overrides[get_rule_pack_release_registry_provider] = (
-        lambda: lambda: incoherent
-    )
-    response = post_raw(api_json())
+
+    monkeypatch.setattr(StaticRegistryProvider, "__call__", lambda _self: incoherent)
+    response = post_raw(api_json(), incoherent_client)
     assert response.status_code == 500
     assert response.json()["code"] == "INTERNAL_ERROR"
     assert response.json().get("resolution_record") is None

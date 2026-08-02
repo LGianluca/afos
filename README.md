@@ -40,7 +40,24 @@ supabase                 migrazioni, RLS e test database
 Le istruzioni eseguibili saranno consolidate durante Gate 0. Non usare ancora
 questa baseline in produzione o per dossier destinati a clienti.
 
+### Registry server-controlled
+
+L'endpoint dossier richiede uno snapshot JSON del Rule Pack Release Registry
+predisposto dal deployment. Il path assoluto è configurato esclusivamente tramite
+`AFOS_RULE_PACK_RELEASE_REGISTRY_PATH`; il processo legge e rivalida il file una sola
+volta durante il bootstrap.
+
+Da `services/api`, avviare la composition root configurata con:
+
+```powershell
+python -m uvicorn afos_api.main:create_configured_app --factory
+```
+
+Il file deve essere un regular file locale, non un symlink, junction o reparse point.
+Ownership, permessi e sostituzione atomica tra riavvii sono responsabilità del
+deployment. `afos_api.main:app` resta intenzionalmente non configurata: mantiene
+`/health`, ma l'endpoint dossier risponde con l'errore interno statico.
+
 ## Proprietà
 
 Copyright © 2026 Yepa Research S.r.l. Tutti i diritti riservati.
-
