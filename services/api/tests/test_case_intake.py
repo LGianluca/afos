@@ -123,7 +123,7 @@ def test_unknown_fact_path_blocks_without_partial_snapshot() -> None:
     ("path", "value_type", "value"),
     [
         ("applicant.eu_enterprise_size", "boolean", True),
-        ("applicant.durc_is_regular", "string", "true"),
+        ("applicant.contribution_requirement_is_satisfied", "string", "true"),
     ],
 )
 def test_wrong_string_boolean_type_blocks(path: str, value_type: str, value: object) -> None:
@@ -148,7 +148,7 @@ def test_wrong_string_boolean_type_blocks(path: str, value_type: str, value: obj
 
 def test_multiple_coherent_and_conflicting_observations_are_preserved() -> None:
     draft = real_draft()
-    path = "applicant.durc_is_regular"
+    path = "applicant.contribution_requirement_is_satisfied"
     coherent = prepare_pre_eligibility_case(
         draft,
         intake(
@@ -190,7 +190,7 @@ def test_snapshot_is_deterministic_across_set_like_input_order() -> None:
     draft = real_draft()
     facts = [
         {
-            "path": "applicant.durc_is_regular",
+            "path": "applicant.contribution_requirement_is_satisfied",
             "observations": [
                 observation("evidence-002"),
                 observation("evidence-001"),
@@ -226,7 +226,7 @@ def test_duplicate_evidence_id_blocks_within_and_across_facts(
     draft = real_draft()
     facts = [
         {
-            "path": "applicant.durc_is_regular",
+            "path": "applicant.contribution_requirement_is_satisfied",
             "observations": [observation("duplicate-evidence")],
         }
     ]
@@ -266,7 +266,7 @@ def test_document_references_resolve_exactly(
             documents=catalog,
             facts=[
                 {
-                    "path": "applicant.durc_is_regular",
+                    "path": "applicant.contribution_requirement_is_satisfied",
                     "observations": [
                         observation(
                             "document-evidence-001",
@@ -305,7 +305,7 @@ def test_observation_temporality_blocks(observed_at: str, effective_date: str) -
             draft,
             facts=[
                 {
-                    "path": "applicant.durc_is_regular",
+                    "path": "applicant.contribution_requirement_is_satisfied",
                     "observations": [
                         observation(
                             "evidence-001",
@@ -563,7 +563,7 @@ def test_observation_and_document_limits_accept_exact_and_block_over() -> None:
             documents=[document(f"document-{index:03}") for index in range(MAX_CASE_DOCUMENTS)],
             facts=[
                 {
-                    "path": "applicant.durc_is_regular",
+                    "path": "applicant.contribution_requirement_is_satisfied",
                     "observations": observations,
                 }
             ],
@@ -578,7 +578,7 @@ def test_observation_and_document_limits_accept_exact_and_block_over() -> None:
             draft,
             facts=[
                 {
-                    "path": "applicant.durc_is_regular",
+                    "path": "applicant.contribution_requirement_is_satisfied",
                     "observations": over_observations,
                 }
             ],
@@ -597,14 +597,23 @@ def test_observation_and_document_limits_accept_exact_and_block_over() -> None:
 
 def test_fact_path_limit_accepts_exact_boundary_and_blocks_over() -> None:
     draft = real_draft()
-    repeated = [{"path": "applicant.durc_is_regular", "observations": []} for _ in range(100)]
+    repeated = [
+        {"path": "applicant.contribution_requirement_is_satisfied", "observations": []}
+        for _ in range(100)
+    ]
     exact = prepare_pre_eligibility_case(draft, intake(draft, facts=repeated))
     assert CasePreparationReasonCode.INPUT_LIMIT_EXCEEDED not in reason_codes(exact)
     over = prepare_pre_eligibility_case(
         draft,
         intake(
             draft,
-            facts=repeated + [{"path": "applicant.durc_is_regular", "observations": []}],
+            facts=repeated
+            + [
+                {
+                    "path": "applicant.contribution_requirement_is_satisfied",
+                    "observations": [],
+                }
+            ],
         ),
     )
     assert CasePreparationReasonCode.INPUT_LIMIT_EXCEEDED in reason_codes(over)
@@ -614,7 +623,12 @@ def test_absolute_parse_limit_fails_closed_during_input_revalidation() -> None:
     draft = real_draft()
     valid = intake(draft)
     fact = CaseFactInput.model_validate_json(
-        json.dumps({"path": "applicant.durc_is_regular", "observations": []})
+        json.dumps(
+            {
+                "path": "applicant.contribution_requirement_is_satisfied",
+                "observations": [],
+            }
+        )
     )
     values = {
         name: getattr(valid, name)

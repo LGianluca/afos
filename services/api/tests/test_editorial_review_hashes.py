@@ -43,7 +43,7 @@ def artifacts() -> tuple[
     packet_outcome = build_piemonte_editorial_review_packet(
         draft,
         documents,
-        packet_id="PIEMONTE.EDITORIAL.PACKET.001",
+        packet_id="SYNTHETIC.PIEMONTE.EDITORIAL.PACKET",
         prepared_at="2026-08-02T10:00:00Z",
         prepared_by="SYNTHETIC.PACKET.OPERATOR",
     )
@@ -74,7 +74,7 @@ def artifacts() -> tuple[
     outcome = evaluate_piemonte_editorial_review(
         packet,
         tuple(decisions),
-        record_set_id="PIEMONTE.EDITORIAL.RECORD-SET.001",
+        record_set_id="SYNTHETIC.PIEMONTE.EDITORIAL.RECORD-SET",
         recorded_at="2026-08-02T12:00:00Z",
         recorded_by="SYNTHETIC.RECORD.OPERATOR",
     )
@@ -85,16 +85,16 @@ def artifacts() -> tuple[
 def test_four_artifact_golden_hashes() -> None:
     packet, decision, record_set = artifacts()
     assert packet.interpretations[0].interpretation_snapshot_sha256 == (
-        "d1fbc8ab7664dfd8562e09e201c2a007aa0d53763f45fce8e5567f92df0779d7"
+        "f2c21891cef46caf3b2d9937d1ac2f6dd5118bdb3c7e7433619dd639266126bb"
     )
     assert packet.packet_sha256 == (
-        "d08ac1e5832c992de53be4067e82c815ea20f1341f9bf915a40b86d04fa3f2c5"
+        "928d598f283a1f1c8ed6edd88705974cc9b34fcba5eb750ca26a376499e8240f"
     )
     assert decision.decision_sha256 == (
-        "087e3983110495a9818dbe0f77ff9f571e6d64fa514b2024b40daa8add85b9b0"
+        "c7641d202699d32df6dc66f1005d6f6d23f6bd8fbcae5235ed93d6c576282566"
     )
     assert record_set.record_set_sha256 == (
-        "516f3f3af240e485094f3dafdecc53fc4d3c7beb2f230e7753d4031e65c3ee9f"
+        "515115e56be1f01e80c5b15e3f08bc4fd2bc4fd2fb3efe9d81c7a9d2c9f37b5a"
     )
 
 

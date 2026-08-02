@@ -177,6 +177,126 @@ def test_source_interpretation_rule_chain_and_inventory_are_complete() -> None:
             ) in interpretation_refs
 
 
+def test_editorial_review_findings_v0_are_scoped_and_versioned() -> None:
+    result = validate_draft_rule_pack(PACK_ROOT)
+    manifest = result.manifest
+    assert manifest is not None
+    assert manifest.pack_version == "0.2.0"
+
+    changed_suffixes = {"001", "002", "003", "008"}
+    interpretation_versions = {
+        item.interpretation_id.rsplit(".", 1)[-1]: item.interpretation_version
+        for item in manifest.interpretations
+    }
+    rule_versions = {
+        item.rule.id.rsplit(".", 1)[-1]: item.rule.rule_version
+        for item in result.compiled_rules
+    }
+    assert interpretation_versions == {
+        f"{index:03d}": "0.2.0" if f"{index:03d}" in changed_suffixes else "0.1.0"
+        for index in range(1, 13)
+    }
+    assert rule_versions == interpretation_versions
+
+    rules = {item.rule.id: item.rule for item in result.compiled_rules}
+    subj_001 = rules["IT.PIE.VDPMI2026.SUBJ.001"]
+    assert "determinata o verificata secondo la definizione UE" in (
+        subj_001.messages.pass_message
+    )
+    assert "dichiarata" not in " ".join(
+        (subj_001.messages.pass_message, subj_001.messages.fail)
+    )
+
+    expected_locators = {
+        "002": (
+            "Art. 4, comma 1, lettera b), localizzazione della sede legale e/o "
+            "unità locale operativa di intervento",
+            "Art. 5, possibilità di coinvolgere più unità locali operative purché "
+            "tutte localizzate in Piemonte",
+        ),
+        "003": (
+            "Art. 4, comma 1, lettera b), attività e produttività della sede legale "
+            "e/o unità locale operativa di intervento",
+            "Art. 5, contesto dei progetti che coinvolgono più unità locali operative",
+        ),
+        "008": (
+            "Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali",
+            "Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative "
+            "al rilascio del DURC",
+            "Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL",
+        ),
+    }
+    interpretations = {
+        item.interpretation_id.rsplit(".", 1)[-1]: item
+        for item in manifest.interpretations
+    }
+    for suffix in ("002", "003"):
+        rule = rules[f"IT.PIE.VDPMI2026.SUBJ.{suffix}"]
+        assert tuple(ref.locator for ref in rule.normative_references) == (
+            expected_locators[suffix]
+        )
+        assert tuple(ref.locator for ref in interpretations[suffix].source_refs) == (
+            expected_locators[suffix]
+        )
+        assert "sede" in " ".join(
+            (
+                rule.title,
+                rule.messages.pass_message,
+                rule.messages.fail,
+                rule.messages.unknown,
+                rule.messages.conflict,
+            )
+        ).casefold()
+    assert "sede legale" not in expected_locators["002"][1].casefold()
+    assert "attività" not in expected_locators["003"][1].casefold()
+    assert "produttività" not in expected_locators["003"][1].casefold()
+
+    subj_008 = rules["IT.PIE.VDPMI2026.SUBJ.008"]
+    assert subj_008.fact_path == "applicant.contribution_requirement_is_satisfied"
+    assert tuple(ref.locator for ref in subj_008.normative_references) == (
+        expected_locators["008"]
+    )
+    assert tuple(ref.locator for ref in interpretations["008"].source_refs) == (
+        expected_locators["008"]
+    )
+
+    for suffix, locators in expected_locators.items():
+        raw = _load_with_restricted_safe_loader(f"tests/SUBJ-{suffix}.yaml")
+        suite = EditorialRuleTestSuiteV0.model_validate(raw)
+        assert all(
+            tuple(ref.locator for ref in case.expected_result.normative_references)
+            == locators
+            for case in suite.cases
+        )
+
+
+def test_subj_008_covers_durc_and_allegato_g_qualification_paths() -> None:
+    raw = _load_with_restricted_safe_loader("tests/SUBJ-008.yaml")
+    suite = EditorialRuleTestSuiteV0.model_validate(raw)
+    pass_cases = {
+        case.test_case_id: case
+        for case in suite.cases
+        if case.expected_result.state is RuleState.PASS
+    }
+    assert set(pass_cases) == {"SUBJ.008.PASS", "SUBJ.008.PASS.ALLEGATO_G"}
+    assert "DURC regolare" in pass_cases["SUBJ.008.PASS"].facts.facts[
+        0
+    ].observations[0].evidence.locator
+    allegato_evidence = pass_cases[
+        "SUBJ.008.PASS.ALLEGATO_G"
+    ].facts.facts[0].observations[0].evidence
+    normalized_locator = allegato_evidence.locator.casefold()
+    for required_text in (
+        "esito upstream qualificato e validato",
+        "soggetto effettivamente privo di posizione inps/inail",
+        "allegato g acquisito e validato",
+        "esito complessivo true",
+    ):
+        assert required_text in normalized_locator
+    assert allegato_evidence.source_type.value == "DOCUMENT"
+    assert allegato_evidence.extraction_method.value == "DOCUMENT_EXTRACTED"
+
+
 def test_all_real_suites_validate_convert_and_match_their_target_rules() -> None:
     result = validate_draft_rule_pack(PACK_ROOT)
     rules = {item.rule.id: item.rule for item in result.compiled_rules}
@@ -191,8 +311,8 @@ def test_all_real_suites_validate_convert_and_match_their_target_rules() -> None
         executable_rule = _as_executable_test_rule(rule)
 
         assert suite.pack_id == "IT.PIE.VDPMI2026"
-        assert suite.pack_version == "0.1.0"
-        assert len(suite.cases) == 4
+        assert suite.pack_version == "0.2.0"
+        assert len(suite.cases) == (5 if index == 8 else 4)
         assert {case.expected_result.state for case in suite.cases} == (
             REQUIRED_VECTOR_STATES
         )
@@ -244,7 +364,7 @@ def test_all_real_suites_validate_convert_and_match_their_target_rules() -> None
 
             assert all(fact.path == rule.fact_path for fact in case.facts.facts)
 
-    assert len(global_case_ids) == 48
+    assert len(global_case_ids) == 49
 
 
 def test_legacy_custom_vector_format_is_not_a_rule_test_suite() -> None:
@@ -328,10 +448,13 @@ def test_requirement_matrix_has_only_atomic_approved_dsl_scope() -> None:
     result = validate_draft_rule_pack(PACK_ROOT)
     rules = {item.rule.id: item.rule for item in result.compiled_rules}
     assert rules["IT.PIE.VDPMI2026.SUBJ.002"].fact_path == (
-        "project.all_intervention_units_are_in_piemonte"
+        "project.all_intervention_locations_are_in_piemonte"
     )
     assert rules["IT.PIE.VDPMI2026.SUBJ.003"].fact_path == (
-        "project.all_intervention_units_are_active_and_productive"
+        "project.all_intervention_locations_are_active_and_productive"
+    )
+    assert rules["IT.PIE.VDPMI2026.SUBJ.008"].fact_path == (
+        "applicant.contribution_requirement_is_satisfied"
     )
     compiled_scope = " ".join(
         f"{rule.id} {rule.title} {rule.fact_path}" for rule in rules.values()

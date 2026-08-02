@@ -73,7 +73,7 @@ def test_draft_artifact_source_catalog_projection_is_explicit_and_ordered() -> N
 def test_draft_artifact_source_catalog_golden_hash() -> None:
     _, documents, _ = readiness_inputs()
     assert draft_artifact_source_catalog_sha256(documents) == (
-        "6668520f3d8623afd873ff5a83de76505aeee7d4ccd5278d632322c8d629ce6f"
+        "7de7c5ed94f9c2c7b122381eb65052c75148a9ef09d801dd4c0769e50ecf789b"
     )
     assert draft_artifact_source_catalog_sha256(tuple(reversed(documents))) == (
         draft_artifact_source_catalog_sha256(documents)
@@ -90,7 +90,7 @@ def test_readiness_projection_is_explicit_and_excludes_only_own_hash() -> None:
 def test_real_blocked_bundle_golden_hash() -> None:
     bundle = build_bundle()
     assert bundle.readiness_bundle_sha256 == (
-        "cc90a3d4a96951ffb266fddbffb4ebfd33884ffa83f8f0af17f4f48ab192e65e"
+        "7888de620081d46be67e323288eaa52b7c96bef9c0a58a47658ddf57de6aea6b"
     )
     assert publication_readiness_bundle_sha256(bundle) == bundle.readiness_bundle_sha256
 

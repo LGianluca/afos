@@ -1,13 +1,13 @@
 schema_version: afos.rule/v0
 id: IT.PIE.VDPMI2026.SUBJ.002
-rule_version: 0.1.0
+rule_version: 0.2.0
 measure_id: IT.PIE.VDPMI2026
 interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.002
-interpretation_version: 0.1.0
+interpretation_version: 0.2.0
 lifecycle_status: DRAFT
 binding_level: UNVALIDATED
-title: Tutte le unità di intervento del progetto localizzate in Piemonte
-fact_path: project.all_intervention_units_are_in_piemonte
+title: Tutte le sedi legali e/o unità locali operative di intervento localizzate in Piemonte
+fact_path: project.all_intervention_locations_are_in_piemonte
 operator: equals
 expected:
   type: boolean
@@ -16,14 +16,17 @@ severity: HARD
 applicability:
   mode: always
 messages:
-  pass_message: Tutte le unità operative coinvolte nel progetto risultano localizzate in Piemonte.
-  fail: Almeno una unità operativa coinvolta nel progetto non risulta localizzata in Piemonte.
-  unknown: Non è verificabile che tutte le unità operative coinvolte nel progetto siano in Piemonte.
+  pass_message: Tutte le sedi legali e/o unità locali operative nelle quali sono realizzati gli interventi risultano localizzate in Piemonte.
+  fail: Almeno una sede legale e/o unità locale operativa nella quale sono realizzati gli interventi non risulta localizzata in Piemonte.
+  unknown: Non è verificabile che tutte le sedi legali e/o unità locali operative nelle quali sono realizzati gli interventi siano in Piemonte.
   not_applicable: Il requisito non è applicabile nel periodo di efficacia considerato.
-  conflict: Le evidenze sulla localizzazione di tutte le unità operative coinvolte sono discordanti.
+  conflict: Le evidenze sulla localizzazione di tutte le sedi legali e/o unità locali operative di intervento sono discordanti.
 normative_references:
   - source_id: IT.PIE.VDPMI2026.BANDO
     source_version: V7_17.07.2026
-    locator: Art. 4, comma 1, lettera b), requisito di localizzazione
+    locator: Art. 4, comma 1, lettera b), localizzazione della sede legale e/o unità locale operativa di intervento
+  - source_id: IT.PIE.VDPMI2026.BANDO
+    source_version: V7_17.07.2026
+    locator: Art. 5, possibilità di coinvolgere più unità locali operative purché tutte localizzate in Piemonte
 effective_from: 2026-10-22
 effective_to: 2026-12-15

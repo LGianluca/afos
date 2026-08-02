@@ -46,12 +46,12 @@ PACK_ROOT = (
     / "voucher-digitalizzazione-pmi-2026"
 )
 PACKET_METADATA = {
-    "packet_id": "PIEMONTE.EDITORIAL.PACKET.001",
+    "packet_id": "SYNTHETIC.PIEMONTE.EDITORIAL.PACKET",
     "prepared_at": "2026-08-02T10:00:00Z",
     "prepared_by": "SYNTHETIC.PACKET.OPERATOR",
 }
 RECORD_METADATA = {
-    "record_set_id": "PIEMONTE.EDITORIAL.RECORD-SET.001",
+    "record_set_id": "SYNTHETIC.PIEMONTE.EDITORIAL.RECORD-SET",
     "recorded_at": "2026-08-02T12:00:00Z",
     "recorded_by": "SYNTHETIC.RECORD.OPERATOR",
 }
@@ -182,10 +182,10 @@ def test_real_packet_is_completed_deterministic_and_fully_bound() -> None:
     assert first.packet.pack_id == "IT.PIE.VDPMI2026"
     assert first.packet.measure_version == "V7_17.07.2026"
     assert first.packet.manifest_source_sha256 == (
-        "3b42cc77d9ba7a371f2a9ef1956868270bde50ea6111ffba4d31f3a5aa082076"
+        "ab7712fbc0a8f5cfa25834c1dd3f23883f7f0d116792f321256e5e60dff8e103"
     )
     assert first.packet.draft_pack_semantic_sha256 == (
-        "8f01aceb7123abbf14c757a87f4a0bfb1b9392197702253220ee552d734ba1c9"
+        "95500ee51267fc5393aec7e88068b2c4805682ef18e388ea41d3d1b2c7692e0e"
     )
     for index, snapshot in enumerate(first.packet.interpretations, start=1):
         assert snapshot.interpretation_id.endswith(f".{index:03d}")

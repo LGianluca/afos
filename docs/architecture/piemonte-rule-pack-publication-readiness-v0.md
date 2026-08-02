@@ -3,13 +3,19 @@
 ## Scopo
 
 Il boundary `build_piemonte_publication_readiness` rappresenta lo stato verificabile
-del Rule Pack `IT.PIE.VDPMI2026` `0.1.0` prima delle attestazioni umane. Rivalida il
+del Rule Pack `IT.PIE.VDPMI2026` `0.2.0` prima delle attestazioni umane. Rivalida il
 draft e le suite editoriali, costruisce la policy Piemonte, tenta la preparazione del
 candidate e raggiunge runner e policy evaluator soltanto quando il candidate pubblico è
 realmente `READY_FOR_TEST`.
 
 Il boundary non approva interpretazioni o Rule Pack, non costruisce release o pack
 eseguibili e non accede a approval, runtime o registry.
+
+Il perimetro normativo soggettivo deriva principalmente dall'Art. 4. L'Art. 5 integra
+soltanto il contesto delle localizzazioni multiple; per `SUBJ-008`, gli Art. 8 e 11
+completano rispettivamente il percorso documentale dell'Allegato G e la verifica degli
+adempimenti previdenziali e assistenziali. La qualificazione documentale produce i fatti
+a monte e resta esterna al Rule Engine.
 
 ## Input espliciti
 
@@ -41,7 +47,7 @@ Exit code:
 
 ## Cataloghi editoriali
 
-Il workflow Piemonte richiede esattamente 12 regole, 12 rule suite e 48 casi. Le suite
+Il workflow Piemonte richiede esattamente 12 regole, 12 rule suite e 49 casi. Le suite
 fornite sono rivalidate con round-trip Pydantic, confrontate con tutti e soli i documenti
 test dichiarati e legate alle 12 identità di regola. Suite aggregate, duplicate,
 mancanti, aggiunte o con target estraneo sono rifiutate come input incoerente.
@@ -69,7 +75,7 @@ approval, release o executable pack.
 
 Il draft reale è strutturalmente valido, ma le 12 interpretazioni sono `DRAFT`, senza
 `reviewed_by` e `decision_record_id`. `prepare_candidate` restituisce quindi `BLOCKED`.
-Il bundle conserva 12 suite e 48 casi come catalogo editoriale, ma lascia nulli candidate
+Il bundle conserva 12 suite e 49 casi come catalogo editoriale, ma lascia nulli candidate
 hash, report hash, evaluation hash, conteggi ufficiali e coverage. Runner e policy
 evaluator non vengono chiamati.
 
@@ -88,13 +94,13 @@ reason code. Non richiede casi aggregate ed è scoped esattamente a pack e misur
 Il digest golden è:
 
 ```text
-5776874d99a9956b40b4914d3b7be321564634fe36dcbcfd5c6541c213a5f3c1
+f1dffe2c92a1a8922048fb4a56e8f0510ac01f26a65477f8472d0ee8a63a0806
 ```
 
 ## Stati e metriche ufficiali
 
 `READY_FOR_HUMAN_REVIEW` richiede candidate pronto, report `COMPLETED/PASSED`, policy
-evaluation `COMPLETED/SATISFIED`, 48 casi completati e superati, zero failed/blocked,
+evaluation `COMPLETED/SATISFIED`, 49 casi completati e superati, zero failed/blocked,
 coverage 100% e tutti i digest downstream. Non costituisce approval.
 
 Gli outcome di candidate, runner e policy evaluator sono sempre non fidati: prima di

@@ -42,7 +42,7 @@ def real_packet() -> EditorialReviewPacketV0:
     outcome = build_piemonte_editorial_review_packet(
         draft,
         documents,
-        packet_id="PIEMONTE.EDITORIAL.PACKET.001",
+        packet_id="SYNTHETIC.PIEMONTE.EDITORIAL.PACKET",
         prepared_at="2026-08-02T10:00:00Z",
         prepared_by="SYNTHETIC.PACKET.OPERATOR",
     )
@@ -204,7 +204,7 @@ def _hash_coherent_binding_tampering(variant: str) -> dict[str, object]:
         snapshots[0]["linked_rule_id"] = "IT.PIE.VDPMI2026.SUBJ.999"
         rehash_snapshot(0)
     elif variant == "linked_rule_version":
-        snapshots[0]["linked_rule_version"] = "0.2.0"
+        snapshots[0]["linked_rule_version"] = "9.9.9"
         rehash_snapshot(0)
     elif variant == "interpretation_rule_link":
         for field in (

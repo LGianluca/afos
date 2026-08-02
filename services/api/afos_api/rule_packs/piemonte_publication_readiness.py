@@ -64,12 +64,12 @@ from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
 from afos_api.rules.models import LifecycleStatus, ReasonCode, RuleState
 
 EXPECTED_PACK_ID = "IT.PIE.VDPMI2026"
-EXPECTED_PACK_VERSION = "0.1.0"
+EXPECTED_PACK_VERSION = "0.2.0"
 EXPECTED_MEASURE_ID = "IT.PIE.VDPMI2026"
 EXPECTED_MEASURE_VERSION = "V7_17.07.2026"
 EXPECTED_RULE_COUNT = 12
 EXPECTED_SUITE_COUNT = 12
-EXPECTED_CASE_COUNT = 48
+EXPECTED_CASE_COUNT = 49
 EXPECTED_DOCUMENT_COUNT = 25
 
 
@@ -280,7 +280,7 @@ def build_piemonte_publication_readiness(
         and test_report_passed is True
         and policy_evaluation_sha256 is not None
         and publication_policy_satisfied is True
-        and official_metrics == (48, 48, 0, 0, 10_000, 10_000)
+        and official_metrics == (49, 49, 0, 0, 10_000, 10_000)
     )
     if not ready and not findings:
         findings.add(ReadinessFindingCode.READINESS_REQUIREMENTS_NOT_MET)

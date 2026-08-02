@@ -35,7 +35,7 @@ def test_empty_case_golden_hash_and_round_trip() -> None:
     assert outcome.snapshot is not None
     assert (
         outcome.snapshot.case_snapshot_sha256
-        == "8220f9b00064be2a92d837d4a3466c54e82e111d394ad36a452caa56e9760b50"
+        == "ec23ed38d976db7f317b58fca360912ca3e47074844f1c8dd4539c55507e0317"
     )
     assert outcome.snapshot.model_validate_json(outcome.snapshot.model_dump_json()) == (
         outcome.snapshot

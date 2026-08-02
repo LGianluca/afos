@@ -1,6 +1,6 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.PIE.VDPMI2026
-pack_version: 0.1.0
+pack_version: 0.2.0
 measure_id: IT.PIE.VDPMI2026
 measure_version: V7_17.07.2026
 country: IT
@@ -25,38 +25,44 @@ normative_sources:
     content_sha256: 37255c319b6cfbc9bc4454a02e869c8b1486b9bbec8ec609948cbf2d7912bfe2
 interpretations:
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.001
-    interpretation_version: 0.1.0
+    interpretation_version: 0.2.0
     title: Perimetro della qualifica dimensionale europea
     status: DRAFT
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
         locator: Art. 4, comma 1, lettera a)
-    rationale: La baseline rappresenta esclusivamente le tre categorie MICRO, SMALL e MEDIUM già determinate secondo la definizione UE; non calcola la dimensione d'impresa.
+    rationale: La baseline rappresenta esclusivamente le tre categorie MICRO, SMALL e MEDIUM determinate o verificate secondo la definizione UE; il calcolo e la qualificazione della dimensione d'impresa restano fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null
     decision_record_id: null
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.002
-    interpretation_version: 0.1.0
-    title: Localizzazione di tutte le unità di intervento del progetto
+    interpretation_version: 0.2.0
+    title: Localizzazione di tutte le sedi legali e/o unità locali operative di intervento
     status: DRAFT
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
-        locator: Art. 4, comma 1, lettera b), requisito di localizzazione
-    rationale: Il fatto booleano qualificato deve essere supportato dalle evidenze di tutte le unità coinvolte e vale true solo quando ciascuna è in Piemonte; il Rule Engine non riceve liste e non esegue aggregazioni.
+        locator: Art. 4, comma 1, lettera b), localizzazione della sede legale e/o unità locale operativa di intervento
+      - source_id: IT.PIE.VDPMI2026.BANDO
+        source_version: V7_17.07.2026
+        locator: Art. 5, possibilità di coinvolgere più unità locali operative purché tutte localizzate in Piemonte
+    rationale: Il fatto booleano qualificato aggrega tutte le sedi legali e/o unità locali operative nelle quali sono realizzati gli interventi e vale true solo quando ciascuna è in Piemonte; la qualificazione delle localizzazioni e l'aggregazione restano fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null
     decision_record_id: null
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.003
-    interpretation_version: 0.1.0
-    title: Stato attivo e produttivo di tutte le unità di intervento del progetto
+    interpretation_version: 0.2.0
+    title: Stato attivo e produttivo di tutte le sedi e/o unità di intervento rilevanti
     status: DRAFT
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
-        locator: Art. 4, comma 1, lettera b), requisito di attività e produttività
-    rationale: Il fatto booleano qualificato deve essere supportato dalle evidenze di tutte le unità coinvolte e vale true solo quando ciascuna è attiva e produttiva; il Rule Engine non riceve liste e non esegue aggregazioni.
+        locator: Art. 4, comma 1, lettera b), attività e produttività della sede legale e/o unità locale operativa di intervento
+      - source_id: IT.PIE.VDPMI2026.BANDO
+        source_version: V7_17.07.2026
+        locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
+    rationale: Il fatto booleano qualificato aggrega tutte le sedi legali e/o unità locali operative rilevanti per gli interventi, inclusa la sede legale quando utilizzata per l'intervento, e vale true solo quando ciascuna è attiva e produttiva; l'Art. 5 fornisce il solo contesto delle localizzazioni multiple e la qualificazione e l'aggregazione restano fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null
     decision_record_id: null
@@ -109,14 +115,20 @@ interpretations:
     reviewed_by: null
     decision_record_id: null
   - interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.008
-    interpretation_version: 0.1.0
-    title: Regolarità contributiva DURC
+    interpretation_version: 0.2.0
+    title: Soddisfacimento complessivo del requisito contributivo
     status: DRAFT
     source_refs:
       - source_id: IT.PIE.VDPMI2026.BANDO
         source_version: V7_17.07.2026
-        locator: Art. 4, comma 1, lettera h)
-    rationale: Il requisito usa l'esito documentato della verifica DURC e non tenta di ricostruire o compensare singole violazioni contributive.
+        locator: Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali
+      - source_id: IT.PIE.VDPMI2026.BANDO
+        source_version: V7_17.07.2026
+        locator: Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative al rilascio del DURC
+      - source_id: IT.PIE.VDPMI2026.BANDO
+        source_version: V7_17.07.2026
+        locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
+    rationale: Il fatto qualificato rappresenta il soddisfacimento complessivo del requisito mediante DURC regolare oppure, per un soggetto effettivamente privo di posizione INPS/INAIL, mediante Allegato G acquisito e validato nel processo upstream; la qualificazione documentale resta fuori dal Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null
     decision_record_id: null
@@ -171,16 +183,16 @@ interpretations:
 rule_files:
   - path: rules/SUBJ-001.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.001
-    rule_version: 0.1.0
-    source_sha256: 4ef493cdf7f74f07361a0637e213eb4f1366059f2436ccb60acbec79c19fb3dd
+    rule_version: 0.2.0
+    source_sha256: dbb3c5cad3e9bf641477eba6f6520f973742cedd9f8fb79ed7dc817672df9bb8
   - path: rules/SUBJ-002.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.002
-    rule_version: 0.1.0
-    source_sha256: c543a5170a08ad34ebc95db55aa4106627caac678efce0ed911e072939ff9899
+    rule_version: 0.2.0
+    source_sha256: cf18d1c51e8a4375cc76f2294cea9504a348d795004fa7af54c20ccd3cc54b77
   - path: rules/SUBJ-003.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.003
-    rule_version: 0.1.0
-    source_sha256: b7f621584a993859367a5aa350b88a4316a9b9efbba991fe34482a5e7307d0f2
+    rule_version: 0.2.0
+    source_sha256: 79ca147a79d8a494edc5f8d3819755bfa682e1598aa824e860ff3990367ee1a6
   - path: rules/SUBJ-004.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.004
     rule_version: 0.1.0
@@ -199,8 +211,8 @@ rule_files:
     source_sha256: ecbab28f8f42e9b84b9c4d2adb3c598777807023423fdfc31284fd1f584f48cd
   - path: rules/SUBJ-008.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.008
-    rule_version: 0.1.0
-    source_sha256: 98d2d09b48b300e416e40f62bed7c77060d4902853d5d9df92b6030bb10812b1
+    rule_version: 0.2.0
+    source_sha256: e649adbe9ce431c9a9c58c9d00a500463c8cf5131363e483b0ca22b0cac534d0
   - path: rules/SUBJ-009.yaml
     rule_id: IT.PIE.VDPMI2026.SUBJ.009
     rule_version: 0.1.0
@@ -219,26 +231,26 @@ rule_files:
     source_sha256: d6e988467abe593638151ea06b8c61f9802df4d0040b4fc3a6229d1e4c436f3a
 test_vector_files:
   - path: tests/SUBJ-001.yaml
-    source_sha256: 14a25e4137d73ef28072e3fbe92d308c9c62d8d177966ecd79e1c0927e756be9
+    source_sha256: 355adb2f2ed6228a97d5c981c2505ff65737ee6b65c26a02a11af29ff059f400
   - path: tests/SUBJ-002.yaml
-    source_sha256: 3ef1190a9668d8e608c9ae8e9dc4d71e2c1c71feabe08b0d5e3227d79ab0c46a
+    source_sha256: 33fe15bf5e3d2221c1ec62c31f18f34de1dd7382449316ed6c1e0a00b5bab504
   - path: tests/SUBJ-003.yaml
-    source_sha256: f560139d408fadc87f44c84e52f38017583d5e18813d923b13efc1aeba8f6dca
+    source_sha256: c0105afa5cd300d2fb68d70419d01009c8fc5a6afc276c911c46edfe5db3f299
   - path: tests/SUBJ-004.yaml
-    source_sha256: 68c1906f1031d8e66da2b7f0642f9771f9249fe1bc8ac0bab80a6ff25420aaa2
+    source_sha256: b3e9fa9f9271a8da7df7ae4a893a9c9a2f9370c1ca29989506775dd343ca0245
   - path: tests/SUBJ-005.yaml
-    source_sha256: fc25ff850d4f7e0e2c42773807435f29b9789c067a839ec8e34fe5401b63be1d
+    source_sha256: a12b73d1326a9f680df039c30b2229a10581d59a42bc8d1bf966a79cb4e46c1a
   - path: tests/SUBJ-006.yaml
-    source_sha256: 229c786ae63e3db23b7d911d45ec7ed334555b536cf1ba220f4f43b958356d41
+    source_sha256: 112d7f632a936b16fed783e9193b23010dd6107337bac9ac5484fc05c4b405f9
   - path: tests/SUBJ-007.yaml
-    source_sha256: b82b7f332c8274375f4c6e8be99ed7a607d5d1e1a6d7af8233126fed4058cb47
+    source_sha256: b4d39a0e75d270fbb71884a39ef6b59548a7a442a8d64d93ca78325115d97ac3
   - path: tests/SUBJ-008.yaml
-    source_sha256: 69ef27949415cf257cf795dfd2ee5b573feecc38f8d9b88d8552cfa602aaa0b2
+    source_sha256: c7260ca8ab12b90d91e789d9b50025d99b97b51756260d17d86c3fa9364f799f
   - path: tests/SUBJ-009.yaml
-    source_sha256: c6186d0abcf8b2bed9abf93b76ce5999eace9e1385ddb970f5b54a899525e28b
+    source_sha256: 389e0f1c3c5eb45453e787bbed71d6df788cf26edfbed595b8664cb282ea9027
   - path: tests/SUBJ-010.yaml
-    source_sha256: b07b3f519daad8eebe44c417efe08f146c6761ca62c8ae0730d8c6bc013abcfb
+    source_sha256: a5590ae538e600f2ba74c3f93fcdb5b97baa4d2d95b60efc9894d5c5daa420a7
   - path: tests/SUBJ-011.yaml
-    source_sha256: f64c150025691c8934015997d4460cf194b55a64628cb08005321c997a35ebdd
+    source_sha256: 74d6ed9ec0a21ac4c12e0bbb8ec64f9d8ff6c43ca6f98c19cdea0a2ba0c962a0
   - path: tests/SUBJ-012.yaml
-    source_sha256: 2b2b61e960f06bf12b18014e0ebceede0cfdeb381ac920db6f0fb7723db0d36a
+    source_sha256: 15cc12ac56a19e98ff786dc21b0f3666146d90379b45d8477d224e9862b0e133
