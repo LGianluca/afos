@@ -72,7 +72,10 @@ def test_absolute_parse_limits_reject_limit_plus_one(collection: str) -> None:
         ]
     elif collection == "facts":
         payload["facts"] = [
-            {"path": "applicant.durc_is_regular", "observations": []}
+            {
+                "path": "applicant.contribution_requirement_is_satisfied",
+                "observations": [],
+            }
             for _ in range(MAX_CASE_PARSE_FACTS + 1)
         ]
     else:
@@ -94,7 +97,7 @@ def test_absolute_parse_limits_reject_limit_plus_one(collection: str) -> None:
         }
         payload["facts"] = [
             {
-                "path": "applicant.durc_is_regular",
+                "path": "applicant.contribution_requirement_is_satisfied",
                 "observations": [
                     observation for _ in range(MAX_CASE_PARSE_OBSERVATIONS_PER_FACT + 1)
                 ],
@@ -124,7 +127,7 @@ def test_float_naive_datetime_and_incompatible_evidence_are_rejected() -> None:
     payload = intake_payload()
     payload["facts"] = [
         {
-            "path": "applicant.durc_is_regular",
+            "path": "applicant.contribution_requirement_is_satisfied",
             "observations": [
                 {
                     "value": {"type": "decimal", "value": 1.5},
@@ -163,7 +166,7 @@ def test_intake_dto_supports_all_afos_scalar_types(value_type: str, value: objec
     payload = intake_payload()
     payload["facts"] = [
         {
-            "path": "applicant.durc_is_regular",
+            "path": "applicant.contribution_requirement_is_satisfied",
             "observations": [
                 {
                     "value": {"type": value_type, "value": value},

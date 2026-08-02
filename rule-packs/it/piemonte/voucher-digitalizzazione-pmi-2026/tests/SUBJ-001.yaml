@@ -1,11 +1,11 @@
 schema_version: afos.rule-test-suite/v0
 suite_id: IT.PIE.VDPMI2026.SUBJ.001.SUITE
 pack_id: IT.PIE.VDPMI2026
-pack_version: 0.1.0
+pack_version: 0.2.0
 cases:
   - test_case_id: SUBJ.001.PASS
     rule_id: IT.PIE.VDPMI2026.SUBJ.001
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.001.PASS
       as_of: 2026-10-22
@@ -31,12 +31,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.001.PASS
       rule_id: IT.PIE.VDPMI2026.SUBJ.001
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: PASS
       reason_code: PREDICATE_SATISFIED
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: La qualifica europea dichiarata rientra tra micro, piccola o media impresa.
+      message: La qualifica determinata o verificata secondo la definizione UE rientra tra micro, piccola o media impresa.
       observed:
         type: string
         value: MICRO
@@ -57,7 +57,7 @@ cases:
       as_of: 2026-10-22
   - test_case_id: SUBJ.001.FAIL
     rule_id: IT.PIE.VDPMI2026.SUBJ.001
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.001.FAIL
       as_of: 2026-10-22
@@ -83,12 +83,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.001.FAIL
       rule_id: IT.PIE.VDPMI2026.SUBJ.001
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: FAIL
       reason_code: PREDICATE_NOT_SATISFIED
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: La qualifica europea dichiarata non rientra tra micro, piccola o media impresa.
+      message: La qualifica determinata o verificata secondo la definizione UE non rientra tra micro, piccola o media impresa.
       observed:
         type: string
         value: LARGE
@@ -109,7 +109,7 @@ cases:
       as_of: 2026-10-22
   - test_case_id: SUBJ.001.UNKNOWN
     rule_id: IT.PIE.VDPMI2026.SUBJ.001
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.001.UNKNOWN
       as_of: 2026-10-22
@@ -119,7 +119,7 @@ cases:
     expected_result:
       evaluation_id: SUBJ.001.UNKNOWN
       rule_id: IT.PIE.VDPMI2026.SUBJ.001
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: UNKNOWN
       reason_code: MISSING_FACT
       evaluation_stage: REQUIREMENT
@@ -143,7 +143,7 @@ cases:
       as_of: 2026-10-22
   - test_case_id: SUBJ.001.CONFLICT
     rule_id: IT.PIE.VDPMI2026.SUBJ.001
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.001.CONFLICT
       as_of: 2026-10-22
@@ -184,7 +184,7 @@ cases:
     expected_result:
       evaluation_id: SUBJ.001.CONFLICT
       rule_id: IT.PIE.VDPMI2026.SUBJ.001
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: CONFLICT
       reason_code: EVIDENCE_CONFLICT
       evaluation_stage: REQUIREMENT

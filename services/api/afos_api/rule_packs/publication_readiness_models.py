@@ -272,12 +272,12 @@ class PublicationReadinessBundleV0(PublicationReadinessModel):
             self.declared_rule_count,
             self.declared_suite_count,
             self.declared_case_count,
-        ) != (12, 12, 48):
-            raise ValueError("Piemonte declared catalog must contain 12 rules and 48 cases")
+        ) != (12, 12, 49):
+            raise ValueError("Piemonte declared catalog must contain 12 rules and 49 cases")
         if len(self.interpretation_review_catalog) != 12:
             raise ValueError("Piemonte interpretation catalog must contain twelve entries")
         if self.policy_sha256 != (
-            "5776874d99a9956b40b4914d3b7be321564634fe36dcbcfd5c6541c213a5f3c1"
+            "f1dffe2c92a1a8922048fb4a56e8f0510ac01f26a65477f8472d0ee8a63a0806"
         ):
             raise ValueError("Piemonte publication policy digest mismatch")
         warning_counts = {item.warning_code: item.count for item in self.warning_summary}
@@ -387,15 +387,15 @@ class PublicationReadinessBundleV0(PublicationReadinessModel):
             and not evaluation_absent
             and self.publication_policy_satisfied is True
             and not upstream_findings
-            and official != (48, 48, 0, 0, 10_000, 10_000)
+            and official != (49, 49, 0, 0, 10_000, 10_000)
         )
         if readiness_requirements_not_met != final_metrics_gap:
             raise ValueError("readiness requirements finding is inconsistent")
 
         readiness_evidence_complete = (
             (self.declared_rule_count, self.declared_suite_count, self.declared_case_count)
-            == (12, 12, 48)
-            and official == (48, 48, 0, 0, 10_000, 10_000)
+            == (12, 12, 49)
+            and official == (49, 49, 0, 0, 10_000, 10_000)
             and all(value is not None for value in downstream)
             and self.test_report_passed is True
             and self.publication_policy_satisfied is True

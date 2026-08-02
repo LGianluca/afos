@@ -1,9 +1,9 @@
 schema_version: afos.rule/v0
 id: IT.PIE.VDPMI2026.SUBJ.001
-rule_version: 0.1.0
+rule_version: 0.2.0
 measure_id: IT.PIE.VDPMI2026
 interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.001
-interpretation_version: 0.1.0
+interpretation_version: 0.2.0
 lifecycle_status: DRAFT
 binding_level: UNVALIDATED
 title: Qualifica europea di micro, piccola o media impresa
@@ -20,8 +20,8 @@ severity: HARD
 applicability:
   mode: always
 messages:
-  pass_message: La qualifica europea dichiarata rientra tra micro, piccola o media impresa.
-  fail: La qualifica europea dichiarata non rientra tra micro, piccola o media impresa.
+  pass_message: La qualifica determinata o verificata secondo la definizione UE rientra tra micro, piccola o media impresa.
+  fail: La qualifica determinata o verificata secondo la definizione UE non rientra tra micro, piccola o media impresa.
   unknown: La qualifica europea dell'impresa non è disponibile o non è verificabile.
   not_applicable: Il requisito non è applicabile nel periodo di efficacia considerato.
   conflict: Le evidenze sulla qualifica europea dell'impresa sono discordanti.

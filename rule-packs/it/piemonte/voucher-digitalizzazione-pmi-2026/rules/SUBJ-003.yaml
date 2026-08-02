@@ -1,13 +1,13 @@
 schema_version: afos.rule/v0
 id: IT.PIE.VDPMI2026.SUBJ.003
-rule_version: 0.1.0
+rule_version: 0.2.0
 measure_id: IT.PIE.VDPMI2026
 interpretation_id: IT.PIE.VDPMI2026.INT.SUBJ.003
-interpretation_version: 0.1.0
+interpretation_version: 0.2.0
 lifecycle_status: DRAFT
 binding_level: UNVALIDATED
-title: Tutte le unità di intervento del progetto attive e produttive
-fact_path: project.all_intervention_units_are_active_and_productive
+title: Tutte le sedi e/o unità di intervento rilevanti attive e produttive
+fact_path: project.all_intervention_locations_are_active_and_productive
 operator: equals
 expected:
   type: boolean
@@ -16,14 +16,17 @@ severity: HARD
 applicability:
   mode: always
 messages:
-  pass_message: Tutte le unità operative coinvolte nel progetto risultano attive e produttive.
-  fail: Almeno una unità operativa coinvolta nel progetto non risulta attiva e produttiva.
-  unknown: Non è verificabile che tutte le unità operative coinvolte siano attive e produttive.
+  pass_message: Tutte le sedi legali e/o unità locali operative rilevanti per gli interventi risultano attive e produttive.
+  fail: Almeno una sede legale e/o unità locale operativa rilevante per gli interventi non risulta attiva e produttiva.
+  unknown: Non è verificabile che tutte le sedi legali e/o unità locali operative rilevanti per gli interventi siano attive e produttive.
   not_applicable: Il requisito non è applicabile nel periodo di efficacia considerato.
-  conflict: Le evidenze sullo stato attivo e produttivo di tutte le unità coinvolte sono discordanti.
+  conflict: Le evidenze sullo stato attivo e produttivo di tutte le sedi legali e/o unità locali operative rilevanti per gli interventi sono discordanti.
 normative_references:
   - source_id: IT.PIE.VDPMI2026.BANDO
     source_version: V7_17.07.2026
-    locator: Art. 4, comma 1, lettera b), requisito di attività e produttività
+    locator: Art. 4, comma 1, lettera b), attività e produttività della sede legale e/o unità locale operativa di intervento
+  - source_id: IT.PIE.VDPMI2026.BANDO
+    source_version: V7_17.07.2026
+    locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
 effective_from: 2026-10-22
 effective_to: 2026-12-15

@@ -1,17 +1,17 @@
 schema_version: afos.rule-test-suite/v0
 suite_id: IT.PIE.VDPMI2026.SUBJ.008.SUITE
 pack_id: IT.PIE.VDPMI2026
-pack_version: 0.1.0
+pack_version: 0.2.0
 cases:
   - test_case_id: SUBJ.008.PASS
     rule_id: IT.PIE.VDPMI2026.SUBJ.008
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.008.PASS
       as_of: 2026-10-22
     facts:
       facts:
-        - path: applicant.durc_is_regular
+        - path: applicant.contribution_requirement_is_satisfied
           observations:
             - value:
                 type: boolean
@@ -23,7 +23,7 @@ cases:
                 document_id: null
                 document_version: null
                 page: null
-                locator: caso editoriale sintetico
+                locator: esito documentale qualificato da DURC regolare
                 extraction_method: HUMAN_DECLARED
               observed_at: 2026-10-22T10:00:00Z
               effective_date: 2026-10-22
@@ -31,12 +31,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.008.PASS
       rule_id: IT.PIE.VDPMI2026.SUBJ.008
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: PASS
       reason_code: PREDICATE_SATISFIED
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: La regolarità contributiva ai fini DURC risulta soddisfatta.
+      message: Il requisito contributivo risulta complessivamente soddisfatto sulla base della documentazione qualificata.
       observed:
         type: boolean
         value: true
@@ -49,17 +49,77 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera h)
+          locator: Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative al rilascio del DURC
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
+      as_of: 2026-10-22
+  - test_case_id: SUBJ.008.PASS.ALLEGATO_G
+    rule_id: IT.PIE.VDPMI2026.SUBJ.008
+    rule_version: 0.2.0
+    evaluation_context:
+      evaluation_id: SUBJ.008.PASS.ALLEGATO_G
+      as_of: 2026-10-22
+    facts:
+      facts:
+        - path: applicant.contribution_requirement_is_satisfied
+          observations:
+            - value:
+                type: boolean
+                value: true
+              evidence:
+                evidence_id: EV.SUBJ.008.PASS.ALLEGATO_G.001
+                source_id: SYNTHETIC.TEST.VECTOR
+                source_type: DOCUMENT
+                document_id: SYNTHETIC.ALLEGATO_G
+                document_version: synthetic-v1
+                page: 1
+                locator: "Esito upstream qualificato e validato: soggetto effettivamente privo di posizione INPS/INAIL, condizione documentata mediante Allegato G acquisito e validato, esito complessivo true"
+                extraction_method: DOCUMENT_EXTRACTED
+              observed_at: 2026-10-22T10:00:00Z
+              effective_date: 2026-10-22
+              observation_version: synthetic-v1
+    expected_result:
+      evaluation_id: SUBJ.008.PASS.ALLEGATO_G
+      rule_id: IT.PIE.VDPMI2026.SUBJ.008
+      rule_version: 0.2.0
+      state: PASS
+      reason_code: PREDICATE_SATISFIED
+      evaluation_stage: REQUIREMENT
+      severity: HARD
+      message: Il requisito contributivo risulta complessivamente soddisfatto sulla base della documentazione qualificata.
+      observed:
+        type: boolean
+        value: true
+      expected:
+        type: boolean
+        value: true
+      applicability_evidence_ids: []
+      used_evidence_ids: [EV.SUBJ.008.PASS.ALLEGATO_G.001]
+      conflicting_evidence_ids: []
+      normative_references:
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative al rilascio del DURC
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
       as_of: 2026-10-22
   - test_case_id: SUBJ.008.FAIL
     rule_id: IT.PIE.VDPMI2026.SUBJ.008
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.008.FAIL
       as_of: 2026-10-22
     facts:
       facts:
-        - path: applicant.durc_is_regular
+        - path: applicant.contribution_requirement_is_satisfied
           observations:
             - value:
                 type: boolean
@@ -79,12 +139,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.008.FAIL
       rule_id: IT.PIE.VDPMI2026.SUBJ.008
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: FAIL
       reason_code: PREDICATE_NOT_SATISFIED
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: Risultano violazioni ostative al rilascio del DURC.
+      message: Il requisito contributivo non risulta soddisfatto sulla base della documentazione qualificata.
       observed:
         type: boolean
         value: false
@@ -97,11 +157,17 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera h)
+          locator: Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative al rilascio del DURC
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
       as_of: 2026-10-22
   - test_case_id: SUBJ.008.UNKNOWN
     rule_id: IT.PIE.VDPMI2026.SUBJ.008
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.008.UNKNOWN
       as_of: 2026-10-22
@@ -111,12 +177,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.008.UNKNOWN
       rule_id: IT.PIE.VDPMI2026.SUBJ.008
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: UNKNOWN
       reason_code: MISSING_FACT
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: La regolarità contributiva ai fini DURC non è disponibile o verificabile.
+      message: Il soddisfacimento complessivo del requisito contributivo non è disponibile o verificabile.
       observed: null
       expected:
         type: boolean
@@ -127,17 +193,23 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera h)
+          locator: Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative al rilascio del DURC
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
       as_of: 2026-10-22
   - test_case_id: SUBJ.008.CONFLICT
     rule_id: IT.PIE.VDPMI2026.SUBJ.008
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.008.CONFLICT
       as_of: 2026-10-22
     facts:
       facts:
-        - path: applicant.durc_is_regular
+        - path: applicant.contribution_requirement_is_satisfied
           observations:
             - value:
                 type: boolean
@@ -172,12 +244,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.008.CONFLICT
       rule_id: IT.PIE.VDPMI2026.SUBJ.008
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: CONFLICT
       reason_code: EVIDENCE_CONFLICT
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: Le evidenze sulla regolarità contributiva ai fini DURC sono discordanti.
+      message: Le evidenze sul soddisfacimento complessivo del requisito contributivo sono discordanti.
       observed: null
       expected:
         type: boolean
@@ -188,5 +260,11 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera h)
+          locator: Art. 11, verifica della regolarità degli adempimenti previdenziali e assistenziali
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 4, comma 1, lettera h), assenza di violazioni contributive ostative al rilascio del DURC
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 8, Allegato G richiesto ai soggetti privi di posizione INPS/INAIL
       as_of: 2026-10-22

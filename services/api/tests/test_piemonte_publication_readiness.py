@@ -166,7 +166,7 @@ def cli_args(root: Path = PACK_ROOT) -> tuple[str, ...]:
 def test_piemonte_policy_matches_the_required_golden() -> None:
     policy = build_piemonte_publication_policy()
     assert policy.policy_sha256 == (
-        "5776874d99a9956b40b4914d3b7be321564634fe36dcbcfd5c6541c213a5f3c1"
+        "f1dffe2c92a1a8922048fb4a56e8f0510ac01f26a65477f8472d0ee8a63a0806"
     )
     assert policy.minimum_direct_coverage_basis_points == 10_000
     assert policy.minimum_execution_coverage_basis_points == 10_000
@@ -201,6 +201,10 @@ def test_real_pack_is_blocked_without_calling_runner_or_policy(
     ).bundle
 
     assert bundle.status is PublicationReadinessStatus.BLOCKED
+    assert tuple(item.reason_code for item in bundle.findings) == (
+        ReadinessFindingCode.CANDIDATE_PREPARATION_BLOCKED,
+        ReadinessFindingCode.INTERPRETATION_APPROVAL_REQUIRED,
+    )
     assert calls == {"candidate": 1, "runner": 0, "policy": 0}
     assert bundle.candidate_sha256 is None
     assert bundle.test_report_sha256 is None
@@ -225,7 +229,7 @@ def test_real_pack_catalogs_are_exact_and_sanitized() -> None:
         bundle.declared_rule_count,
         bundle.declared_suite_count,
         bundle.declared_case_count,
-    ) == (12, 12, 48)
+    ) == (12, 12, 49)
     assert tuple((item.warning_code, item.count) for item in bundle.warning_summary) == (
         (ReadinessWarningCode.INTERPRETATION_NOT_APPROVED, 12),
         (ReadinessWarningCode.PUBLICATION_GATE_NOT_EVALUATED, 1),
@@ -767,7 +771,7 @@ def test_future_reviewed_snapshot_reaches_ready_through_public_boundaries(
         bundle.official_blocked_case_count,
         bundle.official_direct_coverage_basis_points,
         bundle.official_execution_coverage_basis_points,
-    ) == (48, 48, 0, 0, 10_000, 10_000)
+    ) == (49, 49, 0, 0, 10_000, 10_000)
 
 
 def test_workflow_has_no_approval_release_runtime_or_registry_entry_points() -> None:

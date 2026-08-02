@@ -2,11 +2,15 @@
 
 Stato editoriale: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`
 
-Pack: `IT.PIE.VDPMI2026` versione `0.1.0`
+Pack: `IT.PIE.VDPMI2026` versione `0.2.0`
 
 Misura: `IT.PIE.VDPMI2026` versione documentale `V7_17.07.2026`
 
-Questa baseline riguarda soltanto la pre-ammissibilità soggettiva dell'articolo 4.
+Questa baseline riguarda soltanto la pre-ammissibilità soggettiva nel perimetro delle
+regole dichiarate. I requisiti derivano principalmente dall'articolo 4; l'articolo 5
+integra il perimetro dei progetti con più localizzazioni. Gli articoli 8 e 11 completano
+esclusivamente il percorso documentale e di verifica di `SUBJ-008`. La qualificazione
+documentale e l'aggregazione degli esiti avvengono fuori dal Rule Engine.
 Non costituisce approvazione normativa, pubblicazione o valutazione di ammissibilità.
 Le interpretazioni sono autonome, non revisionate e attribuite al measure owner
 `YEPA_RESEARCH_GIANLUCA_LAMMINO`; il reviewer è intenzionalmente nullo.
@@ -29,14 +33,14 @@ fact path non implicano validazione umana della relativa interpretazione.
 
 | Regola | Requisito | Fact path | Operatore |
 |---|---|---|---|
-| `SUBJ-001` | Qualifica UE MICRO, SMALL o MEDIUM | `applicant.eu_enterprise_size` | `in` |
-| `SUBJ-002` | Tutte le unità di intervento in Piemonte | `project.all_intervention_units_are_in_piemonte` | `equals true` |
-| `SUBJ-003` | Tutte le unità di intervento attive e produttive | `project.all_intervention_units_are_active_and_productive` | `equals true` |
+| `SUBJ-001` | Qualifica determinata o verificata secondo la definizione UE | `applicant.eu_enterprise_size` | `in` |
+| `SUBJ-002` | Tutte le sedi legali e/o unità locali operative di intervento in Piemonte | `project.all_intervention_locations_are_in_piemonte` | `equals true` |
+| `SUBJ-003` | Tutte le sedi e/o unità di intervento rilevanti attive e produttive | `project.all_intervention_locations_are_active_and_productive` | `equals true` |
 | `SUBJ-004` | Nessuna fornitura in essere con Unioncamere Piemonte | `applicant.has_active_supply_with_unioncamere_piemonte` | `equals false` |
 | `SUBJ-005` | Nessuna causa antimafia ostativa | `applicant.has_antimafia_obstacle` | `equals false` |
 | `SUBJ-006` | Nessuna sanzione interdittiva/divieto PA | `applicant.has_public_contracting_prohibition` | `equals false` |
 | `SUBJ-007` | Nessuna condanna definitiva ostativa | `applicant.has_final_disqualifying_conviction` | `equals false` |
-| `SUBJ-008` | DURC regolare | `applicant.durc_is_regular` | `equals true` |
+| `SUBJ-008` | Requisito contributivo soddisfatto tramite DURC o Allegato G qualificato | `applicant.contribution_requirement_is_satisfied` | `equals true` |
 | `SUBJ-009` | Nessuna delocalizzazione/cessazione ostativa | `applicant.has_disqualifying_relocation_or_cessation` | `equals false` |
 | `SUBJ-010` | Obblighi polizze catastrofali conformi | `applicant.catastrophe_insurance_obligations_compliant` | `equals true` |
 | `SUBJ-011` | Voucher 2023 non ricevuto | `applicant.received_voucher_digitalizzazione_pmi_2023` | `equals false` |
@@ -44,8 +48,10 @@ fact path non implicano validazione umana della relativa interpretazione.
 
 Ogni regola è `DRAFT / UNVALIDATED`, severity `HARD`, con applicabilità `always`,
 cinque messaggi e almeno un riferimento normativo. Ogni file sotto `tests/` è una
-suite `afos.rule-test-suite/v0` valida con esattamente quattro casi: `PASS`, `FAIL`,
-`UNKNOWN` e `CONFLICT`. Il Draft Boundary v0 continua intenzionalmente a trattarne il
+suite `afos.rule-test-suite/v0` valida con i quattro casi base `PASS`, `FAIL`,
+`UNKNOWN` e `CONFLICT`; `SUBJ-008` include inoltre un secondo caso `PASS` dedicato
+all'assenza documentata di posizione INPS/INAIL mediante Allegato G. Il Draft Boundary
+v0 continua intenzionalmente a trattarne il
 contenuto come opaco; i test repository-level ne verificano separatamente schema e
 conversione nei modelli del Rule Engine, senza eseguirli e senza produrre report.
 
@@ -60,6 +66,12 @@ fonte e una nuova versione del pack. Il mantenimento dei requisiti dopo la doman
 fuori dal controllo snapshot di questa baseline.
 
 ## Blocchi editoriali ed esclusioni
+
+- Il primo packet di revisione editoriale esterno è inutilizzabile a causa della
+  corruzione della codifica. Nessuna decisione collegata a quel packet viene importata
+  nel Rule Pack `0.2.0` e i relativi hash non sono riutilizzati. Dopo il merge sarà
+  generato un nuovo packet operativo `.002` in UTF-8, che verrà sottoposto a una nuova
+  revisione completa delle dodici interpretazioni.
 
 - L'Allegato 1 non è stato acquisito, sottoposto a hash, modellato o revisionato in
   questa baseline; ATECO resta quindi `BLOCKED-SOURCE` fino a un incremento editoriale
@@ -84,14 +96,14 @@ codificabilità nel motore corrente, non l'approvazione editoriale.
 
 | requirement_id | Fase | Articolo / locator | Descrizione | Input richiesto | Evidenza richiesta | Tipo controllo | Operatore necessario | Cod. v0 | Motivo esclusione | FE/FX | Stato editoriale | Chiarimento | Test limite principali |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| RDR-001 | pre-ammissibilità | Art. 4, c. 1, lett. a) | Qualifica UE MICRO/SMALL/MEDIUM | categoria dimensionale UE | calcolo/dichiarazione PMI verificata | membership | `in` | sì | — | H/H | DRAFT-CODED | validare fact contract | MICRO; LARGE; missing; conflitto |
-| RDR-002 | pre-ammissibilità | Art. 4, c. 1, lett. b), localizzazione | Tutte le unità di intervento in Piemonte | esito booleano qualificato sull'intero progetto | evidenze di tutte le unità coinvolte | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | validare qualificazione esterna completa | una valida; più unità tutte valide; una fuori; missing; conflitto |
-| RDR-003 | pre-ammissibilità | Art. 4, c. 1, lett. b), attività e produttività | Tutte le unità di intervento attive e produttive | esito booleano qualificato sull'intero progetto | attività e produttività di tutte le unità | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | definire evidenza completa di produttività | una valida; più unità tutte valide; una non attiva/produttiva; missing; conflitto |
+| RDR-001 | pre-ammissibilità | Art. 4, c. 1, lett. a) | Qualifica UE MICRO/SMALL/MEDIUM determinata o verificata | categoria dimensionale UE qualificata a monte | verifica secondo la definizione UE | membership | `in` | sì | — | H/H | DRAFT-CODED | mantenere calcolo e qualificazione fuori dal Rule Engine | MICRO; LARGE; missing; conflitto |
+| RDR-002 | pre-ammissibilità | Art. 4, c. 1, lett. b), localizzazione della sede legale e/o unità locale operativa; Art. 5, possibilità di più unità locali operative tutte in Piemonte | Tutte le sedi legali e/o unità locali operative di intervento in Piemonte | esito booleano qualificato e aggregato sull'intero progetto | evidenze di tutte le localizzazioni nelle quali sono realizzati gli interventi | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | validare qualificazione esterna completa | una valida; più localizzazioni tutte valide; una fuori; missing; conflitto |
+| RDR-003 | pre-ammissibilità | Art. 4, c. 1, lett. b), attività e produttività della sede legale e/o unità locale operativa; Art. 5, solo contesto delle unità locali multiple | Tutte le sedi e/o unità di intervento rilevanti attive e produttive | esito booleano qualificato e aggregato sull'intero progetto | attività e produttività di tutte le localizzazioni rilevanti, inclusa la sede legale usata per l'intervento | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | definire evidenza completa di produttività | una valida; più localizzazioni tutte valide; una non attiva/produttiva; missing; conflitto |
 | RDR-004 | pre-ammissibilità | Art. 4, c. 1, lett. d) | Nessuna fornitura in essere con Unioncamere Piemonte | presenza fornitura | dichiarazione e verifica Unioncamere | negazione booleana | `equals false` | sì | — | H/H | DRAFT-CODED | definire perimetro “in essere” | false; true; missing; conflitto |
 | RDR-005 | pre-ammissibilità | Art. 4, c. 1, lett. e) | Nessuna causa antimafia ostativa | esito verifica antimafia | registro/dichiarazione verificata | negazione booleana | `equals false` | sì | — | H/H | DRAFT-CODED | validazione giuridica esterna | false; true; missing; conflitto |
 | RDR-006 | pre-ammissibilità | Art. 4, c. 1, lett. f) | Nessuna sanzione interdittiva o divieto PA | esito verifica sanzioni | registro/dichiarazione verificata | negazione booleana | `equals false` | sì | — | H/H | DRAFT-CODED | validazione giuridica esterna | false; true; missing; conflitto |
 | RDR-007 | pre-ammissibilità | Art. 4, c. 1, lett. g) | Nessuna condanna definitiva ostativa | esito verifica condanne/eccezioni | casellario o esito amministrativo | negazione booleana | `equals false` | sì | — | H/H | DRAFT-CODED | gestire condizione risolutiva fuori engine | false; true; missing; conflitto |
-| RDR-008 | pre-ammissibilità | Art. 4, c. 1, lett. h) | Regolarità DURC | esito DURC | DURC/registro ufficiale | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | definire validità temporale evidenza | true; false; missing; conflitto |
+| RDR-008 | pre-ammissibilità | Art. 4, c. 1, lett. h), assenza di violazioni contributive ostative; Art. 8, Allegato G per soggetti privi di posizione INPS/INAIL; Art. 11, verifica degli adempimenti previdenziali e assistenziali | Soddisfacimento complessivo del requisito contributivo | esito documentale qualificato a monte | DURC regolare oppure condizione di effettiva assenza di posizione INPS/INAIL documentata mediante Allegato G acquisito e validato | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | mantenere la qualificazione documentale fuori dal Rule Engine | DURC regolare; Allegato G qualificato; false; missing; conflitto |
 | RDR-009 | pre-ammissibilità | Art. 4, c. 1, lett. i) | Nessuna delocalizzazione o cessazione ostativa | esito verifica operazione | atti societari/registro | negazione booleana | `equals false` | sì | — | H/H | DRAFT-CODED | qualificazione esterna dell'operazione | false; true; missing; conflitto |
 | RDR-010 | pre-ammissibilità | Art. 4, c. 1, lett. j) | Conformità polizze catastrofali | esito conformità | polizza/dichiarazione verificata | uguaglianza | `equals true` | sì | — | H/H | DRAFT-CODED | chiarire assoggettamento e scadenze | true; false; missing; conflitto |
 | RDR-011 | pre-ammissibilità | Art. 4, c. 1, lett. k), Voucher 2023 | Voucher 2023 non ricevuto | ricezione contributo 2023 | registro concessioni Unioncamere | negazione booleana | `equals false` | sì | — | H/H | DRAFT-CODED | validare nozione di “ricevuto” | false; true; missing; conflitto |

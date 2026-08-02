@@ -3,7 +3,7 @@
 ## Scopo
 
 Il boundary registra in modo deterministico la revisione editoriale delle dodici
-interpretazioni del Rule Pack `IT.PIE.VDPMI2026` `0.1.0`. La revisione editoriale è un
+interpretazioni del Rule Pack `IT.PIE.VDPMI2026` `0.2.0`. La revisione editoriale è un
 gate precedente a candidate, test runner, publication policy, attestazioni umane finali,
 approval e release.
 
@@ -131,6 +131,11 @@ e non dichiara review completata. Dopo una revisione esterna autentica, un recor
 dodici `APPROVE` può essere usato in un incremento separato per proporre l'aggiornamento
 del manifest. Un `REJECT` lascia il manifest invariato e richiede correzione o nuova
 versione dell'interpretazione.
+
+Il primo packet esterno è inutilizzabile per corruzione della codifica. Le decisioni
+collegate a quel packet non vengono importate e i suoi hash non sono riutilizzati. Dopo
+il merge del Rule Pack `0.2.0` verrà generato un nuovo packet operativo `.002` in UTF-8
+e sottoposto a una nuova revisione completa delle dodici interpretazioni.
 
 L'applicazione al manifest deve essere esplicita, atomica e separata. Dopo di essa si
 rieseguono draft validation e Piemonte Publication Readiness. Le successive attestazioni

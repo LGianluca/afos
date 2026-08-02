@@ -1,17 +1,17 @@
 schema_version: afos.rule-test-suite/v0
 suite_id: IT.PIE.VDPMI2026.SUBJ.003.SUITE
 pack_id: IT.PIE.VDPMI2026
-pack_version: 0.1.0
+pack_version: 0.2.0
 cases:
   - test_case_id: SUBJ.003.PASS
     rule_id: IT.PIE.VDPMI2026.SUBJ.003
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.003.PASS
       as_of: 2026-10-22
     facts:
       facts:
-        - path: project.all_intervention_units_are_active_and_productive
+        - path: project.all_intervention_locations_are_active_and_productive
           observations:
             - value:
                 type: boolean
@@ -31,12 +31,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.003.PASS
       rule_id: IT.PIE.VDPMI2026.SUBJ.003
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: PASS
       reason_code: PREDICATE_SATISFIED
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: Tutte le unità operative coinvolte nel progetto risultano attive e produttive.
+      message: Tutte le sedi legali e/o unità locali operative rilevanti per gli interventi risultano attive e produttive.
       observed:
         type: boolean
         value: true
@@ -49,17 +49,20 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera b), requisito di attività e produttività
+          locator: Art. 4, comma 1, lettera b), attività e produttività della sede legale e/o unità locale operativa di intervento
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
       as_of: 2026-10-22
   - test_case_id: SUBJ.003.FAIL
     rule_id: IT.PIE.VDPMI2026.SUBJ.003
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.003.FAIL
       as_of: 2026-10-22
     facts:
       facts:
-        - path: project.all_intervention_units_are_active_and_productive
+        - path: project.all_intervention_locations_are_active_and_productive
           observations:
             - value:
                 type: boolean
@@ -79,12 +82,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.003.FAIL
       rule_id: IT.PIE.VDPMI2026.SUBJ.003
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: FAIL
       reason_code: PREDICATE_NOT_SATISFIED
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: Almeno una unità operativa coinvolta nel progetto non risulta attiva e produttiva.
+      message: Almeno una sede legale e/o unità locale operativa rilevante per gli interventi non risulta attiva e produttiva.
       observed:
         type: boolean
         value: false
@@ -97,11 +100,14 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera b), requisito di attività e produttività
+          locator: Art. 4, comma 1, lettera b), attività e produttività della sede legale e/o unità locale operativa di intervento
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
       as_of: 2026-10-22
   - test_case_id: SUBJ.003.UNKNOWN
     rule_id: IT.PIE.VDPMI2026.SUBJ.003
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.003.UNKNOWN
       as_of: 2026-10-22
@@ -111,12 +117,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.003.UNKNOWN
       rule_id: IT.PIE.VDPMI2026.SUBJ.003
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: UNKNOWN
       reason_code: MISSING_FACT
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: Non è verificabile che tutte le unità operative coinvolte siano attive e produttive.
+      message: Non è verificabile che tutte le sedi legali e/o unità locali operative rilevanti per gli interventi siano attive e produttive.
       observed: null
       expected:
         type: boolean
@@ -127,17 +133,20 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera b), requisito di attività e produttività
+          locator: Art. 4, comma 1, lettera b), attività e produttività della sede legale e/o unità locale operativa di intervento
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
       as_of: 2026-10-22
   - test_case_id: SUBJ.003.CONFLICT
     rule_id: IT.PIE.VDPMI2026.SUBJ.003
-    rule_version: 0.1.0
+    rule_version: 0.2.0
     evaluation_context:
       evaluation_id: SUBJ.003.CONFLICT
       as_of: 2026-10-22
     facts:
       facts:
-        - path: project.all_intervention_units_are_active_and_productive
+        - path: project.all_intervention_locations_are_active_and_productive
           observations:
             - value:
                 type: boolean
@@ -172,12 +181,12 @@ cases:
     expected_result:
       evaluation_id: SUBJ.003.CONFLICT
       rule_id: IT.PIE.VDPMI2026.SUBJ.003
-      rule_version: 0.1.0
+      rule_version: 0.2.0
       state: CONFLICT
       reason_code: EVIDENCE_CONFLICT
       evaluation_stage: REQUIREMENT
       severity: HARD
-      message: Le evidenze sullo stato attivo e produttivo di tutte le unità coinvolte sono discordanti.
+      message: Le evidenze sullo stato attivo e produttivo di tutte le sedi legali e/o unità locali operative rilevanti per gli interventi sono discordanti.
       observed: null
       expected:
         type: boolean
@@ -188,5 +197,8 @@ cases:
       normative_references:
         - source_id: IT.PIE.VDPMI2026.BANDO
           source_version: V7_17.07.2026
-          locator: Art. 4, comma 1, lettera b), requisito di attività e produttività
+          locator: Art. 4, comma 1, lettera b), attività e produttività della sede legale e/o unità locale operativa di intervento
+        - source_id: IT.PIE.VDPMI2026.BANDO
+          source_version: V7_17.07.2026
+          locator: Art. 5, contesto dei progetti che coinvolgono più unità locali operative
       as_of: 2026-10-22
