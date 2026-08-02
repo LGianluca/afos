@@ -178,3 +178,11 @@ del manifest ed è preservata senza normalizzazione.
 Entrambi i campi partecipano alla proiezione esplicita di
 `case_snapshot_sha256`. Pur mantenendo il literal `/v0`, gli artifact legacy privi
 dei campi sono rifiutati.
+
+## Handoff registry-backed
+
+La snapshot alimenta ora il coordinator registry-backed. `measure_id`,
+`measure_version` ed `evaluation_context` sono le sole fonti della resolution request;
+pack ID, versione e semantic hash restano binding obbligatori per verificare il
+risultato, non criteri di fallback. L'API pubblica non accetta più un
+`ExecutableRulePack` scelto dal client.
