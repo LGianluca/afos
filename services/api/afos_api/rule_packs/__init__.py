@@ -6,6 +6,7 @@ from afos_api.rule_packs.approval_governance_models import (
     ApprovalRecordV1Status,
     AssuranceLevel,
     AutomatedReviewEvidenceV0,
+    AutomatedReviewFinding,
     GovernanceProfile,
     GovernanceRole,
     HumanApprovalAttestationV0,
@@ -98,6 +99,20 @@ from afos_api.rule_packs.models import (
 from afos_api.rule_packs.piemonte_editorial_review import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
+)
+from afos_api.rule_packs.piemonte_publication_approval import (
+    PublicationApprovalInputError,
+    build_piemonte_automated_review_evidence,
+    build_piemonte_final_review_packet,
+    build_piemonte_human_approval_attestation,
+    evaluate_piemonte_publication_approval,
+    render_piemonte_human_verification_markdown,
+)
+from afos_api.rule_packs.piemonte_publication_approval_models import (
+    EditorialDecisionReference,
+    FinalReviewPacketV0,
+    ReviewPacketNotice,
+    RuleVersionReference,
 )
 from afos_api.rule_packs.piemonte_publication_readiness import (
     PublicationReadinessInputCode,
@@ -289,6 +304,7 @@ __all__ = [
     "PublicationReadinessInputError",
     "PublicationReadinessOutcome",
     "PublicationReadinessStatus",
+    "PublicationApprovalInputError",
     "PublicationPolicyDecision",
     "PublicationPolicyEvaluation",
     "PublicationPolicyOutcome",
@@ -323,10 +339,14 @@ __all__ = [
     "build_pre_eligibility_dossier",
     "build_piemonte_editorial_review_packet",
     "build_piemonte_publication_policy",
+    "build_piemonte_final_review_packet",
+    "build_piemonte_automated_review_evidence",
+    "build_piemonte_human_approval_attestation",
     "build_piemonte_publication_readiness",
     "build_publication_release",
     "evaluate_approval_record",
     "evaluate_piemonte_editorial_review",
+    "evaluate_piemonte_publication_approval",
     "evaluate_publication_policy",
     "evaluate_pre_eligibility_case",
     "evaluate_executable_rule_pack",
@@ -340,6 +360,7 @@ __all__ = [
     "pre_eligibility_evaluation_sha256",
     "pre_eligibility_dossier_sha256",
     "render_pre_eligibility_dossier_markdown",
+    "render_piemonte_human_verification_markdown",
     "resolve_executable_rule_pack",
     "rule_pack_release_registry_entry_sha256",
     "rule_pack_release_registry_sha256",
@@ -352,8 +373,13 @@ __all__ = [
     "ApprovalRecordV1Status",
     "AssuranceLevel",
     "AutomatedReviewEvidenceV0",
+    "AutomatedReviewFinding",
+    "EditorialDecisionReference",
+    "FinalReviewPacketV0",
     "GovernanceProfile",
     "GovernanceRole",
     "HumanApprovalAttestationV0",
+    "ReviewPacketNotice",
+    "RuleVersionReference",
     "evaluate_approval_governance",
 ]
