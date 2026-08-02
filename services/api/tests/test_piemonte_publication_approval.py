@@ -4,6 +4,7 @@ import codecs
 import hashlib
 import io
 import json
+from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
@@ -81,6 +82,19 @@ METADATA = {
     "evaluated_at": "2026-08-02T10:10:00Z",
     "evaluated_by": "YEPA_RESEARCH_GIANLUCA_LAMMINO",
 }
+
+
+def _tree_digest(root: Path, files: Iterable[Path]) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(
+        files,
+        key=lambda path: path.relative_to(root).as_posix(),
+    ):
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
 
 
 @pytest.fixture(scope="module")
@@ -791,15 +805,29 @@ def test_cli_rejects_hostile_or_unbounded_json(monkeypatch, capsys, payload) -> 
 
 
 def test_real_pack_tree_is_byte_for_byte_unchanged_and_has_no_outputs() -> None:
-    digest = hashlib.sha256()
-    files = sorted(path for path in PACK_ROOT.rglob("*") if path.is_file())
-    for path in files:
-        digest.update(path.relative_to(PACK_ROOT).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    assert digest.hexdigest() == (
-        "5c286655ccf3f81564b188c1d522f4fe101cf19c90e514f62d3fc06b539bf704"
+    files = tuple(path for path in PACK_ROOT.rglob("*") if path.is_file())
+    assert _tree_digest(PACK_ROOT, files) == (
+        "405be35574101e6dcb3fe821efc461c2305f57c953148d047841e564896c3b93"
     )
     forbidden = ("approval", "attestation", "evidence", "release", "registry", "executable")
     assert not any(any(word in path.name.lower() for word in forbidden) for path in files)
+
+
+def test_tree_digest_ignores_native_path_and_input_order_but_detects_byte_changes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    readme = tmp_path / "README.md"
+    manifest = tmp_path / "manifest.yaml"
+    readme.write_bytes(b"readme\n")
+    manifest.write_bytes(b"manifest\n")
+
+    def fail_native_path_order(_left: Path, _right: Path) -> bool:
+        raise AssertionError("tree digest must not compare Path objects")
+
+    monkeypatch.setattr(type(readme), "__lt__", fail_native_path_order)
+    forward_digest = _tree_digest(tmp_path, (readme, manifest))
+    assert _tree_digest(tmp_path, (manifest, readme)) == forward_digest
+
+    manifest.write_bytes(b"manifest changed\n")
+    assert _tree_digest(tmp_path, (manifest, readme)) != forward_digest
