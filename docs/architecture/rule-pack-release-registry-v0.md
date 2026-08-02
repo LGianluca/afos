@@ -115,3 +115,11 @@ origine, autorizzazione tenant-scoped, persistenza e distribuzione dello snapsho
 La slice non integra ancora il resolver nella Pre-Eligibility API, non accede a
 workflow esistenti, non gestisce firme, revoca, rollback, deployment o clock di
 sistema e non modifica il Rule Pack Piemonte reale.
+
+## Handoff dalla Case Snapshot
+
+La Case Snapshot conserva ora `measure_id` e `measure_version` derivati dal manifest,
+ma il resolver standalone continua a ricevere soltanto
+`RulePackReleaseResolutionRequestV0`. Non accede allo snapshot e non viene modificato:
+la costruzione della request e il cross-binding snapshot–registry appartengono alla
+successiva slice registry-backed.

@@ -583,7 +583,7 @@ class DraftRulePackManifest(RulePackModel):
     pack_id: str = Field(pattern=IDENTIFIER_PATTERN)
     pack_version: str = Field(pattern=SEMVER_PATTERN)
     measure_id: str = Field(pattern=IDENTIFIER_PATTERN)
-    measure_version: str = Field(min_length=1)
+    measure_version: str = Field(min_length=1, max_length=100)
     country: str = Field(pattern=r"^[A-Z]{2}$")
     jurisdiction: str = Field(pattern=r"^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$")
     locale: str = Field(pattern=r"^[a-z]{2}-[A-Z]{2}$")

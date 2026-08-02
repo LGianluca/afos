@@ -164,6 +164,15 @@ def test_missing_required_artifact_is_invalid_request(missing):
     assert response.json()["code"] == "INVALID_REQUEST"
 
 
+@pytest.mark.parametrize("missing", ["measure_id", "measure_version"])
+def test_legacy_snapshot_without_measure_binding_is_invalid_request(missing):
+    payload = json.loads(api_json())
+    payload["snapshot"].pop(missing)
+    response = post_raw(json.dumps(payload))
+    assert response.status_code == 400
+    assert response.json()["code"] == "INVALID_REQUEST"
+
+
 def test_content_length_invalid_and_over_limit():
     for value, status in (("-1", 400), ("nope", 400), (str(MAX_API_REQUEST_BYTES + 1), 413)):
         response = post_raw(api_json(), **{"content-length": value})

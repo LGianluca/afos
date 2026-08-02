@@ -70,3 +70,10 @@ rete, database, environment, clock, random, persistenza o background task.
 L'adapter server-controlled del registry, la sostituzione dell'input pack arbitrario,
 database, tenancy, autenticazione e UI sono handoff futuri; la revisione umana prima
 dell'uso esterno resta obbligatoria.
+
+## Compatibilità dello snapshot
+
+Lo schema annidato `PreEligibilityCaseSnapshot` richiede `measure_id` e
+`measure_version`. Le richieste legacy prive di uno dei campi sono `400
+INVALID_REQUEST`. Per un outcome `COMPLETED`, il modello applicativo richiede inoltre
+uguaglianza della misura fra evaluation e dossier prima di accettare il Markdown.

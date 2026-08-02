@@ -122,12 +122,16 @@ def test_completed_dossier_propagates_complete_case_provenance():
     assert (
         dossier.applicant_id,
         dossier.project_id,
+        dossier.measure_id,
+        dossier.measure_version,
         dossier.release_id,
         dossier.case_snapshot_sha256,
         dossier.document_catalog_sha256,
     ) == (
         snapshot.applicant_id,
         snapshot.project_id,
+        snapshot.measure_id,
+        snapshot.measure_version,
         pack.release_id,
         snapshot.case_snapshot_sha256,
         snapshot.document_catalog_sha256,
@@ -249,6 +253,8 @@ def test_not_applicable_keeps_available_but_unused_requirement_evidence():
     [
         ("pack_id", "OTHER.PACK"),
         ("pack_version", "9.9.9"),
+        ("measure_id", "IT.PIE.OTHER"),
+        ("measure_version", "other-version"),
         ("applicant_id", "other-applicant"),
         ("project_id", "other-project"),
         ("prepared_at", "2026-07-31T10:00:01Z"),

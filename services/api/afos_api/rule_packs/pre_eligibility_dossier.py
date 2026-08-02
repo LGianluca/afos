@@ -127,8 +127,8 @@ def build_pre_eligibility_dossier(
             "applicant_id": case.applicant_id,
             "project_id": case.project_id,
             "evaluation_id": evaluation.runtime_evaluation_report.evaluation_id,
-            "measure_id": pack.measure_id,
-            "measure_version": pack.measure_version,
+            "measure_id": case.measure_id,
+            "measure_version": case.measure_version,
             "pack_id": pack.pack_id,
             "pack_version": pack.pack_version,
             "release_id": pack.release_id,
@@ -156,8 +156,8 @@ def build_pre_eligibility_dossier(
             "evidence_inventory": evidence,
             "actions": actions,
             "scope_and_limitations": DossierScopeAndLimitations(
-                measure_id=pack.measure_id,
-                measure_version=pack.measure_version,
+                measure_id=case.measure_id,
+                measure_version=case.measure_version,
                 as_of=case.as_of,
                 pack_version=pack.pack_version,
                 missing_fact_paths=case.missing_fact_paths,
@@ -215,7 +215,10 @@ def _bindings_are_coherent(case, pack, evaluation) -> bool:
         and evaluation.missing_fact_paths == case.missing_fact_paths
         and (evaluation.pack_id, evaluation.pack_version) == (pack.pack_id, pack.pack_version)
         and (report.pack_id, report.pack_version) == (pack.pack_id, pack.pack_version)
-        and (report.measure_id, report.measure_version) == (pack.measure_id, pack.measure_version)
+        and (case.measure_id, case.measure_version)
+        == (pack.measure_id, pack.measure_version)
+        == (evaluation.measure_id, evaluation.measure_version)
+        == (report.measure_id, report.measure_version)
         and hmac.compare_digest(case.pack_semantic_sha256, pack.draft_pack_semantic_sha256)
         and hmac.compare_digest(
             evaluation.draft_pack_semantic_sha256, pack.draft_pack_semantic_sha256

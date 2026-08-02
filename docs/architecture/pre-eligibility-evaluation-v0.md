@@ -99,3 +99,11 @@ reinterpretazione delle regole, nel Dossier di Pre-Ammissibilità descritto in
 [`pre-eligibility-dossier-v0.md`](pre-eligibility-dossier-v0.md). Il boundary del dossier
 rivalida gli artifact, verifica il cross-binding e ripete una sola volta questo coordinatore
 pubblico; l'outcome fornito deve coincidere integralmente con il replay.
+
+## Measure binding v0
+
+Prima del runtime il coordinatore richiede uguaglianza esatta di `measure_id` e
+`measure_version` fra snapshot ed executable pack. Un mismatch produce
+`CASE_MEASURE_BINDING_MISMATCH` e zero chiamate runtime. L'evaluation propaga i valori
+dallo snapshot coerente, li include nella propria proiezione hash esplicita e li
+confronta con il runtime report rivalidato.

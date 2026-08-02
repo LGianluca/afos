@@ -119,6 +119,8 @@ def prepare_pre_eligibility_case(
             "case_id": case.case_id,
             "applicant_id": case.applicant_id,
             "project_id": case.project_id,
+            "measure_id": draft.manifest.measure_id,
+            "measure_version": draft.manifest.measure_version,
             "pack_id": case.pack_id,
             "pack_version": case.pack_version,
             "pack_semantic_sha256": case.pack_semantic_sha256,

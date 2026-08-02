@@ -38,7 +38,7 @@ def test_markdown_is_deterministic_and_has_golden_digest():
     first = render_pre_eligibility_dossier_markdown(dossier)
     assert render_pre_eligibility_dossier_markdown(dossier) == first
     assert hashlib.sha256(first.encode()).hexdigest() == (
-        "f0d0054b235ea75038053f1dcdb6d661b4f9903058b7c8d0c41e41cb6ff80702"
+        "9a4c93b8001235b0ec4ed8829c3b91cfb2914632eb6daaf75d6b008c6a0325f5"
     )
 
 

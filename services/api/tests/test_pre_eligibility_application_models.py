@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 from pre_eligibility_api_builders import api_envelope
-from pre_eligibility_dossier_builders import completed_dossier
+from pre_eligibility_dossier_builders import completed_dossier, rebound_dossier
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from pydantic import ValidationError
 
@@ -16,7 +16,13 @@ from afos_api.application.pre_eligibility_models import (
     PreEligibilityWorkflowReasonCode,
     PreEligibilityWorkflowStatus,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import MAX_MARKDOWN_BYTES
+from afos_api.rule_packs.pre_eligibility_dossier_markdown import (
+    render_pre_eligibility_dossier_markdown,
+)
+from afos_api.rule_packs.pre_eligibility_dossier_models import (
+    MAX_MARKDOWN_BYTES,
+    DossierScopeAndLimitations,
+)
 from afos_api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 
 
@@ -124,6 +130,33 @@ def test_completed_outcome_rejects_formally_valid_unbound_markdown(markdown):
             evaluation=completed.evaluation,
             dossier=completed.dossier,
             markdown=markdown,
+            blocking_findings=(),
+        )
+
+
+def test_completed_outcome_rejects_evaluation_dossier_measure_mismatch():
+    snapshot, pack = evaluation_inputs()
+    completed = execute_pre_eligibility_workflow(snapshot, pack)
+    assert completed.evaluation is not None and completed.dossier is not None
+    scope = completed.dossier.scope_and_limitations
+    changed_scope = DossierScopeAndLimitations(
+        measure_id="IT.PIE.OTHER",
+        measure_version=scope.measure_version,
+        as_of=scope.as_of,
+        pack_version=scope.pack_version,
+        missing_fact_paths=scope.missing_fact_paths,
+    )
+    changed = rebound_dossier(
+        completed.dossier,
+        measure_id="IT.PIE.OTHER",
+        scope_and_limitations=changed_scope,
+    )
+    with pytest.raises(ValidationError):
+        PreEligibilityWorkflowOutcome(
+            status=PreEligibilityWorkflowStatus.COMPLETED,
+            evaluation=completed.evaluation,
+            dossier=changed,
+            markdown=render_pre_eligibility_dossier_markdown(changed),
             blocking_findings=(),
         )
 

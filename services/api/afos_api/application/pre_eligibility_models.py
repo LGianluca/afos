@@ -118,6 +118,8 @@ class PreEligibilityWorkflowOutcome(ApplicationModel):
                 or self.blocking_findings
                 or self.dossier.pre_eligibility_evaluation_sha256
                 != self.evaluation.pre_eligibility_evaluation_sha256
+                or (self.dossier.measure_id, self.dossier.measure_version)
+                != (self.evaluation.measure_id, self.evaluation.measure_version)
                 or self.dossier.eligibility_state is not self.evaluation.aggregate_state
             ):
                 raise ValueError("completed workflow requires coherent complete artifacts")

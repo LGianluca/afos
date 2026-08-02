@@ -32,6 +32,7 @@ class PreEligibilityEvaluationStatus(StrEnum):
 class PreEligibilityEvaluationReasonCode(StrEnum):
     INPUT_REVALIDATION_FAILED = "INPUT_REVALIDATION_FAILED"
     CASE_PACK_IDENTITY_MISMATCH = "CASE_PACK_IDENTITY_MISMATCH"
+    CASE_MEASURE_BINDING_MISMATCH = "CASE_MEASURE_BINDING_MISMATCH"
     DRAFT_PROVENANCE_MISMATCH = "DRAFT_PROVENANCE_MISMATCH"
     EXECUTABLE_PACK_BINDING_MISMATCH = "EXECUTABLE_PACK_BINDING_MISMATCH"
     RULE_CATALOG_BINDING_MISMATCH = "RULE_CATALOG_BINDING_MISMATCH"
@@ -48,6 +49,9 @@ FINDING_MESSAGES = {
     ),
     PreEligibilityEvaluationReasonCode.CASE_PACK_IDENTITY_MISMATCH: (
         "case and executable pack identity do not match"
+    ),
+    PreEligibilityEvaluationReasonCode.CASE_MEASURE_BINDING_MISMATCH: (
+        "case and executable pack measure binding does not match"
     ),
     PreEligibilityEvaluationReasonCode.DRAFT_PROVENANCE_MISMATCH: (
         "case and executable pack provenance do not match"
@@ -97,6 +101,8 @@ class PreEligibilityEvaluation(PreEligibilityEvaluationModel):
     case_id: Identifier
     applicant_id: Identifier
     project_id: Identifier
+    measure_id: Identifier
+    measure_version: str = Field(min_length=1, max_length=100)
     pack_id: Identifier
     pack_version: str = Field(pattern=SEMVER_PATTERN, max_length=100)
     draft_pack_semantic_sha256: Sha256
@@ -119,6 +125,13 @@ class PreEligibilityEvaluation(PreEligibilityEvaluationModel):
     def validate_prepared_at(cls, value: str) -> str:
         return validate_utc_timestamp(value)
 
+    @field_validator("measure_version")
+    @classmethod
+    def require_non_blank_measure_version(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("measure_version cannot be blank")
+        return value
+
     @model_validator(mode="after")
     def validate_evaluation(self) -> PreEligibilityEvaluation:
         from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
@@ -132,6 +145,8 @@ class PreEligibilityEvaluation(PreEligibilityEvaluationModel):
             or self.release_id != report.release_id
             or self.release_sha256 != report.release_sha256
             or self.executable_rule_pack_sha256 != report.executable_rule_pack_sha256
+            or self.measure_id != report.measure_id
+            or self.measure_version != report.measure_version
             or self.pack_id != report.pack_id
             or self.pack_version != report.pack_version
             or self.as_of != report.as_of

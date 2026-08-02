@@ -27,7 +27,7 @@ def _values(evaluation):
 def test_hash_golden_and_replay():
     evaluation = _evaluation()
     assert evaluation.pre_eligibility_evaluation_sha256 == (
-        "eaba9bd57fc660c352a805eb0684dd518cc324ee46ca02521c01c8715c0e1d1a"
+        "8d05356b873c7af851c03ffaeed55a1e112673e2bf288d760c5ec10ac3ec5d72"
     )
     assert pre_eligibility_evaluation_sha256(evaluation) == (
         evaluation.pre_eligibility_evaluation_sha256
@@ -47,6 +47,8 @@ def test_semantic_fields_propagate_to_hash():
     base = _values(evaluation)
     changes = {
         "case_id": "other-case",
+        "measure_id": "IT.PIE.OTHER",
+        "measure_version": "other-version",
         "case_snapshot_sha256": "0" * 64,
         "draft_pack_semantic_sha256": "1" * 64,
         "release_sha256": "2" * 64,

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from pre_eligibility_api_builders import api_inputs
+from pre_eligibility_evaluation_builders import rebound_snapshot
 
 import afos_api.application.pre_eligibility as boundary
 import afos_api.rule_packs.pre_eligibility_dossier as dossier_boundary
@@ -78,6 +79,30 @@ def test_evaluation_block_stops_downstream_and_returns_no_partial_artifacts(monk
     assert outcome.blocking_findings[0].reason_code is (
         PreEligibilityWorkflowReasonCode.EVALUATION_BLOCKED
     )
+    assert calls == {"dossier": 0, "renderer": 0}
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("measure_id", "IT.PIE.OTHER"), ("measure_version", "other-version")],
+)
+def test_measure_mismatch_stops_dossier_and_renderer(monkeypatch, field, value):
+    snapshot, pack = api_inputs()
+    snapshot = rebound_snapshot(snapshot, **{field: value})
+    calls = {"dossier": 0, "renderer": 0}
+    monkeypatch.setattr(
+        boundary,
+        "build_pre_eligibility_dossier",
+        lambda *_args: calls.__setitem__("dossier", calls["dossier"] + 1),
+    )
+    monkeypatch.setattr(
+        boundary,
+        "render_pre_eligibility_dossier_markdown",
+        lambda *_args: calls.__setitem__("renderer", calls["renderer"] + 1),
+    )
+    outcome = boundary.execute_pre_eligibility_workflow(snapshot, pack)
+    assert outcome.status is PreEligibilityWorkflowStatus.BLOCKED
+    assert outcome.evaluation is outcome.dossier is outcome.markdown is None
     assert calls == {"dossier": 0, "renderer": 0}
 
 

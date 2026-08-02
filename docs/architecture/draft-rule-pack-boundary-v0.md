@@ -153,3 +153,11 @@ ammesso per un caso. Il Draft Boundary resta invariato: le regole consegnate son
 sempre `DRAFT / UNVALIDATED`, non vengono approvate né eseguite e i warning non vengono
 rimossi. L'handoff produce esclusivamente una snapshot di input per una futura
 valutazione.
+
+## Handoff della misura
+
+La Case Intake deriva `measure_id` e `measure_version` esclusivamente dal manifest
+rivalidato. `measure_id` deve coincidere con tutte le compiled rule;
+`measure_version` non viene duplicato nelle compiled rule. Il manifest accetta una
+versione misura non blank di massimo 100 caratteri e ne preserva esattamente il
+testo.

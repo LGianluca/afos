@@ -158,6 +158,8 @@ class PreEligibilityCaseSnapshot(CaseIntakeModel):
     case_id: Identifier
     applicant_id: Identifier
     project_id: Identifier
+    measure_id: Identifier
+    measure_version: str = Field(min_length=1, max_length=100)
     pack_id: Identifier
     pack_version: str = Field(pattern=SEMVER_PATTERN, max_length=100)
     pack_semantic_sha256: Sha256
@@ -177,6 +179,13 @@ class PreEligibilityCaseSnapshot(CaseIntakeModel):
     document_catalog_sha256: Sha256
     fact_set_sha256: Sha256
     case_snapshot_sha256: Sha256
+
+    @field_validator("measure_version")
+    @classmethod
+    def require_non_blank_measure_version(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("measure_version cannot be blank")
+        return value
 
     @model_validator(mode="after")
     def validate_snapshot(self) -> PreEligibilityCaseSnapshot:

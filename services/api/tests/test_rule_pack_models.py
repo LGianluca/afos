@@ -27,6 +27,21 @@ def test_valid_draft_manifest_accepts_placeholders() -> None:
     assert isinstance(manifest.rule_files, tuple)
 
 
+@pytest.mark.parametrize("value", ["", "\t", "x" * 101])
+def test_manifest_measure_version_is_non_blank_and_bounded(value: str) -> None:
+    payload = valid_manifest()
+    payload["measure_version"] = value
+    with pytest.raises(ValidationError):
+        DraftRulePackManifest.model_validate(payload)
+
+
+def test_manifest_measure_version_preserves_non_blank_whitespace_at_limit() -> None:
+    value = f" {'x' * 98} "
+    payload = valid_manifest()
+    payload["measure_version"] = value
+    assert DraftRulePackManifest.model_validate(payload).measure_version == value
+
+
 def test_manifest_rejects_extra_fields_and_invalid_semver() -> None:
     payload = valid_manifest()
     payload["unexpected"] = True

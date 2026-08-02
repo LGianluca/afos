@@ -130,3 +130,10 @@ dipende dalla custodia e autenticazione server-side di snapshot, release e relat
 Il v0 non genera PDF, non persiste dossier, non espone API e non sostituisce la decisione
 amministrativa. Un handoff futuro aggiungerà rendering PDF, persistenza/API e revisione e
 rilascio umano obbligatori senza modificare la semantica della valutazione.
+
+## Measure binding v0
+
+Il dossier richiede uguaglianza esatta di `measure_id` e `measure_version` lungo
+snapshot, executable pack, evaluation, runtime report, dossier e relativa sezione
+scope. Un mismatch blocca prima della costruzione e non produce dossier o Markdown
+parziali.

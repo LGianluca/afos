@@ -35,7 +35,7 @@ def test_empty_case_golden_hash_and_round_trip() -> None:
     assert outcome.snapshot is not None
     assert (
         outcome.snapshot.case_snapshot_sha256
-        == "318b6f3040238f235ed14af7a2aa55b10318f4570d6575dba04be24663a2f9ec"
+        == "8220f9b00064be2a92d837d4a3466c54e82e111d394ad36a452caa56e9760b50"
     )
     assert outcome.snapshot.model_validate_json(outcome.snapshot.model_dump_json()) == (
         outcome.snapshot
@@ -48,6 +48,37 @@ def test_case_hash_changes_for_semantic_identity_change() -> None:
     second = prepare_pre_eligibility_case(draft, intake(draft, applicant_id="applicant-002"))
     assert first.snapshot is not None and second.snapshot is not None
     assert first.snapshot.case_snapshot_sha256 != second.snapshot.case_snapshot_sha256
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("measure_id", "IT.PIE.OTHER"), ("measure_version", "other-version")],
+)
+def test_measure_binding_is_independently_hash_relevant(field: str, value: str) -> None:
+    outcome = prepare_pre_eligibility_case(real_draft(), intake())
+    assert outcome.snapshot is not None
+    changed = _rehashed_snapshot(outcome.snapshot, **{field: value})
+    assert changed.case_snapshot_sha256 != outcome.snapshot.case_snapshot_sha256
+
+
+@pytest.mark.parametrize("missing", ["measure_id", "measure_version"])
+def test_legacy_snapshot_without_measure_binding_is_rejected(missing: str) -> None:
+    outcome = prepare_pre_eligibility_case(real_draft(), intake())
+    assert outcome.snapshot is not None
+    payload = outcome.snapshot.model_dump(mode="json")
+    payload.pop(missing)
+    with pytest.raises(ValueError):
+        PreEligibilityCaseSnapshot.model_validate_json(json.dumps(payload))
+
+
+@pytest.mark.parametrize("value", ["", " ", "x" * 101, 1])
+def test_snapshot_measure_version_is_strict_non_blank_and_bounded(value: object) -> None:
+    outcome = prepare_pre_eligibility_case(real_draft(), intake())
+    assert outcome.snapshot is not None
+    payload = outcome.snapshot.model_dump(mode="json")
+    payload["measure_version"] = value
+    with pytest.raises(ValueError):
+        PreEligibilityCaseSnapshot.model_validate_json(json.dumps(payload))
 
 
 def _rehashed_snapshot(
