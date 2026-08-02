@@ -35,6 +35,14 @@ def test_intake_is_strict_frozen_and_extra_forbid() -> None:
         model.as_of = date(2026, 10, 23)  # type: ignore[misc]
 
 
+@pytest.mark.parametrize("field", ["measure_id", "measure_version"])
+def test_intake_cannot_supply_or_override_measure_binding(field: str) -> None:
+    payload = intake_payload()
+    payload[field] = "caller-controlled"
+    with pytest.raises(ValidationError):
+        PreEligibilityCaseIntakeV0.model_validate_json(json.dumps(payload))
+
+
 def test_intake_json_schema_exposes_collection_max_items() -> None:
     schema = PreEligibilityCaseIntakeV0.model_json_schema()
     assert schema["properties"]["documents"]["maxItems"] == MAX_CASE_PARSE_DOCUMENTS

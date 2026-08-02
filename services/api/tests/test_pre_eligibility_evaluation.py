@@ -128,6 +128,14 @@ def test_multiple_and_maximum_rules_complete(rule_count):
             {"pack_semantic_sha256": "0" * 64},
             PreEligibilityEvaluationReasonCode.DRAFT_PROVENANCE_MISMATCH,
         ),
+        (
+            {"measure_id": "IT.PIE.OTHER"},
+            PreEligibilityEvaluationReasonCode.CASE_MEASURE_BINDING_MISMATCH,
+        ),
+        (
+            {"measure_version": "other-version"},
+            PreEligibilityEvaluationReasonCode.CASE_MEASURE_BINDING_MISMATCH,
+        ),
     ],
 )
 def test_identity_and_provenance_mismatches_block_without_runtime(monkeypatch, changes, code):
@@ -473,6 +481,10 @@ def test_runtime_measure_exact_match_is_preserved():
     assert (report.measure_id, report.measure_version) == (
         pack.measure_id,
         pack.measure_version,
+    )
+    assert (report.measure_id, report.measure_version) == (
+        snapshot.measure_id,
+        snapshot.measure_version,
     )
 
 

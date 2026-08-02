@@ -94,6 +94,8 @@ def evaluate_pre_eligibility_case(
             "case_id": case.case_id,
             "applicant_id": case.applicant_id,
             "project_id": case.project_id,
+            "measure_id": case.measure_id,
+            "measure_version": case.measure_version,
             "pack_id": pack.pack_id,
             "pack_version": pack.pack_version,
             "draft_pack_semantic_sha256": pack.draft_pack_semantic_sha256,
@@ -193,6 +195,8 @@ def _cross_binding_findings(
     findings: set[PreEligibilityEvaluationReasonCode] = set()
     if (case.pack_id, case.pack_version) != (pack.pack_id, pack.pack_version):
         findings.add(PreEligibilityEvaluationReasonCode.CASE_PACK_IDENTITY_MISMATCH)
+    if (case.measure_id, case.measure_version) != (pack.measure_id, pack.measure_version):
+        findings.add(PreEligibilityEvaluationReasonCode.CASE_MEASURE_BINDING_MISMATCH)
     if not hmac.compare_digest(case.pack_semantic_sha256, pack.draft_pack_semantic_sha256):
         findings.add(PreEligibilityEvaluationReasonCode.DRAFT_PROVENANCE_MISMATCH)
     if (
@@ -256,7 +260,9 @@ def _runtime_matches(case, pack, report) -> bool:
     return (
         report.runtime_contract_version == RUNTIME_CONTRACT_VERSION
         and (report.pack_id, report.pack_version) == (pack.pack_id, pack.pack_version)
-        and (report.measure_id, report.measure_version) == (pack.measure_id, pack.measure_version)
+        and (report.measure_id, report.measure_version)
+        == (pack.measure_id, pack.measure_version)
+        == (case.measure_id, case.measure_version)
         and (report.release_id, report.release_sha256) == (pack.release_id, pack.release_sha256)
         and report.executable_catalog_sha256 == pack.executable_catalog_sha256
         and report.executable_rule_pack_sha256 == pack.executable_rule_pack_sha256

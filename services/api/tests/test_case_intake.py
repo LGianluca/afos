@@ -48,6 +48,48 @@ def test_complete_intake_with_all_twelve_facts_is_ready() -> None:
     assert outcome.snapshot.missing_fact_paths == ()
 
 
+def test_measure_binding_is_derived_only_from_revalidated_manifest() -> None:
+    draft = real_draft()
+    assert draft.manifest is not None
+    outcome = prepare_pre_eligibility_case(draft, intake(draft))
+    assert outcome.snapshot is not None
+    assert (outcome.snapshot.measure_id, outcome.snapshot.measure_version) == (
+        draft.manifest.measure_id,
+        draft.manifest.measure_version,
+    )
+    assert all(
+        compiled.measure_id == outcome.snapshot.measure_id
+        for compiled in draft.compiled_rules
+    )
+
+
+def test_manifest_measure_version_is_preserved_without_compiled_rule_fallback() -> None:
+    draft = real_draft()
+    changed = hash_coherent_draft_mutation(
+        draft,
+        lambda payload: payload["manifest"].__setitem__(  # type: ignore[union-attr]
+            "measure_version", "  measure version  "
+        ),
+    )
+    outcome = prepare_pre_eligibility_case(changed, intake(changed))
+    assert outcome.snapshot is not None
+    assert outcome.snapshot.measure_version == "  measure version  "
+
+
+def test_compiled_rule_measure_id_mismatch_blocks_without_snapshot() -> None:
+    draft = real_draft()
+
+    def mutate(payload: dict[str, object]) -> None:
+        compiled = payload["compiled_rules"]
+        assert isinstance(compiled, list)
+        compiled[0]["measure_id"] = "IT.PIE.OTHER"
+
+    changed = hash_coherent_draft_mutation(draft, mutate)
+    outcome = prepare_pre_eligibility_case(changed, intake(changed))
+    assert outcome.snapshot is None
+    assert CasePreparationReasonCode.RULE_CATALOG_INVALID in reason_codes(outcome)
+
+
 def test_partial_and_completely_empty_intakes_are_ready() -> None:
     draft = real_draft()
     fact = complete_facts(draft)[0]

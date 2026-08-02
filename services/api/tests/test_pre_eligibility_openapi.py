@@ -21,6 +21,9 @@ def test_openapi_declares_request_outcome_and_static_errors_without_sensitive_ex
         "snapshot",
         "executable_rule_pack",
     }
+    snapshot_schema = schema["components"]["schemas"]["PreEligibilityCaseSnapshot"]
+    assert {"measure_id", "measure_version"}.issubset(snapshot_schema["required"])
+    assert snapshot_schema["properties"]["measure_version"]["maxLength"] == 100
     assert set(operation["responses"]) >= {"200", "400", "413", "415", "500"}
     serialized = json.dumps(operation).lower()
     for forbidden in ("customer", "private-offer", "secret", "ocr"):

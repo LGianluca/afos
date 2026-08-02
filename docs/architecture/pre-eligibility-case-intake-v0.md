@@ -165,3 +165,16 @@ eseguibile, ricostruisce il catalogo dalle regole e invoca il runtime determinis
 La selezione del pack resta responsabilità del chiamante. Il coordinatore non prova
 autenticità esterna, attivazione della release o autorizzazione tenant; questi boundary
 restano necessari prima dell'uso del futuro dossier.
+
+## Measure binding v0
+
+L'intake non contiene `measure_id` o `measure_version`: entrambi sono extra vietati.
+La snapshot li acquisisce esclusivamente dal manifest della
+`DraftRulePackValidation` rivalidata. Non sono ammessi default, fallback, `PENDING` o
+equivalenze implicite con pack ID/versione. `measure_id` coincide con ogni compiled
+rule; `measure_version`, non blank e lunga al massimo 100 caratteri, resta esclusiva
+del manifest ed è preservata senza normalizzazione.
+
+Entrambi i campi partecipano alla proiezione esplicita di
+`case_snapshot_sha256`. Pur mantenendo il literal `/v0`, gli artifact legacy privi
+dei campi sono rifiutati.

@@ -80,6 +80,38 @@ def test_recalculated_hash_cannot_hide_runtime_binding_mismatch():
         PreEligibilityEvaluation(**values, pre_eligibility_evaluation_sha256=digest)
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("measure_id", "IT.PIE.OTHER"), ("measure_version", "other-version")],
+)
+def test_recalculated_hash_cannot_hide_measure_runtime_mismatch(field, value):
+    evaluation = _completed().evaluation
+    assert evaluation is not None
+    from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
+        pre_eligibility_evaluation_record_sha256,
+    )
+
+    values = {
+        name: getattr(evaluation, name)
+        for name in PreEligibilityEvaluation.model_fields
+        if name != "pre_eligibility_evaluation_sha256"
+    }
+    values[field] = value
+    digest = pre_eligibility_evaluation_record_sha256(**values)
+    with pytest.raises(ValidationError):
+        PreEligibilityEvaluation(**values, pre_eligibility_evaluation_sha256=digest)
+
+
+@pytest.mark.parametrize("value", ["", "\t", "x" * 101, 1])
+def test_evaluation_measure_version_is_strict_non_blank_and_bounded(value):
+    evaluation = _completed().evaluation
+    assert evaluation is not None
+    payload = evaluation.model_dump(mode="json")
+    payload["measure_version"] = value
+    with pytest.raises(ValidationError):
+        PreEligibilityEvaluation.model_validate(payload)
+
+
 def test_finding_messages_are_closed_and_ordered():
     with pytest.raises(ValidationError):
         PreEligibilityEvaluationFinding(

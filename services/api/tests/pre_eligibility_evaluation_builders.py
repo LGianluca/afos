@@ -51,6 +51,8 @@ def evaluation_inputs(*, rule_count: int = 1, value: str | None = "IT-21"):
         "case_id": "case-evaluation-001",
         "applicant_id": "applicant-001",
         "project_id": "project-001",
+        "measure_id": pack.measure_id,
+        "measure_version": pack.measure_version,
         "pack_id": pack.pack_id,
         "pack_version": pack.pack_version,
         "pack_semantic_sha256": pack.draft_pack_semantic_sha256,

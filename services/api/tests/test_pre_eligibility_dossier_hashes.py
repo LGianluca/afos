@@ -18,8 +18,11 @@ from afos_api.rule_packs.pre_eligibility_dossier_models import PreEligibilityDos
 
 def test_golden_hash_and_round_trip_json():
     dossier = completed_dossier()
+    assert dossier.dossier_id == (
+        "dossier-85161920d322a90cdecbfc8ea77bbdbe6a1c639fd2fa552439e51fb40242fca8"
+    )
     assert dossier.pre_eligibility_dossier_sha256 == (
-        "27b5a739602beffb5e71d737d136f085eb384abdae3a8971f26554db2d80d48b"
+        "6c4b7406cada3fa0ad445878b4556cc412a2e789ee7198bbd35dda27fb0135b2"
     )
     rebound = PreEligibilityDossier.model_validate_json(dossier.model_dump_json())
     assert rebound == dossier
