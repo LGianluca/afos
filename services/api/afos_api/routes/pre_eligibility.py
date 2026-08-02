@@ -2,17 +2,27 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
+from typing import Annotated
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
-from afos_api.application.pre_eligibility import execute_pre_eligibility_workflow
 from afos_api.application.pre_eligibility_models import (
     API_ERROR_MESSAGES,
     ApiError,
     ApiErrorCode,
     PreEligibilityApiRequest,
-    PreEligibilityWorkflowOutcome,
+)
+from afos_api.application.registry_backed_pre_eligibility import (
+    execute_registry_backed_pre_eligibility_workflow,
+)
+from afos_api.application.registry_backed_pre_eligibility_models import (
+    RegistryBackedPreEligibilityOutcome,
+)
+from afos_api.routes.registry_provider import (
+    RegistryProvider,
+    get_rule_pack_release_registry_provider,
+    load_server_controlled_registry,
 )
 
 MAX_API_REQUEST_BYTES = 1_048_576
@@ -77,11 +87,13 @@ async def _bounded_body(request: Request) -> bytes | None:
     "/v1/pre-eligibility/dossiers",
     summary="Build a pre-eligibility dossier",
     description=(
-        "Validates a v0 case snapshot and executable Rule Pack, evaluates the case, "
-        "builds the hash-bound dossier, and renders its deterministic Markdown. "
-        "A structurally valid request returns HTTP 200 for both COMPLETED and BLOCKED."
+        "Validates a v0 case snapshot, resolves an executable Rule Pack exclusively "
+        "from the server-controlled registry, builds the hash-bound dossier, and "
+        "renders its deterministic Markdown. A structurally valid request returns "
+        "HTTP 200 for COMPLETED, NOT_FOUND, and BLOCKED. Client-supplied executable "
+        "Rule Packs are rejected."
     ),
-    response_model=PreEligibilityWorkflowOutcome,
+    response_model=RegistryBackedPreEligibilityOutcome,
     responses={
         400: {"model": ApiError, "description": "Invalid JSON or request contract"},
         413: {"model": ApiError, "description": "Request body exceeds the v0 limit"},
@@ -100,8 +112,12 @@ async def _bounded_body(request: Request) -> bytes | None:
     },
 )
 async def create_pre_eligibility_dossier(
-    request: Request, response: Response
-) -> PreEligibilityWorkflowOutcome | JSONResponse:
+    request: Request,
+    response: Response,
+    registry_provider: Annotated[
+        RegistryProvider, Depends(get_rule_pack_release_registry_provider)
+    ],
+) -> RegistryBackedPreEligibilityOutcome | JSONResponse:
     if not _has_supported_content_type(request.headers.get("content-type")):
         return _error(415, ApiErrorCode.UNSUPPORTED_MEDIA_TYPE)
 
@@ -142,13 +158,14 @@ async def create_pre_eligibility_dossier(
         return _error(400, ApiErrorCode.INVALID_REQUEST)
 
     try:
-        raw_outcome = execute_pre_eligibility_workflow(
-            envelope.snapshot, envelope.executable_rule_pack
+        registry = load_server_controlled_registry(registry_provider)
+        raw_outcome = execute_registry_backed_pre_eligibility_workflow(
+            envelope.snapshot, registry
         )
-        if type(raw_outcome) is not PreEligibilityWorkflowOutcome:
+        if type(raw_outcome) is not RegistryBackedPreEligibilityOutcome:
             raise TypeError("unsupported workflow outcome")
-        outcome = PreEligibilityWorkflowOutcome.model_validate_json(
-            PreEligibilityWorkflowOutcome.model_dump_json(raw_outcome)
+        outcome = RegistryBackedPreEligibilityOutcome.model_validate_json(
+            RegistryBackedPreEligibilityOutcome.model_dump_json(raw_outcome)
         )
     except Exception:
         return _error(500, ApiErrorCode.INTERNAL_ERROR)

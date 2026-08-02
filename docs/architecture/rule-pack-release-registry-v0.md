@@ -123,3 +123,14 @@ ma il resolver standalone continua a ricevere soltanto
 `RulePackReleaseResolutionRequestV0`. Non accede allo snapshot e non viene modificato:
 la costruzione della request e il cross-binding snapshot–registry appartengono alla
 successiva slice registry-backed.
+
+## Integrazione registry-backed
+
+La Pre-Eligibility API integra ora il resolver tramite un coordinator applicativo
+separato, senza modificare il registry core. Il registry è fornito esclusivamente da
+un provider server-controlled; non esiste fallback verso un pack del client.
+
+Il coordinator costruisce la request dai binding della Case Snapshot, rivalida il
+risultato e confronta record e pack con snapshot, request, registry ed entry. Un
+`NOT_FOUND` resta un esito auditabile. Una release della misura con identità pack o
+provenance diversa è `BLOCKED`. Integrità e autenticità restano proprietà distinte.

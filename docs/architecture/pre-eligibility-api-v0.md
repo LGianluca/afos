@@ -2,78 +2,72 @@
 
 ## Responsabilità e contratto
 
-`POST /v1/pre-eligibility/dossiers` coordina esclusivamente i contratti kernel
-esistenti. Il request envelope chiuso è:
+`POST /v1/pre-eligibility/dossiers` riceve un envelope chiuso:
 
 ```json
 {
   "schema_version": "afos.pre-eligibility-api-request/v0",
-  "snapshot": {},
-  "executable_rule_pack": {}
+  "snapshot": {}
 }
 ```
 
-Snapshot e pack completi restano l'input temporaneo di questa API v0; evaluation e
-dossier sono sempre prodotti dal server. Il kernel separato Rule Pack Release
-Registry v0 ora definisce la risoluzione attendibile per misura, versione e `as_of`,
-ma la sua integrazione nel boundary HTTP è intenzionalmente rinviata a una slice
-successiva. L'outcome versionato contiene `status`,
-`evaluation`, `dossier`, `markdown` e `blocking_findings`.
+Il client non può fornire un `ExecutableRulePack`. La rimozione del campo dal body
+`/v0` è intenzionalmente breaking: una richiesta legacy che contiene
+`executable_rule_pack` è rifiutata con `400 INVALID_REQUEST` per `extra-forbid`.
 
-## State machine applicativa
+Il registry proviene esclusivamente da una dependency server-controlled. Il provider
+v0 di default non usa environment, filesystem, rete o database e segnala che la
+composizione applicativa non ha fornito un registry. Test e composition root devono
+iniettarlo esplicitamente; non esiste fallback verso dati del client o stato globale
+mutabile.
 
-- `COMPLETED`: evaluation completata, dossier e Markdown presenti, zero finding.
-- `BLOCKED`: nessun artifact e almeno un finding statico, bounded e sanitizzato.
+## Coordinamento applicativo
 
-Un blocco della valutazione ferma dossier e renderer. Un blocco del dossier ferma
-il renderer e scarta la valutazione. Un errore di rendering scarta tutti gli
-artifact. L'outcome rivalida autonomamente queste invarianti e i binding principali.
-Per un outcome `COMPLETED` il validator rigenera inoltre il Markdown dal dossier e
-richiede uguaglianza esatta; gli errori del renderer sono convertiti in validation
-error statici.
+Il boundary puro
+`execute_registry_backed_pre_eligibility_workflow(snapshot, registry)`:
 
-Sul percorso valido `evaluate_pre_eligibility_case` è chiamato una volta dal
-servizio. `build_pre_eligibility_dossier` riceve quell'outcome e compie il replay
-obbligatorio: due esecuzioni deterministiche complessive, costo intenzionale del
-v0. Non vi sono chiamate dirette a `evaluate_rule` o `aggregate_results`.
+1. esegue exact-type check, preflight bounded e round-trip JSON separati;
+2. costruisce la request di risoluzione soltanto da `measure_id`,
+   `measure_version` ed `evaluation_context` dello snapshot;
+3. invoca una volta `resolve_executable_rule_pack`;
+4. rivalida outcome, record e pack e ne verifica tutti i binding con snapshot,
+   request e registry;
+5. soltanto per `RESOLVED`, invoca una volta
+   `execute_pre_eligibility_workflow` con il pack risolto;
+6. rivalida l'outcome finale e la coerenza evaluation–dossier–Markdown.
+
+Il coordinator non chiama direttamente Rule Engine, runtime evaluation o workflow
+editoriali di candidate, policy, approval e release.
+
+## State machine
+
+- `COMPLETED`: solo resolution record, evaluation, dossier e Markdown coerenti;
+- `NOT_FOUND`: solo `RulePackReleaseNotFoundRecordV0`, auditabile e legato a
+  registry, misura, versione, evaluation ID e `as_of`;
+- `BLOCKED`: solo finding statici, sanitizzati, bounded e ordinati.
+
+Ogni percorso bloccato scarta resolution record, pack, evaluation, dossier e Markdown
+eventualmente osservati. Non esistono fallback né artifact parziali. Tutti e tre gli
+esiti applicativi usano HTTP 200.
 
 ## Trust boundary HTTP
 
-La route non usa il body tipizzato FastAPI, evitando errori 422 con dati cliente.
-Accetta `application/json` e l'eventuale `charset=UTF-8`; controlla un
-`Content-Length` solo numerico e non negativo e legge comunque lo stream fino al
-limite esatto di 1.048.576 byte. Il limite è dimensionato per 100 regole e 1.000
-evidenze, ma impedisce richieste non bounded.
+La route legge un body UTF-8 strict di massimo 1.048.576 byte. Rifiuta BOM, root non
+object, chiavi duplicate, costanti non finite, JSON trailing e content type diversi
+da `application/json` con eventuale `charset=UTF-8`. L'envelope Pydantic è strict,
+frozen ed extra-forbid.
 
-Il body è UTF-8 strict, senza BOM, non vuoto, con root object. Il parser JSON
-standard rifiuta chiavi duplicate a ogni profondità, `NaN`, `Infinity`,
-`-Infinity`, JSON malformato e dati trailing; Pydantic rivalida poi l'envelope in
-modalità strict, frozen ed extra-forbid. Eccezioni, body, percorsi e dettagli di
-validazione non attraversano il boundary.
+Gli errori di trasporto restano `400`, `413` e `415`. Provider assente, incoerente o
+ostile, eccezioni interne e outcome applicativi estranei producono `500 INTERNAL_ERROR`
+con messaggio statico e nessun artifact. Le risposte includono `Cache-Control:
+no-store` e `X-Content-Type-Options: nosniff`; `/health` è invariato.
 
-Gli errori sono `400 INVALID_JSON|INVALID_REQUEST`, `413 REQUEST_TOO_LARGE`,
-`415 UNSUPPORTED_MEDIA_TYPE` e `500 INTERNAL_ERROR`, con envelope
-`afos.api-error/v0` e messaggi statici. Il 500 copre eccezioni, tipi estranei,
-subclass e artifact invalidi restituiti dal servizio applicativo, dopo un round-trip
-JSON autonomo e senza artifact parziali.
-Successi e errori includono `application/json`, `Cache-Control: no-store` e
-`X-Content-Type-Options: nosniff`. `COMPLETED` e `BLOCKED` applicativi usano HTTP
-200. OpenAPI deriva dai modelli, pubblica request e dipendenze in
-`components/schemas` con riferimenti locali risolvibili e dichiara tutte le risposte
-senza esempi reali o sensibili.
+OpenAPI pubblica la snapshot come unico artifact della request, i tre stati
+applicativi e gli errori statici. Tutti i riferimenti locali sono risolvibili.
 
-## Tracciabilità e limiti intenzionali
+## Integrità e limiti intenzionali
 
-Non esiste un hash aggiuntivo del workflow: evaluation e dossier hanno binding
-crittografici propri e il Markdown è deterministico. La slice non usa filesystem,
-rete, database, environment, clock, random, persistenza o background task.
-L'adapter server-controlled del registry, la sostituzione dell'input pack arbitrario,
-database, tenancy, autenticazione e UI sono handoff futuri; la revisione umana prima
-dell'uso esterno resta obbligatoria.
-
-## Compatibilità dello snapshot
-
-Lo schema annidato `PreEligibilityCaseSnapshot` richiede `measure_id` e
-`measure_version`. Le richieste legacy prive di uno dei campi sono `400
-INVALID_REQUEST`. Per un outcome `COMPLETED`, il modello applicativo richiede inoltre
-uguaglianza della misura fra evaluation e dossier prima di accettare il Markdown.
+Digest e round-trip dimostrano integrità e coerenza interna, non autenticità del
+registry. Questa slice non aggiunge persistenza, tenant authorization, firma, revoca,
+rollback o deployment. Non legge clock implicito e non esegue azioni esterne. La
+revisione e il rilascio umano del dossier restano obbligatori.

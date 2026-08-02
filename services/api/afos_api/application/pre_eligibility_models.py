@@ -14,7 +14,6 @@ from afos_api.rule_packs.pre_eligibility_dossier_models import (
     PreEligibilityDossier,
 )
 from afos_api.rule_packs.pre_eligibility_evaluation_models import PreEligibilityEvaluation
-from afos_api.rule_packs.release_models import ExecutableRulePack
 
 PRE_ELIGIBILITY_API_REQUEST_VERSION = "afos.pre-eligibility-api-request/v0"
 PRE_ELIGIBILITY_WORKFLOW_OUTCOME_VERSION = "afos.pre-eligibility-workflow-outcome/v0"
@@ -34,7 +33,6 @@ class PreEligibilityApiRequest(ApplicationModel):
         PRE_ELIGIBILITY_API_REQUEST_VERSION
     )
     snapshot: PreEligibilityCaseSnapshot
-    executable_rule_pack: ExecutableRulePack
 
 
 class PreEligibilityWorkflowStatus(StrEnum):
