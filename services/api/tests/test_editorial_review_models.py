@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
+from piemonte_editorial_review_builders import build_pre_application_pack
 from pydantic import ValidationError
 
 from afos_api.rule_packs import (
@@ -27,13 +26,7 @@ from afos_api.rule_packs.editorial_review_models import (
     EditorialReviewPacketV0,
 )
 
-PACK_ROOT = (
-    Path(__file__).resolve().parents[3]
-    / "rule-packs"
-    / "it"
-    / "piemonte"
-    / "voucher-digitalizzazione-pmi-2026"
-)
+PACK_ROOT = build_pre_application_pack()
 
 
 def real_packet() -> EditorialReviewPacketV0:

@@ -103,14 +103,13 @@ def reviewed_bundle(tmp_path: Path) -> PublicationReadinessBundleV0:
     ).bundle
 
 
-def test_real_blocked_bundle_invariants_and_round_trip() -> None:
+def test_real_ready_bundle_invariants_and_round_trip() -> None:
     bundle = real_bundle()
-    assert bundle.status is PublicationReadinessStatus.BLOCKED
+    assert bundle.status is PublicationReadinessStatus.READY_FOR_HUMAN_REVIEW
     assert bundle.human_review_checklist == required_human_review_checklist()
-    assert tuple(item.reason_code for item in bundle.findings) == (
-        ReadinessFindingCode.CANDIDATE_PREPARATION_BLOCKED,
-        ReadinessFindingCode.INTERPRETATION_APPROVAL_REQUIRED,
-    )
+    assert bundle.findings == ()
+    assert bundle.official_completed_case_count == 49
+    assert bundle.official_passed_case_count == 49
     assert PublicationReadinessBundleV0.model_validate_json(bundle.model_dump_json()) == bundle
 
 
@@ -159,10 +158,11 @@ def test_partial_official_metrics_and_downstream_digests_are_rejected() -> None:
 
 
 def test_dynamic_or_sensitive_finding_message_is_rejected() -> None:
-    payload = real_bundle().model_dump(mode="python")
-    payload["findings"][0]["message"] = "upstream exception leaked here"
     with pytest.raises(ValidationError):
-        PublicationReadinessBundleV0.model_validate(payload)
+        PublicationReadinessFinding(
+            reason_code=ReadinessFindingCode.CANDIDATE_PREPARATION_BLOCKED,
+            message="upstream exception leaked here",
+        )
 
 
 def test_rehashed_readiness_finding_on_real_candidate_blocked_bundle_is_rejected() -> None:

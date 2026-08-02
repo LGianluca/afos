@@ -166,7 +166,7 @@ def cli_args(root: Path = PACK_ROOT) -> tuple[str, ...]:
 def test_piemonte_policy_matches_the_required_golden() -> None:
     policy = build_piemonte_publication_policy()
     assert policy.policy_sha256 == (
-        "f1dffe2c92a1a8922048fb4a56e8f0510ac01f26a65477f8472d0ee8a63a0806"
+        "f63147e23df41367e18068d7ef5a948521b0be2f82e849ce510f404300680602"
     )
     assert policy.minimum_direct_coverage_basis_points == 10_000
     assert policy.minimum_execution_coverage_basis_points == 10_000
@@ -174,7 +174,7 @@ def test_piemonte_policy_matches_the_required_golden() -> None:
     assert policy.minimum_aggregate_case_count == 0
 
 
-def test_real_pack_is_blocked_without_calling_runner_or_policy(
+def test_real_pack_reaches_runner_after_editorial_approval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     draft, documents, suites = load_inputs()
@@ -185,16 +185,16 @@ def test_real_pack_is_blocked_without_calling_runner_or_policy(
         calls["candidate"] += 1
         return real_prepare(*args, **kwargs)
 
-    def forbidden_runner(*args, **kwargs):
+    def failing_runner(*args, **kwargs):
         calls["runner"] += 1
-        raise AssertionError("runner must not be called")
+        raise RuntimeError("synthetic runner failure")
 
     def forbidden_policy(*args, **kwargs):
         calls["policy"] += 1
         raise AssertionError("policy evaluator must not be called")
 
     monkeypatch.setattr(workflow, "prepare_candidate", counted_candidate)
-    monkeypatch.setattr(workflow, "run_candidate_tests", forbidden_runner)
+    monkeypatch.setattr(workflow, "run_candidate_tests", failing_runner)
     monkeypatch.setattr(workflow, "evaluate_publication_policy", forbidden_policy)
     bundle = build_piemonte_publication_readiness(
         draft, documents, suites, **METADATA
@@ -202,11 +202,10 @@ def test_real_pack_is_blocked_without_calling_runner_or_policy(
 
     assert bundle.status is PublicationReadinessStatus.BLOCKED
     assert tuple(item.reason_code for item in bundle.findings) == (
-        ReadinessFindingCode.CANDIDATE_PREPARATION_BLOCKED,
-        ReadinessFindingCode.INTERPRETATION_APPROVAL_REQUIRED,
+        ReadinessFindingCode.TEST_RUN_BLOCKED,
     )
-    assert calls == {"candidate": 1, "runner": 0, "policy": 0}
-    assert bundle.candidate_sha256 is None
+    assert calls == {"candidate": 1, "runner": 1, "policy": 0}
+    assert bundle.candidate_sha256 is not None
     assert bundle.test_report_sha256 is None
     assert bundle.test_report_passed is None
     assert bundle.policy_evaluation_sha256 is None
@@ -231,14 +230,18 @@ def test_real_pack_catalogs_are_exact_and_sanitized() -> None:
         bundle.declared_case_count,
     ) == (12, 12, 49)
     assert tuple((item.warning_code, item.count) for item in bundle.warning_summary) == (
-        (ReadinessWarningCode.INTERPRETATION_NOT_APPROVED, 12),
         (ReadinessWarningCode.PUBLICATION_GATE_NOT_EVALUATED, 1),
         (ReadinessWarningCode.TEST_VECTOR_CONTENT_NOT_EVALUATED, 1),
     )
     assert len(bundle.interpretation_review_catalog) == 12
     assert all(
-        item.reviewed_by is None and item.decision_record_id is None
-        for item in bundle.interpretation_review_catalog
+        item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
+        and item.decision_record_id
+        == (
+            "IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ."
+            f"{index:03d}"
+        )
+        for index, item in enumerate(bundle.interpretation_review_catalog, start=1)
     )
     checklist_codes = tuple(item.checklist_code for item in bundle.human_review_checklist)
     assert checklist_codes == tuple(HumanReviewChecklistCode)
@@ -441,7 +444,7 @@ def test_compiled_catalog_cardinality_is_fail_closed(variant: str) -> None:
     assert captured.value.__cause__ is None
 
 
-def test_cli_is_deterministic_stdout_only_and_returns_blocked(
+def test_cli_is_deterministic_stdout_only_and_returns_ready(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     before = tuple(sorted(path.relative_to(PACK_ROOT) for path in PACK_ROOT.rglob("*")))
@@ -450,10 +453,10 @@ def test_cli_is_deterministic_stdout_only_and_returns_blocked(
     second_code = cli_main(cli_args())
     second = capsys.readouterr()
     after = tuple(sorted(path.relative_to(PACK_ROOT) for path in PACK_ROOT.rglob("*")))
-    assert first_code == second_code == 2
+    assert first_code == second_code == 0
     assert first.err == second.err == ""
     assert first.out == second.out
-    assert json.loads(first.out)["status"] == "BLOCKED"
+    assert json.loads(first.out)["status"] == "READY_FOR_HUMAN_REVIEW"
     assert before == after
 
 

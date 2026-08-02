@@ -48,7 +48,6 @@ REQUIRED_VECTOR_STATES = {
 }
 EXPECTED_WARNING_COUNTS = Counter(
     {
-        IssueCode.INTERPRETATION_NOT_APPROVED: 12,
         IssueCode.PUBLICATION_GATE_NOT_EVALUATED: 1,
         IssueCode.TEST_VECTOR_CONTENT_NOT_EVALUATED: 1,
     }
@@ -104,7 +103,7 @@ def test_real_pack_is_a_structurally_valid_non_executable_draft() -> None:
     result = validate_draft_rule_pack(PACK_ROOT)
     assert result.report.is_structurally_valid
     assert result.report.error_count == 0
-    assert result.report.warning_count == 14
+    assert result.report.warning_count == 2
     assert Counter(issue.issue_code for issue in result.report.issues) == (
         EXPECTED_WARNING_COUNTS
     )
@@ -165,9 +164,12 @@ def test_source_interpretation_rule_chain_and_inventory_are_complete() -> None:
             (reference.source_id, reference.source_version, reference.locator)
             for reference in interpretation.source_refs
         }
-        assert interpretation.status is LifecycleStatus.DRAFT
-        assert interpretation.reviewed_by is None
-        assert interpretation.decision_record_id is None
+        assert interpretation.status is LifecycleStatus.APPROVED
+        assert interpretation.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
+        suffix = interpretation.interpretation_id.rsplit(".", 1)[-1]
+        assert interpretation.decision_record_id == (
+            f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{suffix}"
+        )
         for reference in rule.normative_references:
             assert (reference.source_id, reference.source_version) in sources
             assert (
@@ -181,7 +183,7 @@ def test_editorial_review_findings_v0_are_scoped_and_versioned() -> None:
     result = validate_draft_rule_pack(PACK_ROOT)
     manifest = result.manifest
     assert manifest is not None
-    assert manifest.pack_version == "0.2.0"
+    assert manifest.pack_version == "0.2.1"
 
     changed_suffixes = {"001", "002", "003", "008"}
     interpretation_versions = {
@@ -311,7 +313,7 @@ def test_all_real_suites_validate_convert_and_match_their_target_rules() -> None
         executable_rule = _as_executable_test_rule(rule)
 
         assert suite.pack_id == "IT.PIE.VDPMI2026"
-        assert suite.pack_version == "0.2.0"
+        assert suite.pack_version == "0.2.1"
         assert len(suite.cases) == (5 if index == 8 else 4)
         assert {case.expected_result.state for case in suite.cases} == (
             REQUIRED_VECTOR_STATES

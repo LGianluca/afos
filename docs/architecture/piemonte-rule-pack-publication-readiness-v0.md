@@ -3,7 +3,7 @@
 ## Scopo
 
 Il boundary `build_piemonte_publication_readiness` rappresenta lo stato verificabile
-del Rule Pack `IT.PIE.VDPMI2026` `0.2.0` prima delle attestazioni umane. Rivalida il
+del Rule Pack `IT.PIE.VDPMI2026` `0.2.1` prima delle attestazioni umane. Rivalida il
 draft e le suite editoriali, costruisce la policy Piemonte, tenta la preparazione del
 candidate e raggiunge runner e policy evaluator soltanto quando il candidate pubblico è
 realmente `READY_FOR_TEST`.
@@ -73,16 +73,11 @@ approval, release o executable pack.
 
 ## Stato corrente
 
-Il draft reale è strutturalmente valido, ma le 12 interpretazioni sono `DRAFT`, senza
-`reviewed_by` e `decision_record_id`. `prepare_candidate` restituisce quindi `BLOCKED`.
-Il bundle conserva 12 suite e 49 casi come catalogo editoriale, ma lascia nulli candidate
-hash, report hash, evaluation hash, conteggi ufficiali e coverage. Runner e policy
-evaluator non vengono chiamati.
-
-Le finding esposte sono statiche e sanitizzate:
-
-- `INTERPRETATION_APPROVAL_REQUIRED`;
-- `CANDIDATE_PREPARATION_BLOCKED`.
+Il draft reale è strutturalmente valido e le 12 interpretazioni sono `APPROVED` con
+reviewer e decision record autorizzati. Il percorso reale raggiunge candidate, runner e
+policy evaluator: 49 casi risultano completati e passati, con coverage diretta ed
+execution al 100%. Lo stato corrente è `READY_FOR_HUMAN_REVIEW`, senza finding residue.
+Questo stato non costituisce approval o release.
 
 ## Policy Piemonte
 
