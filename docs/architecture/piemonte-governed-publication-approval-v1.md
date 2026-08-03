@@ -129,3 +129,11 @@ release. Questa implementazione non genera `RulePackReleaseV1`, executable
 pack, lifecycle transition o registry entry. Il release boundary deve
 rivalidare nuovamente candidate, report, policy/evaluation e approval prima di
 promuovere qualsiasi regola.
+
+L'handoff operativo è ora definito da
+[Piemonte Governed Release Artifacts v1](piemonte-governed-release-artifacts-v1.md).
+La CLI dedicata accetta la directory approval completa, ricostruisce il workflow e
+invoca il boundary release una sola volta. Il replay packet-bound non elimina né
+ignora il final review packet: ricostruisce un `ApprovalRecordV1` pubblico con quel
+binding, ne ricalcola il digest e richiede uguaglianza esatta. Release ed executable
+pack restano distinti da registry e attivazione.

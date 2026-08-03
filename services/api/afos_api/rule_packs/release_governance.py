@@ -1,11 +1,20 @@
 from __future__ import annotations
 
 from afos_api.rule_packs.approval_governance import evaluate_approval_governance
+from afos_api.rule_packs.approval_governance_hashes import (
+    approval_record_v1_record_sha256,
+)
 from afos_api.rule_packs.approval_governance_models import (
+    ActorKind,
     ApprovalGovernanceOutcomeStatus,
     ApprovalRecordV1,
     ApprovalRecordV1Status,
+    AssuranceLevel,
+    GovernanceProfile,
+    GovernanceRole,
+    assurance_satisfies,
 )
+from afos_api.rule_packs.approval_models import ApprovalDecision
 from afos_api.rule_packs.candidate_models import PublicationCandidate
 from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyEvaluation,
@@ -87,9 +96,8 @@ def build_publication_release_v1(
         recorded_at=approval_v.recorded_at,
         recorded_by=approval_v.recorded_by,
     )
-    if (
-        replay.status is not ApprovalGovernanceOutcomeStatus.COMPLETED
-        or replay.approval_record != approval_v
+    if replay.status is not ApprovalGovernanceOutcomeStatus.COMPLETED or not (
+        _approval_replay_matches(replay.approval_record, approval_v)
     ):
         return _blocked(PublicationReleaseBlockingReasonCode.APPROVAL_RECORD_REPLAY_MISMATCH)
     if not _catalog_matches(candidate_v, report_v):
@@ -200,4 +208,73 @@ def _blocked(code: PublicationReleaseBlockingReasonCode) -> PublicationReleaseOu
         blocking_findings=(
             PublicationReleaseBlockingFinding(reason_code=code, message=BLOCKING_MESSAGES[code]),
         ),
+    )
+
+
+def _approval_replay_matches(
+    generic_record: ApprovalRecordV1 | None,
+    supplied_record: ApprovalRecordV1,
+) -> bool:
+    """Rebuild and compare either a generic or packet-bound governed approval."""
+    if generic_record is None:
+        return False
+    packet_binding = (
+        supplied_record.final_review_packet_id,
+        supplied_record.final_review_packet_sha256,
+    )
+    if packet_binding == (None, None):
+        has_nested_packet_binding = any(
+            item.final_review_packet_id is not None or item.final_review_packet_sha256 is not None
+            for item in supplied_record.automated_review_evidence
+        )
+        return not has_nested_packet_binding and generic_record == supplied_record
+    if None in packet_binding or not _packet_governance_is_complete(supplied_record):
+        return False
+    try:
+        if (
+            generic_record.final_review_packet_id is not None
+            or generic_record.final_review_packet_sha256 is not None
+        ):
+            return False
+        values = generic_record.model_dump(
+            mode="python", exclude={"approval_record_sha256"}, warnings="error"
+        )
+        values.update(
+            final_review_packet_id=supplied_record.final_review_packet_id,
+            final_review_packet_sha256=supplied_record.final_review_packet_sha256,
+        )
+        expected = ApprovalRecordV1(
+            **values,
+            approval_record_sha256=approval_record_v1_record_sha256(**values),
+        )
+        expected = ApprovalRecordV1.model_validate_json(expected.model_dump_json(warnings="error"))
+        return expected == supplied_record
+    except Exception:
+        return False
+
+
+def _packet_governance_is_complete(record: ApprovalRecordV1) -> bool:
+    if (
+        record.governance_profile is not GovernanceProfile.SINGLE_ACCOUNTABLE_PUBLISHER
+        or not assurance_satisfies(record.assurance_level, AssuranceLevel.HUMAN_CONFIRMED)
+        or record.status is not ApprovalRecordV1Status.APPROVED
+        or record.recorded_by != "YEPA_RESEARCH_GIANLUCA_LAMMINO"
+        or len(record.automated_review_evidence) != 1
+        or len(record.human_attestations) != 1
+    ):
+        return False
+    evidence = record.automated_review_evidence[0]
+    human = record.human_attestations[0]
+    return (
+        evidence.actor_kind is ActorKind.AUTOMATED_SYSTEM
+        and evidence.reviewer_id == "YEPA_RESEARCH_LLM_REVIEWER"
+        and evidence.decision is ApprovalDecision.APPROVE
+        and evidence.final_review_packet_id == record.final_review_packet_id
+        and evidence.final_review_packet_sha256 == record.final_review_packet_sha256
+        and human.actor_kind is ActorKind.HUMAN
+        and human.actor_id == "YEPA_RESEARCH_GIANLUCA_LAMMINO"
+        and human.role is GovernanceRole.ACCOUNTABLE_PUBLISHER
+        and human.decision is ApprovalDecision.APPROVE
+        and human.automated_evidence_id == evidence.evidence_id
+        and human.automated_evidence_sha256 == evidence.evidence_sha256
     )
