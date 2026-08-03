@@ -93,8 +93,11 @@ reason code. Non richiede casi aggregate ed è scoped esattamente a pack e misur
 Il digest golden è:
 
 ```text
-f1dffe2c92a1a8922048fb4a56e8f0510ac01f26a65477f8472d0ee8a63a0806
+f63147e23df41367e18068d7ef5a948521b0be2f82e849ce510f404300680602
 ```
+
+Il valore coincide con il builder canonico Piemonte, con il vincolo del modello
+`PublicationReadinessBundleV0` e con il golden test sul Rule Pack `0.2.1`.
 
 ## Stati e metriche ufficiali
 
