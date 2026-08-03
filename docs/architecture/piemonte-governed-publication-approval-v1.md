@@ -82,6 +82,19 @@ reali e non attestano alcuna decisione umana.
 
 ## Procedura operativa fuori repository
 
+I cinque artifact upstream richiesti da `packet` possono essere esportati, con una
+sola esecuzione dei boundary produttivi, tramite:
+
+```text
+python -m afos_api.rule_packs.piemonte_publication_artifacts_cli
+```
+
+La CLI emette esclusivamente l'envelope readiness/candidate/test report/policy/policy
+evaluation su stdout. Persistenza atomica, separazione numerata e custodia esterna sono
+definite in
+[Piemonte Governed Approval Artifacts v1](piemonte-governed-approval-artifacts-v1.md).
+Non produce evidence, attestazioni o approval.
+
 La CLI è:
 
 ```text
