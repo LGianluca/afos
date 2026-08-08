@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+from app.models.publication_readiness import PublicationReadinessStatus
+from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
@@ -13,8 +15,6 @@ from app.rule_packs import (
 from app.rule_packs.piemonte_publication_readiness import (
     build_piemonte_publication_readiness,
 )
-from app.models.publication_readiness import PublicationReadinessStatus
-from app.models.test import EditorialRuleTestSuiteV0
 
 
 class _CliInputError(ValueError):

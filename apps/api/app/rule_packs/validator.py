@@ -6,20 +6,6 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from app.rule_packs.canonical import (
-    editorial_rule_projection,
-    manifest_projection,
-    pack_projection,
-    semantic_sha256,
-)
-from app.rule_packs.loader import (
-    DEFAULT_LIMITS,
-    EditorialBoundaryError,
-    LoaderLimits,
-    inspect_rule_pack_root,
-    load_editorial_document,
-    parse_editorial_yaml,
-)
 from app.models.rule_packs import (
     IDENTIFIER_PATTERN,
     SEMVER_PATTERN,
@@ -37,6 +23,20 @@ from app.models.rule_packs import (
     validate_safe_relative_path,
 )
 from app.models.rules import BindingLevel, LifecycleStatus
+from app.rule_packs.canonical import (
+    editorial_rule_projection,
+    manifest_projection,
+    pack_projection,
+    semantic_sha256,
+)
+from app.rule_packs.loader import (
+    DEFAULT_LIMITS,
+    EditorialBoundaryError,
+    LoaderLimits,
+    inspect_rule_pack_root,
+    load_editorial_document,
+    parse_editorial_yaml,
+)
 
 
 def validate_draft_rule_pack(

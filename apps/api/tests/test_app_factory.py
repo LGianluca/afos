@@ -14,12 +14,12 @@ from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     RegistryAdapterErrorCode,
 )
+from app.api.v1.registry_provider import StaticRegistryProvider
 from app.main import (
     REGISTRY_PATH_ENVIRONMENT_VARIABLE,
     create_app,
     create_configured_app,
 )
-from app.api.v1.registry_provider import StaticRegistryProvider
 
 URL = "/v1/pre-eligibility/dossiers"
 JSON_HEADERS = {"content-type": "application/json"}

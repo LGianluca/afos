@@ -11,11 +11,6 @@ from release_registry_builders import (
     resolution_request,
 )
 
-from app.rule_packs.release_registry import resolve_executable_rule_pack
-from app.rule_packs.release_registry_hashes import (
-    rule_pack_release_registry_entry_record_sha256,
-    rule_pack_release_registry_record_sha256,
-)
 from app.models.release_registry import (
     BLOCKING_MESSAGES,
     MAX_REGISTRY_ENTRIES,
@@ -28,6 +23,11 @@ from app.models.release_registry import (
     RulePackReleaseResolutionStatus,
 )
 from app.models.rules import EvaluationContext
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.rule_packs.release_registry_hashes import (
+    rule_pack_release_registry_entry_record_sha256,
+    rule_pack_release_registry_record_sha256,
+)
 
 
 def test_resolves_one_applicable_entry_from_multiple_entries() -> None:

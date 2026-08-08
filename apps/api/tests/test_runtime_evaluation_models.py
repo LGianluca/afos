@@ -10,7 +10,6 @@ from rule_pack_builders import (
     runtime_fact_set,
 )
 
-from app.rule_packs import evaluate_executable_rule_pack
 from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
     EvaluatedRuleIdentity,
@@ -20,6 +19,7 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
+from app.rule_packs import evaluate_executable_rule_pack
 
 
 def _report() -> RuntimeEvaluationReport:

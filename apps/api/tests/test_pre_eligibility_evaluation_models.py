@@ -6,7 +6,6 @@ import pytest
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from pydantic import ValidationError
 
-from app.rule_packs import evaluate_pre_eligibility_case
 from app.models.pre_eligibility_evaluation import (
     FINDING_MESSAGES,
     PreEligibilityEvaluation,
@@ -15,6 +14,7 @@ from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationReasonCode,
     PreEligibilityEvaluationStatus,
 )
+from app.rule_packs import evaluate_pre_eligibility_case
 
 
 def _completed():

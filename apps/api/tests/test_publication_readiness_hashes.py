@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
@@ -17,7 +18,6 @@ from app.rule_packs.publication_readiness_hashes import (
     publication_readiness_bundle_record_sha256,
     publication_readiness_bundle_sha256,
 )
-from app.models.test import EditorialRuleTestSuiteV0
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

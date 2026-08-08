@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.pre_eligibility import (
     PRE_ELIGIBILITY_WORKFLOW_OUTCOME_VERSION,
     WORKFLOW_FINDING_MESSAGES,
@@ -8,22 +9,21 @@ from app.models.pre_eligibility import (
     PreEligibilityWorkflowReasonCode,
     PreEligibilityWorkflowStatus,
 )
-from app.models.case_intake import PreEligibilityCaseSnapshot
-from app.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
-from app.rule_packs.pre_eligibility_dossier_markdown import (
-    render_pre_eligibility_dossier_markdown,
-)
 from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     PreEligibilityDossierOutcome,
     PreEligibilityDossierStatus,
 )
-from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationOutcome,
     PreEligibilityEvaluationStatus,
 )
 from app.models.release import ExecutableRulePack
+from app.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
+from app.rule_packs.pre_eligibility_dossier_markdown import (
+    render_pre_eligibility_dossier_markdown,
+)
+from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 
 
 def execute_pre_eligibility_workflow(

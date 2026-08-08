@@ -3,9 +3,16 @@ from __future__ import annotations
 import hmac
 
 from app.models.release import ExecutableRulePack
-from app.rule_packs.runtime_evaluation_hashes import (
-    fact_set_sha256,
-    runtime_evaluation_report_record_sha256,
+from app.models.rules import (
+    AggregateResult,
+    AlwaysApplicability,
+    EvaluationContext,
+    FactSet,
+    PredicateApplicability,
+    Rule,
+    RuleEvaluationStage,
+    RuleResult,
+    RuleState,
 )
 from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
@@ -19,19 +26,12 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
+from app.rule_packs.runtime_evaluation_hashes import (
+    fact_set_sha256,
+    runtime_evaluation_report_record_sha256,
+)
 from app.rules import engine as rule_engine
 from app.rules.engine import aggregate_results, evaluate_rule
-from app.models.rules import (
-    AggregateResult,
-    AlwaysApplicability,
-    EvaluationContext,
-    FactSet,
-    PredicateApplicability,
-    Rule,
-    RuleEvaluationStage,
-    RuleResult,
-    RuleState,
-)
 
 
 def evaluate_executable_rule_pack(

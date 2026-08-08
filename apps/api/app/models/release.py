@@ -6,8 +6,8 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.test import validate_utc_timestamp
 from app.models.rules import BindingLevel, LifecycleStatus, Rule
+from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$"
 RULE_ID_PATTERN = r"^[A-Z0-9][A-Z0-9._-]{0,99}$"

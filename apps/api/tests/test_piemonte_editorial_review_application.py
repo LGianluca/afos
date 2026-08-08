@@ -6,9 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from app.rule_packs import (
-    load_declared_candidate_documents,
-    validate_draft_rule_pack,
+from app.models.editorial_review import (
+    EDITORIAL_REVIEW_CONTRACT_VERSION,
+    EditorialReviewDecision,
+    EditorialReviewDecisionV0,
+    EditorialReviewOutcomeStatus,
+    EditorialReviewPacketOutcome,
+    EditorialReviewRecordSetOutcome,
+    EditorialReviewRecordSetV0,
 )
 from app.models.editorial_review_application import (
     AUTHORIZED_PACKET_FILE_SHA256,
@@ -24,18 +29,13 @@ from app.models.editorial_review_application import (
     EditorialReviewApplicationStatus,
     EditorialReviewRecordSetInputV0,
 )
+from app.rule_packs import (
+    load_declared_candidate_documents,
+    validate_draft_rule_pack,
+)
 from app.rule_packs.editorial_review_hashes import (
     editorial_review_decision_sha256,
     editorial_review_record_set_sha256,
-)
-from app.models.editorial_review import (
-    EDITORIAL_REVIEW_CONTRACT_VERSION,
-    EditorialReviewDecision,
-    EditorialReviewDecisionV0,
-    EditorialReviewOutcomeStatus,
-    EditorialReviewPacketOutcome,
-    EditorialReviewRecordSetOutcome,
-    EditorialReviewRecordSetV0,
 )
 from app.rule_packs.piemonte_editorial_review import (
     build_piemonte_editorial_review_packet,

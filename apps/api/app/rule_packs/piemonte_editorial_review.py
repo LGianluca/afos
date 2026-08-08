@@ -5,17 +5,6 @@ import hmac
 import re
 from datetime import UTC, datetime
 
-from app.rule_packs.canonical import (
-    editorial_rule_projection,
-    manifest_projection,
-    pack_projection,
-    semantic_sha256,
-)
-from app.rule_packs.editorial_review_hashes import (
-    editorial_interpretation_snapshot_record_sha256,
-    editorial_review_packet_record_sha256,
-    editorial_review_record_set_record_sha256,
-)
 from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     EXPECTED_ARTIFACT_COUNT,
@@ -39,14 +28,25 @@ from app.models.editorial_review import (
     EditorialReviewRecordSetV0,
     EditorialReviewSourceReferenceV0,
 )
-from app.rule_packs.loader import LoadedEditorialDocument, parse_editorial_yaml
 from app.models.rule_packs import (
     DraftRulePackManifest,
     DraftRulePackValidation,
     EditorialRule,
 )
-from app.models.test import validate_utc_timestamp
 from app.models.rules import LifecycleStatus
+from app.models.test import validate_utc_timestamp
+from app.rule_packs.canonical import (
+    editorial_rule_projection,
+    manifest_projection,
+    pack_projection,
+    semantic_sha256,
+)
+from app.rule_packs.editorial_review_hashes import (
+    editorial_interpretation_snapshot_record_sha256,
+    editorial_review_packet_record_sha256,
+    editorial_review_record_set_record_sha256,
+)
+from app.rule_packs.loader import LoadedEditorialDocument, parse_editorial_yaml
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 

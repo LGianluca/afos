@@ -3,16 +3,6 @@ from __future__ import annotations
 import hmac
 from collections.abc import Iterable
 
-from app.rule_packs.canonical import (
-    editorial_rule_projection,
-    manifest_projection,
-    pack_projection,
-    semantic_sha256,
-)
-from app.rule_packs.case_intake_hashes import (
-    case_snapshot_record_sha256,
-    document_catalog_sha256,
-)
 from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
     CASE_PREPARATION_MESSAGES,
@@ -37,7 +27,6 @@ from app.models.rule_packs import (
     IssueCode,
     IssueSeverity,
 )
-from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 from app.models.rules import (
     BindingLevel,
     EvaluationContext,
@@ -49,6 +38,17 @@ from app.models.rules import (
     Operator,
     PredicateApplicability,
 )
+from app.rule_packs.canonical import (
+    editorial_rule_projection,
+    manifest_projection,
+    pack_projection,
+    semantic_sha256,
+)
+from app.rule_packs.case_intake_hashes import (
+    case_snapshot_record_sha256,
+    document_catalog_sha256,
+)
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 _DRAFT_WARNING_ALLOWLIST = frozenset(
     {

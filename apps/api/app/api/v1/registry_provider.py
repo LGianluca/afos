@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.workflows.registry_backed_pre_eligibility import _preflight_registry
 from app.models.release_registry import RulePackReleaseRegistryV0
+from app.workflows.registry_backed_pre_eligibility import _preflight_registry
 
 RegistryProvider = Callable[[], RulePackReleaseRegistryV0 | None]
 

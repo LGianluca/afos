@@ -4,9 +4,6 @@ import json
 
 import pytest
 
-from app.rule_packs import candidate, publication_policy, release, runner
-from app.rule_packs.canonical import pack_projection, semantic_sha256
-from app.rule_packs.case_intake import prepare_pre_eligibility_case
 from app.models.case_intake import (
     MAX_CASE_DOCUMENTS,
     MAX_CASE_OBSERVATIONS,
@@ -18,6 +15,9 @@ from app.models.case_intake import (
     PreEligibilityCaseIntakeV0,
 )
 from app.models.rule_packs import DraftRulePackValidation
+from app.rule_packs import candidate, publication_policy, release, runner
+from app.rule_packs.canonical import pack_projection, semantic_sha256
+from app.rule_packs.case_intake import prepare_pre_eligibility_case
 from app.rules import engine
 from tests.case_intake_builders import (
     complete_facts,

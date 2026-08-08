@@ -5,7 +5,6 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from app.rule_packs.canonical import canonicalize_semantic_projection
 from app.models.rules import (
     AggregateResult,
     DateValue,
@@ -15,6 +14,7 @@ from app.models.rules import (
     RuleResult,
     TypedValue,
 )
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
     from app.models.runtime_evaluation import RuntimeEvaluationReport

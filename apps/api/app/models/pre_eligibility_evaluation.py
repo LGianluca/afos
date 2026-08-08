@@ -9,9 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.models.case_intake import FactPath, Identifier, Sha256
 from app.models.rule_packs import SEMVER_PATTERN
+from app.models.rules import AggregateState
 from app.models.runtime_evaluation import RuntimeEvaluationReport
 from app.models.test import validate_utc_timestamp
-from app.models.rules import AggregateState
 
 PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION = "afos.pre-eligibility-evaluation/v0"
 MAX_EVALUATION_FINDINGS = 20

@@ -1,11 +1,6 @@
 from __future__ import annotations
 
-from app.rule_packs.approval_governance import evaluate_approval_governance
-from app.rule_packs.approval_governance_hashes import (
-    approval_record_v1_record_sha256,
-    automated_review_evidence_record_sha256,
-    human_approval_attestation_record_sha256,
-)
+from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     APPROVAL_GOVERNANCE_CONTRACT_VERSION,
     BLOCKING_MESSAGES,
@@ -23,11 +18,7 @@ from app.models.approval_governance import (
     GovernanceRole,
     HumanApprovalAttestationV0,
 )
-from app.models.approval import ApprovalDecision
 from app.models.candidate import PublicationCandidate
-from app.rule_packs.piemonte_publication_approval_hashes import (
-    final_review_packet_record_sha256,
-)
 from app.models.piemonte_publication_approval import (
     EXPECTED_PACK_ID,
     EXPECTED_PACK_VERSION,
@@ -50,6 +41,15 @@ from app.models.publication_readiness import (
 )
 from app.models.runner import TestRunReport, TestRunReportStatus
 from app.models.test import validate_utc_timestamp
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
+    approval_record_v1_record_sha256,
+    automated_review_evidence_record_sha256,
+    human_approval_attestation_record_sha256,
+)
+from app.rule_packs.piemonte_publication_approval_hashes import (
+    final_review_packet_record_sha256,
+)
 
 MAX_RENDERED_MARKDOWN_BYTES = 64 * 1024
 

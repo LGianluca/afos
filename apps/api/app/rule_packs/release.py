@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 
-from app.rule_packs.approval import evaluate_approval_record
 from app.models.approval import (
     APPROVAL_CONTRACT_VERSION,
     ApprovalRecord,
@@ -10,7 +9,6 @@ from app.models.approval import (
     ApprovalRecordOutcomeStatus,
 )
 from app.models.candidate import CandidateSuiteKind, PublicationCandidate
-from app.rule_packs.publication_policy import evaluate_publication_policy
 from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
     EVALUATOR_CONTRACT_VERSION,
@@ -20,12 +18,6 @@ from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
-)
-from app.rule_packs.release_hashes import (
-    executable_rule_catalog_sha256,
-    executable_rule_pack_record_sha256,
-    executable_rule_record_sha256,
-    rule_pack_release_record_sha256,
 )
 from app.models.release import (
     BLOCKING_MESSAGES,
@@ -44,6 +36,7 @@ from app.models.release import (
     blocking_finding_sort_key,
     violation_sort_key,
 )
+from app.models.rules import BindingLevel, LifecycleStatus, Rule
 from app.models.runner import (
     CandidateRuleIdentity,
     CandidateSuiteIdentity,
@@ -52,7 +45,14 @@ from app.models.runner import (
     TestRunReport,
 )
 from app.models.test import validate_utc_timestamp
-from app.models.rules import BindingLevel, LifecycleStatus, Rule
+from app.rule_packs.approval import evaluate_approval_record
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.rule_packs.release_hashes import (
+    executable_rule_catalog_sha256,
+    executable_rule_pack_record_sha256,
+    executable_rule_record_sha256,
+    rule_pack_release_record_sha256,
+)
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 

@@ -7,13 +7,13 @@ import math
 import sys
 from pathlib import Path
 
-from app.rule_packs.candidate import load_declared_candidate_documents
 from app.models.editorial_review import (
     EXPECTED_INTERPRETATION_COUNT,
     EditorialReviewDecisionV0,
     EditorialReviewOutcomeStatus,
     EditorialReviewPacketV0,
 )
+from app.rule_packs.candidate import load_declared_candidate_documents
 from app.rule_packs.piemonte_editorial_review import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,

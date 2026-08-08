@@ -6,16 +6,16 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from app.rule_packs.case_intake import prepare_pre_eligibility_case
-from app.rule_packs.case_intake_hashes import (
-    case_snapshot_sha256,
-    document_catalog_sha256,
-)
 from app.models.case_intake import (
     CaseDocument,
     PreEligibilityCaseSnapshot,
 )
 from app.models.rules import EvaluationContext
+from app.rule_packs.case_intake import prepare_pre_eligibility_case
+from app.rule_packs.case_intake_hashes import (
+    case_snapshot_sha256,
+    document_catalog_sha256,
+)
 from tests.case_intake_builders import document, intake, real_draft
 
 

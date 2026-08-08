@@ -12,8 +12,6 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from app.rule_packs import run_candidate_tests
-from app.rule_packs.runner_hashes import test_report_record_sha256 as report_record_sha256
 from app.models.runner import (
     BLOCKING_MESSAGES,
     AggregateTestCaseResult,
@@ -29,6 +27,8 @@ from app.models.runner import (
     aggregate_result_mismatches,
     build_coverage,
 )
+from app.rule_packs import run_candidate_tests
+from app.rule_packs.runner_hashes import test_report_record_sha256 as report_record_sha256
 from app.rules import EvaluationContext, aggregate_results
 
 

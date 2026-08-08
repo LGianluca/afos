@@ -11,10 +11,7 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from app.rule_packs.approval_governance import evaluate_approval_governance
-from app.rule_packs.approval_governance_hashes import (
-    approval_record_v1_record_sha256,
-)
+from app.models.approval import ApprovalAttestationV0, ApprovalDecision
 from app.models.approval_governance import (
     ActorKind,
     ApprovalGovernanceBlockingReasonCode,
@@ -26,7 +23,10 @@ from app.models.approval_governance import (
     GovernanceRole,
     assurance_satisfies,
 )
-from app.models.approval import ApprovalAttestationV0, ApprovalDecision
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
+    approval_record_v1_record_sha256,
+)
 
 
 @pytest.fixture

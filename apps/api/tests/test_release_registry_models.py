@@ -11,10 +11,6 @@ from release_registry_builders import (
     resolution_request,
 )
 
-from app.rule_packs.release_registry import resolve_executable_rule_pack
-from app.rule_packs.release_registry_hashes import (
-    rule_pack_release_not_found_record_sha256,
-)
 from app.models.release_registry import (
     MAX_REGISTRY_ENTRIES,
     RulePackReleaseActivationStatus,
@@ -22,6 +18,10 @@ from app.models.release_registry import (
     RulePackReleaseRegistryEntryV0,
     RulePackReleaseRegistryV0,
     RulePackReleaseResolutionOutcome,
+)
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.rule_packs.release_registry_hashes import (
+    rule_pack_release_not_found_record_sha256,
 )
 
 

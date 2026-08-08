@@ -4,16 +4,6 @@ import pytest
 from piemonte_editorial_review_builders import build_pre_application_pack
 from pydantic import ValidationError
 
-from app.rule_packs import (
-    build_piemonte_editorial_review_packet,
-    load_declared_candidate_documents,
-    validate_draft_rule_pack,
-)
-from app.rule_packs.editorial_review_hashes import (
-    editorial_interpretation_snapshot_record_sha256,
-    editorial_review_decision_record_sha256,
-    editorial_review_packet_record_sha256,
-)
 from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     FINDING_MESSAGES,
@@ -24,6 +14,16 @@ from app.models.editorial_review import (
     EditorialReviewOutcomeStatus,
     EditorialReviewPacketOutcome,
     EditorialReviewPacketV0,
+)
+from app.rule_packs import (
+    build_piemonte_editorial_review_packet,
+    load_declared_candidate_documents,
+    validate_draft_rule_pack,
+)
+from app.rule_packs.editorial_review_hashes import (
+    editorial_interpretation_snapshot_record_sha256,
+    editorial_review_decision_record_sha256,
+    editorial_review_packet_record_sha256,
 )
 
 PACK_ROOT = build_pre_application_pack()

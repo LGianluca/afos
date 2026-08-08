@@ -7,6 +7,15 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from app.models.publication_readiness import (
+    FINDING_MESSAGES,
+    PublicationReadinessBundleV0,
+    PublicationReadinessFinding,
+    PublicationReadinessStatus,
+    ReadinessFindingCode,
+    required_human_review_checklist,
+)
+from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
@@ -18,15 +27,6 @@ from app.rule_packs.piemonte_publication_readiness import (
 from app.rule_packs.publication_readiness_hashes import (
     publication_readiness_bundle_record_sha256,
 )
-from app.models.publication_readiness import (
-    FINDING_MESSAGES,
-    PublicationReadinessBundleV0,
-    PublicationReadinessFinding,
-    PublicationReadinessStatus,
-    ReadinessFindingCode,
-    required_human_review_checklist,
-)
-from app.models.test import EditorialRuleTestSuiteV0
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

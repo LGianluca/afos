@@ -26,6 +26,8 @@ from app.models.approval_governance import (
     GovernanceProfile,
     GovernanceRole,
 )
+from app.models.release_registry import RulePackReleaseActivationStatus
+from app.models.rules import EvaluationContext
 from app.rule_packs.release_registry_governance import (
     NotFoundReasonV1,
     ResolutionStatusV1,
@@ -36,8 +38,6 @@ from app.rule_packs.release_registry_governance import (
     registry_v1_record_sha256,
     resolve_executable_rule_pack_v1,
 )
-from app.models.release_registry import RulePackReleaseActivationStatus
-from app.models.rules import EvaluationContext
 
 
 def artifacts(tmp_path):
@@ -152,8 +152,8 @@ def test_v1_registry_rejects_v0_release_artifacts(tmp_path) -> None:
 def test_provisional_resolves_only_when_explicitly_requested(tmp_path) -> None:
     from rule_pack_builders import valid_automated_review_evidence
 
-    from app.rule_packs.approval_governance import evaluate_approval_governance
     from app.models.approval_governance import GovernanceProfile
+    from app.rule_packs.approval_governance import evaluate_approval_governance
     from app.rule_packs.release_governance import build_publication_release_v1
 
     candidate = prepared_candidate(tmp_path / "provisional-pack")

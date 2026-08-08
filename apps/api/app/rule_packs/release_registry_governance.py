@@ -18,12 +18,6 @@ from app.models.approval_governance import (
     HumanApprovalAttestationV0,
     assurance_satisfies,
 )
-from app.rule_packs.canonical import canonicalize_semantic_projection
-from app.models.release_governance import (
-    ExecutableRulePackV1,
-    RuleLifecycleTransitionV1,
-    RulePackReleaseV1,
-)
 from app.models.release import (
     IDENTIFIER_PATTERN,
     MAX_RULES,
@@ -31,8 +25,14 @@ from app.models.release import (
     SHA256_PATTERN,
     ExecutableRuleEntry,
 )
+from app.models.release_governance import (
+    ExecutableRulePackV1,
+    RuleLifecycleTransitionV1,
+    RulePackReleaseV1,
+)
 from app.models.release_registry import RulePackReleaseActivationStatus
 from app.models.rules import EvaluationContext
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 MAX_REGISTRY_ENTRIES_V1 = 1000
 MAX_REGISTRY_EXECUTABLE_RULE_ENTRIES_V1 = 100_000

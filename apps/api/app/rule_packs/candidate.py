@@ -6,13 +6,6 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from app.rule_packs.candidate_hashes import (
-    artifact_set_sha256,
-    candidate_record_sha256,
-    source_sha256,
-    test_case_semantic_sha256,
-    test_suite_semantic_sha256,
-)
 from app.models.candidate import (
     FINDING_MESSAGES,
     CandidateArtifactKind,
@@ -33,6 +26,27 @@ from app.models.candidate import (
     candidate_contract_violations,
     candidate_finding_sort_key,
 )
+from app.models.rule_packs import (
+    DraftRulePackValidation,
+    IssueCode,
+    IssueSeverity,
+    SourceVerificationStatus,
+    validate_safe_relative_path,
+)
+from app.models.rules import BindingLevel, LifecycleStatus
+from app.models.test import (
+    EditorialAggregateTestSuiteV0,
+    EditorialRuleTestSuiteV0,
+    EditorialTestSuite,
+    validate_utc_timestamp,
+)
+from app.rule_packs.candidate_hashes import (
+    artifact_set_sha256,
+    candidate_record_sha256,
+    source_sha256,
+    test_case_semantic_sha256,
+    test_suite_semantic_sha256,
+)
 from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
@@ -48,20 +62,6 @@ from app.rule_packs.loader import (
     load_editorial_document,
     parse_editorial_yaml,
 )
-from app.models.rule_packs import (
-    DraftRulePackValidation,
-    IssueCode,
-    IssueSeverity,
-    SourceVerificationStatus,
-    validate_safe_relative_path,
-)
-from app.models.test import (
-    EditorialAggregateTestSuiteV0,
-    EditorialRuleTestSuiteV0,
-    EditorialTestSuite,
-    validate_utc_timestamp,
-)
-from app.models.rules import BindingLevel, LifecycleStatus
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")

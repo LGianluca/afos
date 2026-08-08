@@ -6,9 +6,6 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from app.models.pre_eligibility import ApplicationModel
-from app.rule_packs.pre_eligibility_dossier_markdown import (
-    render_pre_eligibility_dossier_markdown,
-)
 from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     PreEligibilityDossier,
@@ -17,6 +14,9 @@ from app.models.pre_eligibility_evaluation import PreEligibilityEvaluation
 from app.models.release_registry import (
     RulePackReleaseNotFoundRecordV0,
     RulePackReleaseResolutionRecordV0,
+)
+from app.rule_packs.pre_eligibility_dossier_markdown import (
+    render_pre_eligibility_dossier_markdown,
 )
 
 REGISTRY_BACKED_PRE_ELIGIBILITY_OUTCOME_VERSION = (

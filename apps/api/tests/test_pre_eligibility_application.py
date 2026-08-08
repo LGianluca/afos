@@ -6,8 +6,8 @@ import pytest
 from pre_eligibility_api_builders import api_inputs
 from pre_eligibility_evaluation_builders import rebound_snapshot
 
-import app.workflows.pre_eligibility as boundary
 import app.rule_packs.pre_eligibility_dossier as dossier_boundary
+import app.workflows.pre_eligibility as boundary
 from app.models.pre_eligibility import (
     PreEligibilityWorkflowReasonCode,
     PreEligibilityWorkflowStatus,

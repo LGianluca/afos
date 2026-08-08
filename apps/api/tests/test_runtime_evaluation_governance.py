@@ -10,11 +10,11 @@ from rule_pack_builders import (
 )
 
 from app.models.approval_governance import AssuranceLevel
+from app.models.runtime_evaluation import RuntimeEvaluationStatus
 from app.rule_packs.runtime_evaluation_governance import (
     RuntimeEvaluationReportV1,
     evaluate_executable_rule_pack_v1,
 )
-from app.models.runtime_evaluation import RuntimeEvaluationStatus
 
 
 def test_runtime_v1_propagates_hash_relevant_assurance(tmp_path) -> None:

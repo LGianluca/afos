@@ -13,10 +13,6 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from app.rule_packs import evaluate_publication_policy
-from app.rule_packs.publication_policy_hashes import (
-    publication_policy_record_sha256,
-)
 from app.models.publication_policy import (
     PublicationPolicyBlockingReasonCode,
     PublicationPolicyDecision,
@@ -24,10 +20,14 @@ from app.models.publication_policy import (
     PublicationPolicyV0,
     PublicationPolicyViolationCode,
 )
+from app.models.runner import TestRunReport
+from app.rule_packs import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
+    publication_policy_record_sha256,
+)
 from app.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
-from app.models.runner import TestRunReport
 from app.rules import (
     AggregateReasonCode,
     AggregateState,

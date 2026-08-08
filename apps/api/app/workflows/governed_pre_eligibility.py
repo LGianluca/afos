@@ -4,12 +4,12 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from app.models.approval_governance import AssuranceLevel
+from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.pre_eligibility import ApplicationModel
 from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityStatus,
 )
-from app.models.approval_governance import AssuranceLevel
-from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.rule_packs.pre_eligibility_governance import (
     PreEligibilityDossierV1,
     PreEligibilityEvaluationV1,

@@ -6,6 +6,13 @@ from collections.abc import Iterable
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
+from app.api.v1.registry_provider import (
+    RegistryProvider,
+    load_server_controlled_registry,
+)
+from app.models.registry_backed_pre_eligibility import (
+    RegistryBackedPreEligibilityOutcome,
+)
 from app.schemas.pre_eligibility import (
     API_ERROR_MESSAGES,
     ApiError,
@@ -14,13 +21,6 @@ from app.schemas.pre_eligibility import (
 )
 from app.workflows.registry_backed_pre_eligibility import (
     execute_registry_backed_pre_eligibility_workflow,
-)
-from app.models.registry_backed_pre_eligibility import (
-    RegistryBackedPreEligibilityOutcome,
-)
-from app.api.v1.registry_provider import (
-    RegistryProvider,
-    load_server_controlled_registry,
 )
 
 MAX_API_REQUEST_BYTES = 1_048_576

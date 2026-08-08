@@ -3,9 +3,7 @@ from __future__ import annotations
 import hmac
 import re
 
-from app.rule_packs.approval_governance_hashes import (
-    approval_record_v1_record_sha256,
-)
+from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     APPROVAL_GOVERNANCE_CONTRACT_VERSION,
     BLOCKING_MESSAGES,
@@ -23,9 +21,7 @@ from app.models.approval_governance import (
     HumanApprovalAttestationV0,
     governance_composition_is_valid,
 )
-from app.models.approval import ApprovalDecision
 from app.models.candidate import PublicationCandidate
-from app.rule_packs.publication_policy import evaluate_publication_policy
 from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
     EVALUATOR_CONTRACT_VERSION,
@@ -38,6 +34,10 @@ from app.models.publication_policy import (
 )
 from app.models.runner import TestRunReport
 from app.models.test import validate_utc_timestamp
+from app.rule_packs.approval_governance_hashes import (
+    approval_record_v1_record_sha256,
+)
+from app.rule_packs.publication_policy import evaluate_publication_policy
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 

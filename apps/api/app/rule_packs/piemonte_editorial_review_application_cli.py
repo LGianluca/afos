@@ -10,16 +10,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-from app.rule_packs.candidate import load_declared_candidate_documents
+from app.models.editorial_review import (
+    EditorialReviewPacketOutcome,
+    EditorialReviewRecordSetOutcome,
+)
 from app.models.editorial_review_application import (
     EditorialReviewApplicationPlanV0,
     EditorialReviewApplicationStatus,
     EditorialReviewRecordSetInputV0,
 )
-from app.models.editorial_review import (
-    EditorialReviewPacketOutcome,
-    EditorialReviewRecordSetOutcome,
-)
+from app.rule_packs.candidate import load_declared_candidate_documents
 from app.rule_packs.piemonte_editorial_review_application import (
     build_piemonte_editorial_review_application_plan,
 )

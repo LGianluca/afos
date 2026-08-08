@@ -5,7 +5,6 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from app.rule_packs.approval_hashes import approval_attestation_record_sha256
 from app.models.approval import (
     APPROVAL_CONTRACT_VERSION,
     ApprovalAttestationV0,
@@ -17,6 +16,7 @@ from app.models.approval import (
     ApprovalRecordOutcomeStatus,
     ApprovalRole,
 )
+from app.rule_packs.approval_hashes import approval_attestation_record_sha256
 
 
 def attestation(**changes: object) -> ApprovalAttestationV0:

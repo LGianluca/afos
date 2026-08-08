@@ -23,8 +23,8 @@ from app.models.pre_eligibility_dossier import (
 from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationOutcome,
 )
-from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 from app.models.rules import AggregateState, FactSet
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 
 @pytest.mark.parametrize(

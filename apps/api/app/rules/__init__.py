@@ -1,4 +1,3 @@
-from app.rules.engine import RuleNotExecutableError, aggregate_results, evaluate_rule
 from app.models.rules import (
     AggregateReasonCode,
     AggregateResult,
@@ -30,6 +29,7 @@ from app.models.rules import (
     SourceType,
     StringValue,
 )
+from app.rules.engine import RuleNotExecutableError, aggregate_results, evaluate_rule
 
 __all__ = [
     "AggregateReasonCode",

@@ -6,7 +6,6 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from app.rule_packs.approval_governance import evaluate_approval_governance
 from app.models.approval_governance import (
     ActorKind,
     ApprovalRecordV1Status,
@@ -14,6 +13,7 @@ from app.models.approval_governance import (
     GovernanceProfile,
     GovernanceRole,
 )
+from app.rule_packs.approval_governance import evaluate_approval_governance
 
 
 def test_synthetic_piemonte_future_process_has_one_accountable_human(tmp_path) -> None:

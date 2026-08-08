@@ -3,9 +3,6 @@ from __future__ import annotations
 import re
 
 from app.models.candidate import CandidateSuiteKind, PublicationCandidate
-from app.rule_packs.publication_policy_hashes import (
-    publication_policy_evaluation_record_sha256,
-)
 from app.models.publication_policy import (
     BLOCKING_MESSAGES,
     CANDIDATE_CONTRACT_VERSION,
@@ -32,6 +29,9 @@ from app.models.runner import (
     TestRunReport,
 )
 from app.models.test import validate_utc_timestamp
+from app.rule_packs.publication_policy_hashes import (
+    publication_policy_evaluation_record_sha256,
+)
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 

@@ -5,14 +5,14 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from app.models.case_intake import PreEligibilityCaseIntakeV0
+from app.models.rule_packs import DraftRulePackValidation
 from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from app.models.case_intake import PreEligibilityCaseIntakeV0
-from app.models.rule_packs import DraftRulePackValidation
 from app.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (

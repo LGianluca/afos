@@ -6,27 +6,9 @@ from collections import Counter, defaultdict
 from enum import StrEnum
 from typing import NoReturn
 
-from app.rule_packs.candidate import prepare_candidate
 from app.models.candidate import (
     CandidatePreparationOutcome,
     CandidatePreparationStatus,
-)
-from app.rule_packs.canonical import (
-    editorial_rule_projection,
-    manifest_projection,
-    pack_projection,
-    semantic_sha256,
-)
-from app.rule_packs.loader import LoadedEditorialDocument, parse_editorial_yaml
-from app.models.rule_packs import (
-    DraftRulePackManifest,
-    DraftRulePackValidation,
-    EditorialRule,
-    IssueSeverity,
-)
-from app.rule_packs.publication_policy import evaluate_publication_policy
-from app.rule_packs.publication_policy_hashes import (
-    publication_policy_record_sha256,
 )
 from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
@@ -36,10 +18,6 @@ from app.models.publication_policy import (
     PublicationPolicyOutcome,
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
-)
-from app.rule_packs.publication_readiness_hashes import (
-    draft_artifact_source_catalog_sha256,
-    publication_readiness_bundle_record_sha256,
 )
 from app.models.publication_readiness import (
     FINDING_MESSAGES,
@@ -54,14 +32,36 @@ from app.models.publication_readiness import (
     SourceReferenceCatalogEntry,
     required_human_review_checklist,
 )
-from app.rule_packs.runner import run_candidate_tests
+from app.models.rule_packs import (
+    DraftRulePackManifest,
+    DraftRulePackValidation,
+    EditorialRule,
+    IssueSeverity,
+)
+from app.models.rules import LifecycleStatus, ReasonCode, RuleState
 from app.models.runner import (
     TestRunOutcome,
     TestRunOutcomeStatus,
     TestRunReportStatus,
 )
 from app.models.test import EditorialRuleTestSuiteV0
-from app.models.rules import LifecycleStatus, ReasonCode, RuleState
+from app.rule_packs.candidate import prepare_candidate
+from app.rule_packs.canonical import (
+    editorial_rule_projection,
+    manifest_projection,
+    pack_projection,
+    semantic_sha256,
+)
+from app.rule_packs.loader import LoadedEditorialDocument, parse_editorial_yaml
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
+    publication_policy_record_sha256,
+)
+from app.rule_packs.publication_readiness_hashes import (
+    draft_artifact_source_catalog_sha256,
+    publication_readiness_bundle_record_sha256,
+)
+from app.rule_packs.runner import run_candidate_tests
 
 EXPECTED_PACK_ID = "IT.PIE.VDPMI2026"
 EXPECTED_PACK_VERSION = "0.2.1"

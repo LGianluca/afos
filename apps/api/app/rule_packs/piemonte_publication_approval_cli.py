@@ -6,6 +6,7 @@ import json
 import math
 import sys
 
+from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     ActorKind,
     AutomatedReviewEvidenceV0,
@@ -13,15 +14,7 @@ from app.models.approval_governance import (
     GovernanceRole,
     HumanApprovalAttestationV0,
 )
-from app.models.approval import ApprovalDecision
 from app.models.candidate import PublicationCandidate
-from app.rule_packs.piemonte_publication_approval import (
-    build_piemonte_automated_review_evidence,
-    build_piemonte_final_review_packet,
-    build_piemonte_human_approval_attestation,
-    evaluate_piemonte_publication_approval,
-    render_piemonte_human_verification_markdown,
-)
 from app.models.piemonte_publication_approval import FinalReviewPacketV0
 from app.models.publication_policy import (
     PublicationPolicyEvaluation,
@@ -29,6 +22,13 @@ from app.models.publication_policy import (
 )
 from app.models.publication_readiness import PublicationReadinessBundleV0
 from app.models.runner import TestRunReport
+from app.rule_packs.piemonte_publication_approval import (
+    build_piemonte_automated_review_evidence,
+    build_piemonte_final_review_packet,
+    build_piemonte_human_approval_attestation,
+    evaluate_piemonte_publication_approval,
+    render_piemonte_human_verification_markdown,
+)
 
 MAX_STDIN_BYTES = 1024 * 1024
 STATIC_ERROR = "piemonte publication approval input error"

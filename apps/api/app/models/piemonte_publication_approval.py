@@ -15,9 +15,9 @@ from app.models.approval_governance import (
     GovernanceRole,
 )
 from app.models.publication_readiness import PublicationReadinessStatus
+from app.models.rules import LifecycleStatus
 from app.models.runner import TestRunReportStatus
 from app.models.test import validate_utc_timestamp
-from app.models.rules import LifecycleStatus
 
 PIEMONTE_APPROVAL_CONTRACT_VERSION = "afos.piemonte-governed-publication-approval/v1"
 EXPECTED_PACK_ID = "IT.PIE.VDPMI2026"

@@ -10,9 +10,9 @@ from rule_pack_builders import (
 )
 
 from app.models.approval_governance import AssuranceLevel, GovernanceProfile
-from app.rule_packs.release_governance import build_publication_release_v1
-from app.models.release_governance import ExecutableRulePackV1, RulePackReleaseV1
 from app.models.release import PublicationReleaseOutcomeStatus
+from app.models.release_governance import ExecutableRulePackV1, RulePackReleaseV1
+from app.rule_packs.release_governance import build_publication_release_v1
 
 
 def bundle(tmp_path):

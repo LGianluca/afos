@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     IssueCode,
     IssueSeverity,
@@ -16,7 +17,6 @@ from app.rule_packs import (
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from app.models.test import EditorialRuleTestSuiteV0
 from app.rules import (
     BindingLevel,
     EvaluationContext,

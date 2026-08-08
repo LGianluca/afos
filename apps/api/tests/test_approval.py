@@ -13,10 +13,6 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from app.rule_packs import evaluate_approval_record
-from app.rule_packs.approval_hashes import (
-    approval_record_record_sha256,
-)
 from app.models.approval import (
     ApprovalDecision,
     ApprovalRecord,
@@ -26,12 +22,16 @@ from app.models.approval import (
     ApprovalRecordViolationCode,
     ApprovalRole,
 )
-from app.rule_packs.publication_policy_hashes import (
-    publication_policy_evaluation_record_sha256,
-)
 from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyOutcomeStatus,
+)
+from app.rule_packs import evaluate_approval_record
+from app.rule_packs.approval_hashes import (
+    approval_record_record_sha256,
+)
+from app.rule_packs.publication_policy_hashes import (
+    publication_policy_evaluation_record_sha256,
 )
 
 

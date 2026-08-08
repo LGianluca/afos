@@ -13,6 +13,17 @@ from test_editorial_review_models import _hash_coherent_binding_tampering
 
 import app.rule_packs.piemonte_editorial_review as workflow
 import app.rule_packs.piemonte_editorial_review_cli as cli
+from app.models.editorial_review import (
+    EDITORIAL_REVIEW_CONTRACT_VERSION,
+    EditorialInterpretationSnapshotV0,
+    EditorialReviewDecision,
+    EditorialReviewDecisionV0,
+    EditorialReviewFindingCode,
+    EditorialReviewOutcomeStatus,
+    EditorialReviewPacketV0,
+    EditorialReviewRecordSetV0,
+)
+from app.models.rule_packs import DraftRulePackValidation
 from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
@@ -25,18 +36,7 @@ from app.rule_packs.editorial_review_hashes import (
     editorial_review_packet_record_sha256,
     editorial_review_record_set_record_sha256,
 )
-from app.models.editorial_review import (
-    EDITORIAL_REVIEW_CONTRACT_VERSION,
-    EditorialInterpretationSnapshotV0,
-    EditorialReviewDecision,
-    EditorialReviewDecisionV0,
-    EditorialReviewFindingCode,
-    EditorialReviewOutcomeStatus,
-    EditorialReviewPacketV0,
-    EditorialReviewRecordSetV0,
-)
 from app.rule_packs.loader import LoadedEditorialDocument
-from app.models.rule_packs import DraftRulePackValidation
 
 PACK_ROOT = build_pre_application_pack()
 PACKET_METADATA = {

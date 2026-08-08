@@ -13,8 +13,8 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from app.rule_packs import run_candidate_tests
 from app.models.candidate import PublicationCandidate
+from app.models.rules import BindingLevel, LifecycleStatus, RuleResult
 from app.models.runner import (
     AggregateResultMismatchField,
     RuleResultMismatchField,
@@ -23,7 +23,7 @@ from app.models.runner import (
     TestRunOutcomeStatus,
     TestRunReportStatus,
 )
-from app.models.rules import BindingLevel, LifecycleStatus, RuleResult
+from app.rule_packs import run_candidate_tests
 
 
 def execute(candidate, **changes):

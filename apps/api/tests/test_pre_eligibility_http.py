@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_json, api_registry, maximal_api_envelope
 from release_registry_builders import registry, registry_entry
 
-from app.main import create_app
 from app.api.v1.pre_eligibility import MAX_API_REQUEST_BYTES
 from app.api.v1.registry_provider import StaticRegistryProvider
+from app.main import create_app
 from app.models.release_registry import RulePackReleaseActivationStatus
 
 client = TestClient(create_app(registry=api_registry()))
@@ -91,11 +91,11 @@ def test_application_service_exception_is_static_internal_error(monkeypatch):
 def test_application_service_foreign_subclass_and_constructed_outputs_are_500(monkeypatch):
     import app.api.v1.pre_eligibility as route
     from app.models.pre_eligibility import PreEligibilityApiRequest
-    from app.workflows.registry_backed_pre_eligibility import (
-        execute_registry_backed_pre_eligibility_workflow,
-    )
     from app.models.registry_backed_pre_eligibility import (
         RegistryBackedPreEligibilityOutcome,
+    )
+    from app.workflows.registry_backed_pre_eligibility import (
+        execute_registry_backed_pre_eligibility_workflow,
     )
 
     request = PreEligibilityApiRequest.model_validate_json(api_json())

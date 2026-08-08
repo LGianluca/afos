@@ -6,10 +6,10 @@ import pytest
 from pre_eligibility_dossier_builders import completed_dossier, rebound_dossier
 
 import app.rule_packs.pre_eligibility_dossier_markdown as markdown_module
+from app.models.pre_eligibility_dossier import PreEligibilityDossier
 from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from app.models.pre_eligibility_dossier import PreEligibilityDossier
 
 
 @pytest.mark.parametrize("value", ["IT-21", "IT-99", None])

@@ -14,12 +14,12 @@ from pydantic import (
 )
 
 from app.models.rule_packs import validate_safe_relative_path
+from app.models.rules import BindingLevel, LifecycleStatus, Rule
 from app.models.test import (
     EditorialAggregateTestSuiteV0,
     EditorialRuleTestSuiteV0,
     validate_utc_timestamp,
 )
-from app.models.rules import BindingLevel, LifecycleStatus, Rule
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"

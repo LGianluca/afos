@@ -23,8 +23,8 @@ from app.models.release import (
     PublicationReleaseViolation,
     RuleLifecycleTransitionEvent,
 )
-from app.models.test import validate_utc_timestamp
 from app.models.rules import BindingLevel, LifecycleStatus
+from app.models.test import validate_utc_timestamp
 
 RELEASE_GOVERNANCE_CONTRACT_VERSION = "afos.rule-pack-publication-release/v1"
 

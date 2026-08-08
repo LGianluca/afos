@@ -18,10 +18,6 @@ from app.models.candidate import (
     CandidatePreparationOutcome,
     PublicationCandidate,
 )
-from app.rule_packs.piemonte_publication_approval_cli import main as approval_main
-from app.rule_packs.piemonte_publication_approval_hashes import (
-    final_review_packet_sha256,
-)
 from app.models.piemonte_publication_approval import FinalReviewPacketV0
 from app.models.publication_policy import (
     PublicationPolicyEvaluation,
@@ -31,6 +27,10 @@ from app.models.publication_readiness import (
     PublicationReadinessBundleV0,
 )
 from app.models.runner import TestRunReport
+from app.rule_packs.piemonte_publication_approval_cli import main as approval_main
+from app.rule_packs.piemonte_publication_approval_hashes import (
+    final_review_packet_sha256,
+)
 from app.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (

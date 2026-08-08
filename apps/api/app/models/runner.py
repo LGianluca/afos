@@ -6,7 +6,6 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.rules.engine import aggregate_results
 from app.models.rules import (
     AggregateReasonCode,
     AggregateResult,
@@ -16,6 +15,7 @@ from app.models.rules import (
     RuleResult,
     RuleState,
 )
+from app.rules.engine import aggregate_results
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 RULE_ID_PATTERN = r"^[A-Z0-9][A-Z0-9._-]*$"
@@ -482,8 +482,8 @@ class TestRunReport(RunnerModel):
 
     @model_validator(mode="after")
     def validate_report(self) -> TestRunReport:
-        from app.rule_packs.runner_hashes import test_report_sha256
         from app.models.test import validate_utc_timestamp
+        from app.rule_packs.runner_hashes import test_report_sha256
 
         validate_utc_timestamp(self.executed_at)
         rule_keys = tuple((item.rule_id, item.rule_version) for item in self.candidate_rules)

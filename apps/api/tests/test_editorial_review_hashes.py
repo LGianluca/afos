@@ -2,6 +2,13 @@ from __future__ import annotations
 
 from piemonte_editorial_review_builders import build_pre_application_pack
 
+from app.models.editorial_review import (
+    EDITORIAL_REVIEW_CONTRACT_VERSION,
+    EditorialReviewDecision,
+    EditorialReviewDecisionV0,
+    EditorialReviewPacketV0,
+    EditorialReviewRecordSetV0,
+)
 from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
@@ -17,13 +24,6 @@ from app.rule_packs.editorial_review_hashes import (
     editorial_review_packet_sha256,
     editorial_review_record_set_record_sha256,
     editorial_review_record_set_sha256,
-)
-from app.models.editorial_review import (
-    EDITORIAL_REVIEW_CONTRACT_VERSION,
-    EditorialReviewDecision,
-    EditorialReviewDecisionV0,
-    EditorialReviewPacketV0,
-    EditorialReviewRecordSetV0,
 )
 
 PACK_ROOT = build_pre_application_pack()

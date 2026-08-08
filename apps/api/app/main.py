@@ -12,19 +12,19 @@ from app.adapters.release_registry_json_file import (
     load_governed_release_registry_json_file,
     load_release_registry_json_file,
 )
-from app.schemas.governed_pre_eligibility import GovernedPreEligibilityApiRequest
-from app.schemas.pre_eligibility import PreEligibilityApiRequest
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
-from app.api.v2.pre_eligibility import (
-    StaticGovernedRegistryProvider,
-    create_pre_eligibility_v2_router,
-)
 from app.api.v1.registry_provider import (
     StaticRegistryProvider,
     get_rule_pack_release_registry_provider,
 )
-from app.rule_packs.release_registry_governance import RulePackReleaseRegistryV1
+from app.api.v2.pre_eligibility import (
+    StaticGovernedRegistryProvider,
+    create_pre_eligibility_v2_router,
+)
 from app.models.release_registry import RulePackReleaseRegistryV0
+from app.rule_packs.release_registry_governance import RulePackReleaseRegistryV1
+from app.schemas.governed_pre_eligibility import GovernedPreEligibilityApiRequest
+from app.schemas.pre_eligibility import PreEligibilityApiRequest
 from app.schemas.system import HealthResponse
 
 REGISTRY_PATH_ENVIRONMENT_VARIABLE = "AFOS_RULE_PACK_RELEASE_REGISTRY_PATH"

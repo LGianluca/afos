@@ -9,20 +9,7 @@ import pytest
 
 import app.rule_packs.piemonte_publication_readiness as workflow
 import app.rule_packs.piemonte_publication_readiness_cli as cli_module
-from app.rule_packs import (
-    load_declared_candidate_documents,
-    parse_editorial_yaml,
-    validate_draft_rule_pack,
-)
 from app.models.candidate import CandidatePreparationOutcome
-from app.rule_packs.loader import LoadedEditorialDocument
-from app.rule_packs.piemonte_publication_readiness import (
-    PublicationReadinessInputCode,
-    PublicationReadinessInputError,
-    build_piemonte_publication_policy,
-    build_piemonte_publication_readiness,
-)
-from app.rule_packs.piemonte_publication_readiness_cli import main as cli_main
 from app.models.publication_policy import PublicationPolicyOutcome
 from app.models.publication_readiness import (
     HumanReviewChecklistCode,
@@ -32,6 +19,19 @@ from app.models.publication_readiness import (
 )
 from app.models.runner import TestRunOutcome
 from app.models.test import EditorialRuleTestSuiteV0
+from app.rule_packs import (
+    load_declared_candidate_documents,
+    parse_editorial_yaml,
+    validate_draft_rule_pack,
+)
+from app.rule_packs.loader import LoadedEditorialDocument
+from app.rule_packs.piemonte_publication_readiness import (
+    PublicationReadinessInputCode,
+    PublicationReadinessInputError,
+    build_piemonte_publication_policy,
+    build_piemonte_publication_readiness,
+)
+from app.rule_packs.piemonte_publication_readiness_cli import main as cli_main
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

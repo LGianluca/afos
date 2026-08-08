@@ -8,8 +8,8 @@ from typing import ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.rule_packs import validate_safe_relative_path
-from app.models.test import validate_utc_timestamp
 from app.models.rules import LifecycleStatus
+from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"

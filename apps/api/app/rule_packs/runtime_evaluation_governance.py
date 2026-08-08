@@ -11,13 +11,16 @@ from app.models.approval_governance import (
     AssuranceLevel,
     GovernanceProfile,
 )
-from app.rule_packs.canonical import canonicalize_semantic_projection
-from app.models.release_governance import ExecutableRulePackV1
 from app.models.release import MAX_RULES, ExecutableRuleEntry
-from app.rule_packs.runtime_evaluation import _evidence_binding_matches
-from app.rule_packs.runtime_evaluation_hashes import (
-    fact_set_sha256,
-    runtime_evaluation_report_record_projection,
+from app.models.release_governance import ExecutableRulePackV1
+from app.models.rules import (
+    AggregateResult,
+    EvaluationContext,
+    Fact,
+    FactSet,
+    Observation,
+    Rule,
+    RuleResult,
 )
 from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
@@ -31,17 +34,14 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.runtime_evaluation import _evidence_binding_matches
+from app.rule_packs.runtime_evaluation_hashes import (
+    fact_set_sha256,
+    runtime_evaluation_report_record_projection,
+)
 from app.rules import engine as rule_engine
 from app.rules.engine import aggregate_results, evaluate_rule
-from app.models.rules import (
-    AggregateResult,
-    EvaluationContext,
-    Fact,
-    FactSet,
-    Observation,
-    Rule,
-    RuleResult,
-)
 
 RUNTIME_GOVERNANCE_CONTRACT_VERSION = "afos.executable-rule-pack-runtime-evaluation/v1"
 

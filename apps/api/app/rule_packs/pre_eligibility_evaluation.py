@@ -9,9 +9,6 @@ from app.models.case_intake import (
     ExpectedCaseFact,
     PreEligibilityCaseSnapshot,
 )
-from app.rule_packs.pre_eligibility_evaluation_hashes import (
-    pre_eligibility_evaluation_record_sha256,
-)
 from app.models.pre_eligibility_evaluation import (
     FINDING_MESSAGES,
     PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION,
@@ -25,19 +22,22 @@ from app.models.release import (
     RELEASE_CONTRACT_VERSION,
     ExecutableRulePack,
 )
-from app.rule_packs.runtime_evaluation import evaluate_executable_rule_pack
-from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from app.models.runtime_evaluation import (
-    RUNTIME_CONTRACT_VERSION,
-    RuntimeEvaluationOutcome,
-    RuntimeEvaluationStatus,
-)
 from app.models.rules import (
     BindingLevel,
     LifecycleStatus,
     Operator,
     PredicateApplicability,
 )
+from app.models.runtime_evaluation import (
+    RUNTIME_CONTRACT_VERSION,
+    RuntimeEvaluationOutcome,
+    RuntimeEvaluationStatus,
+)
+from app.rule_packs.pre_eligibility_evaluation_hashes import (
+    pre_eligibility_evaluation_record_sha256,
+)
+from app.rule_packs.runtime_evaluation import evaluate_executable_rule_pack
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 
 def evaluate_pre_eligibility_case(

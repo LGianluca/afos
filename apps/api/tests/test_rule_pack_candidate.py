@@ -16,6 +16,19 @@ from rule_pack_builders import (
     write_pack,
 )
 
+from app.models.candidate import (
+    CandidateArtifactRef,
+    CandidatePreparationOutcome,
+    CandidatePreparationReport,
+    CandidateSuiteSnapshot,
+    CandidateTestCaseRef,
+    PublicationCandidate,
+)
+from app.models.rule_packs import (
+    CompiledEditorialRule,
+    DraftRulePackValidation,
+)
+from app.models.rules import BindingLevel, LifecycleStatus, Rule
 from app.rule_packs import (
     CandidatePreparationReasonCode,
     CandidatePreparationStatus,
@@ -33,20 +46,7 @@ from app.rule_packs.candidate_hashes import (
 from app.rule_packs.candidate_hashes import (
     test_suite_semantic_sha256 as suite_semantic_sha256,
 )
-from app.models.candidate import (
-    CandidateArtifactRef,
-    CandidatePreparationOutcome,
-    CandidatePreparationReport,
-    CandidateSuiteSnapshot,
-    CandidateTestCaseRef,
-    PublicationCandidate,
-)
 from app.rule_packs.loader import LoadedEditorialDocument, LoaderLimits
-from app.models.rule_packs import (
-    CompiledEditorialRule,
-    DraftRulePackValidation,
-)
-from app.models.rules import BindingLevel, LifecycleStatus, Rule
 
 
 def encode(payload: object) -> bytes:

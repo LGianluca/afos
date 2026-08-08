@@ -6,8 +6,8 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.runner import TestRunReportStatus
 from app.models.rules import AggregateReasonCode, AggregateState, ReasonCode, RuleState
+from app.models.runner import TestRunReportStatus
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 RULE_ID_PATTERN = r"^[A-Z0-9][A-Z0-9._-]*$"

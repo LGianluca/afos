@@ -6,14 +6,14 @@ from typing import ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.case_intake import PreEligibilityCaseSnapshot
-from app.rule_packs.pre_eligibility_dossier_markdown import (
-    render_pre_eligibility_dossier_markdown,
-)
 from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     PreEligibilityDossier,
 )
 from app.models.pre_eligibility_evaluation import PreEligibilityEvaluation
+from app.rule_packs.pre_eligibility_dossier_markdown import (
+    render_pre_eligibility_dossier_markdown,
+)
 
 PRE_ELIGIBILITY_API_REQUEST_VERSION = "afos.pre-eligibility-api-request/v0"
 PRE_ELIGIBILITY_WORKFLOW_OUTCOME_VERSION = "afos.pre-eligibility-workflow-outcome/v0"

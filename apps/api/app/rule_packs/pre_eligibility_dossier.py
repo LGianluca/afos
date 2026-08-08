@@ -2,15 +2,7 @@ from __future__ import annotations
 
 import hmac
 
-from app.rule_packs.case_intake_hashes import (
-    case_snapshot_sha256,
-    document_catalog_sha256,
-)
 from app.models.case_intake import PreEligibilityCaseSnapshot
-from app.rule_packs.pre_eligibility_dossier_hashes import (
-    deterministic_dossier_id,
-    pre_eligibility_dossier_record_sha256,
-)
 from app.models.pre_eligibility_dossier import (
     DOSSIER_FINDING_MESSAGES,
     MAX_DOSSIER_ACTIONS,
@@ -29,25 +21,33 @@ from app.models.pre_eligibility_dossier import (
     RequirementClassification,
     RequirementFinding,
 )
-from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
-from app.rule_packs.pre_eligibility_evaluation_hashes import (
-    pre_eligibility_evaluation_sha256,
-)
 from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationOutcome,
     PreEligibilityEvaluationStatus,
+)
+from app.models.release import ExecutableRulePack
+from app.models.rules import PredicateApplicability, RuleEvaluationStage, RuleState
+from app.rule_packs.case_intake_hashes import (
+    case_snapshot_sha256,
+    document_catalog_sha256,
+)
+from app.rule_packs.pre_eligibility_dossier_hashes import (
+    deterministic_dossier_id,
+    pre_eligibility_dossier_record_sha256,
+)
+from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.rule_packs.pre_eligibility_evaluation_hashes import (
+    pre_eligibility_evaluation_sha256,
 )
 from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_sha256,
     executable_rule_sha256,
 )
-from app.models.release import ExecutableRulePack
 from app.rule_packs.runtime_evaluation_hashes import (
     fact_set_sha256,
     runtime_evaluation_report_sha256,
 )
-from app.models.rules import PredicateApplicability, RuleEvaluationStage, RuleState
 
 
 def build_pre_eligibility_dossier(

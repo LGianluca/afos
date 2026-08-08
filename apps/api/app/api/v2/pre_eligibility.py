@@ -6,12 +6,6 @@ from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.workflows.governed_pre_eligibility import (
-    GovernedPreEligibilityApiRequest,
-    GovernedPreEligibilityOutcome,
-    execute_governed_pre_eligibility_workflow,
-)
-from app.schemas.pre_eligibility import ApiErrorCode
 from app.api.v1.pre_eligibility import (
     MAX_API_REQUEST_BYTES,
     _bounded_body,
@@ -23,6 +17,12 @@ from app.api.v1.pre_eligibility import (
 from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
     load_server_controlled_governed_registry,
+)
+from app.schemas.pre_eligibility import ApiErrorCode
+from app.workflows.governed_pre_eligibility import (
+    GovernedPreEligibilityApiRequest,
+    GovernedPreEligibilityOutcome,
+    execute_governed_pre_eligibility_workflow,
 )
 
 GovernedRegistryProvider = Callable[[], RulePackReleaseRegistryV1 | None]

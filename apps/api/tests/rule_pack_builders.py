@@ -407,14 +407,14 @@ def completed_test_report(candidate, *, run_id: str = "run-policy-001"):
 
 def valid_publication_policy(**changes):
     """Build a hash-coherent v0 publication policy with permissive defaults."""
-    from app.rule_packs.publication_policy_hashes import (
-        publication_policy_record_sha256,
-    )
     from app.models.publication_policy import (
         CANDIDATE_CONTRACT_VERSION,
         RULE_ENGINE_CONTRACT_VERSION,
         RUNNER_CONTRACT_VERSION,
         PublicationPolicyV0,
+    )
+    from app.rule_packs.publication_policy_hashes import (
+        publication_policy_record_sha256,
     )
 
     values = {
@@ -461,14 +461,14 @@ def completed_policy_evaluation(candidate, report, policy):
 
 def valid_approval_attestation(candidate, report, policy, evaluation, **changes):
     """Build a hash-coherent approval attestation with explicit artifact binding."""
-    from app.rule_packs.approval_hashes import (
-        approval_attestation_record_sha256,
-    )
     from app.models.approval import (
         APPROVAL_CONTRACT_VERSION,
         ApprovalAttestationV0,
         ApprovalDecision,
         ApprovalRole,
+    )
+    from app.rule_packs.approval_hashes import (
+        approval_attestation_record_sha256,
     )
 
     values = {
@@ -497,15 +497,15 @@ def valid_approval_attestation(candidate, report, policy, evaluation, **changes)
 
 def valid_automated_review_evidence(candidate, report, policy, evaluation, **changes):
     """Build synthetic, hash-coherent automated review evidence."""
-    from app.rule_packs.approval_governance_hashes import (
-        automated_review_evidence_record_sha256,
-    )
+    from app.models.approval import ApprovalDecision
     from app.models.approval_governance import (
         APPROVAL_GOVERNANCE_CONTRACT_VERSION,
         ActorKind,
         AutomatedReviewEvidenceV0,
     )
-    from app.models.approval import ApprovalDecision
+    from app.rule_packs.approval_governance_hashes import (
+        automated_review_evidence_record_sha256,
+    )
 
     values = {
         "schema_version": "afos.automated-review-evidence/v0",
@@ -536,16 +536,16 @@ def valid_automated_review_evidence(candidate, report, policy, evaluation, **cha
 
 def valid_human_approval_attestation(candidate, report, policy, evaluation, **changes):
     """Build a synthetic, hash-coherent human governance attestation."""
-    from app.rule_packs.approval_governance_hashes import (
-        human_approval_attestation_record_sha256,
-    )
+    from app.models.approval import ApprovalDecision
     from app.models.approval_governance import (
         APPROVAL_GOVERNANCE_CONTRACT_VERSION,
         ActorKind,
         GovernanceRole,
         HumanApprovalAttestationV0,
     )
-    from app.models.approval import ApprovalDecision
+    from app.rule_packs.approval_governance_hashes import (
+        human_approval_attestation_record_sha256,
+    )
 
     values = {
         "schema_version": "afos.human-approval-attestation/v0",
@@ -576,8 +576,8 @@ def valid_human_approval_attestation(candidate, report, policy, evaluation, **ch
 
 def completed_approval_record(candidate, report, policy, evaluation):
     """Build an authentic approval record by replaying the complete upstream chain."""
-    from app.rule_packs import evaluate_approval_record
     from app.models.approval import ApprovalRole
+    from app.rule_packs import evaluate_approval_record
 
     owner = valid_approval_attestation(candidate, report, policy, evaluation)
     reviewer = valid_approval_attestation(
@@ -607,11 +607,11 @@ def completed_approval_record(candidate, report, policy, evaluation):
 
 def completed_governed_approval_record(candidate, report, policy, evaluation):
     """Build the synthetic Piemonte-style single-publisher v1 record."""
-    from app.rule_packs.approval_governance import evaluate_approval_governance
     from app.models.approval_governance import (
         AssuranceLevel,
         GovernanceProfile,
     )
+    from app.rule_packs.approval_governance import evaluate_approval_governance
 
     human = valid_human_approval_attestation(candidate, report, policy, evaluation)
     evidence = valid_automated_review_evidence(candidate, report, policy, evaluation)
@@ -705,13 +705,13 @@ def runtime_evaluation_context():
 
 def executable_rule_pack(rule_count: int = 1, **rule_changes):
     """Build a hash-coherent released artifact without replaying publication workflow."""
+    from app.models.release import ExecutableRuleEntry, ExecutableRulePack
+    from app.models.rules import Rule
     from app.rule_packs.release_hashes import (
         executable_rule_catalog_sha256,
         executable_rule_pack_record_sha256,
         executable_rule_record_sha256,
     )
-    from app.models.release import ExecutableRuleEntry, ExecutableRulePack
-    from app.models.rules import Rule
 
     entries = []
     for index in range(1, rule_count + 1):

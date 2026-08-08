@@ -14,7 +14,7 @@ from rule_pack_builders import (
 )
 
 import app.rule_packs.runtime_evaluation as runtime
-from app.rule_packs import evaluate_executable_rule_pack
+from app.models.rules import AggregateResult, EvaluationContext, FactSet, RuleResult
 from app.models.runtime_evaluation import (
     MAX_RUNTIME_EVIDENCE_IDS,
     MAX_RUNTIME_FACTS,
@@ -22,8 +22,8 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationBlockingReasonCode,
     RuntimeEvaluationStatus,
 )
+from app.rule_packs import evaluate_executable_rule_pack
 from app.rules import engine
-from app.models.rules import AggregateResult, EvaluationContext, FactSet, RuleResult
 
 
 def _assert_blocked(outcome, code, marker: str | None = None) -> None:

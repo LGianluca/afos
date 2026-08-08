@@ -14,8 +14,8 @@ from app.models.release import (
     SEMVER_PATTERN,
     SHA256_PATTERN,
 )
-from app.rules import engine as rule_engine
 from app.models.rules import AggregateResult, EvaluationContext, RuleResult
+from app.rules import engine as rule_engine
 
 RUNTIME_CONTRACT_VERSION = "afos.executable-rule-pack-runtime-evaluation/v0"
 MAX_BLOCKING_FINDINGS = 20

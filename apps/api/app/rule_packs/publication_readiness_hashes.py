@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from app.rule_packs.loader import LoadedEditorialDocument
     from app.models.publication_readiness import (
         PublicationReadinessBundleV0,
     )
+    from app.rule_packs.loader import LoadedEditorialDocument
 
 HASH_CONTRACT = "afos.sha256/v0"
 

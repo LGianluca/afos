@@ -4,6 +4,7 @@ from datetime import date
 
 from release_registry_builders import registry, registry_entry, resolution_request
 
+from app.models.release_registry import RulePackReleaseResolutionStatus
 from app.rule_packs.release_registry import resolve_executable_rule_pack
 from app.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_sha256,
@@ -11,7 +12,6 @@ from app.rule_packs.release_registry_hashes import (
     rule_pack_release_registry_sha256,
     rule_pack_release_resolution_sha256,
 )
-from app.models.release_registry import RulePackReleaseResolutionStatus
 
 
 def test_registry_hashes_are_deterministic_and_domain_separated() -> None:
