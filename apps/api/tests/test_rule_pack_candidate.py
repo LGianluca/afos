@@ -16,24 +16,24 @@ from rule_pack_builders import (
     write_pack,
 )
 
-from afos_api.rule_packs import (
+from app.rule_packs import (
     CandidatePreparationReasonCode,
     CandidatePreparationStatus,
     load_declared_candidate_documents,
     prepare_candidate,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     artifact_set_sha256,
     candidate_record_sha256,
 )
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_case_semantic_sha256 as case_semantic_sha256,
 )
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_suite_semantic_sha256 as suite_semantic_sha256,
 )
-from afos_api.rule_packs.candidate_models import (
+from app.models.candidate import (
     CandidateArtifactRef,
     CandidatePreparationOutcome,
     CandidatePreparationReport,
@@ -41,12 +41,12 @@ from afos_api.rule_packs.candidate_models import (
     CandidateTestCaseRef,
     PublicationCandidate,
 )
-from afos_api.rule_packs.loader import LoadedEditorialDocument, LoaderLimits
-from afos_api.rule_packs.models import (
+from app.rule_packs.loader import LoadedEditorialDocument, LoaderLimits
+from app.models.rule_packs import (
     CompiledEditorialRule,
     DraftRulePackValidation,
 )
-from afos_api.rules.models import BindingLevel, LifecycleStatus, Rule
+from app.models.rules import BindingLevel, LifecycleStatus, Rule
 
 
 def encode(payload: object) -> bytes:

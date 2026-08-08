@@ -8,18 +8,18 @@ from pre_eligibility_evaluation_builders import evaluation_inputs, rebound_snaps
 from pydantic import ValidationError
 from release_registry_builders import registry, registry_entry, release_artifacts
 
-import afos_api.application.registry_backed_pre_eligibility as boundary
-from afos_api.application.registry_backed_pre_eligibility_models import (
+import app.workflows.registry_backed_pre_eligibility as boundary
+from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityOutcome,
     RegistryBackedPreEligibilityStatus,
 )
-from afos_api.rule_packs.case_intake_models import PreEligibilityCaseSnapshot
-from afos_api.rule_packs.release_registry import resolve_executable_rule_pack
-from afos_api.rule_packs.release_registry_hashes import (
+from app.models.case_intake import PreEligibilityCaseSnapshot
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_record_sha256,
     rule_pack_release_resolution_record_sha256,
 )
-from afos_api.rule_packs.release_registry_models import (
+from app.models.release_registry import (
     NOT_FOUND_MESSAGES,
     RulePackReleaseActivationStatus,
     RulePackReleaseNotFoundReasonCode,
@@ -29,7 +29,7 @@ from afos_api.rule_packs.release_registry_models import (
     RulePackReleaseResolutionRequestV0,
     RulePackReleaseResolutionStatus,
 )
-from afos_api.rules.models import EvaluationContext
+from app.models.rules import EvaluationContext
 
 
 def inputs():

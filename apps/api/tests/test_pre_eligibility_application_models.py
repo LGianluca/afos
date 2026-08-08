@@ -6,9 +6,9 @@ from pre_eligibility_dossier_builders import completed_dossier, rebound_dossier
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from pydantic import ValidationError
 
-import afos_api.application.pre_eligibility_models as application_models
-from afos_api.application.pre_eligibility import execute_pre_eligibility_workflow
-from afos_api.application.pre_eligibility_models import (
+import app.models.pre_eligibility as application_models
+from app.workflows.pre_eligibility import execute_pre_eligibility_workflow
+from app.models.pre_eligibility import (
     WORKFLOW_FINDING_MESSAGES,
     PreEligibilityApiRequest,
     PreEligibilityWorkflowFinding,
@@ -16,14 +16,14 @@ from afos_api.application.pre_eligibility_models import (
     PreEligibilityWorkflowReasonCode,
     PreEligibilityWorkflowStatus,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_markdown import (
+from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     DossierScopeAndLimitations,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 
 
 def finding():

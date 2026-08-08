@@ -6,8 +6,8 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-from afos_api.rule_packs.approval_governance_models import (
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.models.approval_governance import (
     ActorKind,
     ApprovalRecordV1Status,
     AssuranceLevel,

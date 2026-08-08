@@ -9,11 +9,11 @@ from pre_eligibility_dossier_builders import (
     rebound_dossier,
 )
 
-from afos_api.rule_packs.pre_eligibility_dossier_hashes import (
+from app.rule_packs.pre_eligibility_dossier_hashes import (
     pre_eligibility_dossier_record_sha256,
     pre_eligibility_dossier_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import PreEligibilityDossier
+from app.models.pre_eligibility_dossier import PreEligibilityDossier
 
 
 def test_golden_hash_and_round_trip_json():

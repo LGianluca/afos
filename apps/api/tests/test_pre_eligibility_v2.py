@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry as governed_registry
 
-from afos_api.main import create_app
+from app.main import create_app
 
 
 def test_v2_endpoint_is_governed_and_v1_is_deprecated(tmp_path) -> None:

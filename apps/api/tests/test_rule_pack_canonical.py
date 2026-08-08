@@ -7,14 +7,14 @@ from datetime import UTC, datetime
 import pytest
 from rule_pack_builders import valid_interpretation, valid_manifest, valid_rule, valid_source
 
-from afos_api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     canonicalize_semantic_projection,
     editorial_rule_projection,
     manifest_projection,
     semantic_sha256,
 )
-from afos_api.rule_packs.loader import parse_editorial_yaml
-from afos_api.rule_packs.models import DraftRulePackManifest, EditorialRule
+from app.rule_packs.loader import parse_editorial_yaml
+from app.models.rule_packs import DraftRulePackManifest, EditorialRule
 
 
 def test_source_hash_changes_between_crlf_and_lf() -> None:

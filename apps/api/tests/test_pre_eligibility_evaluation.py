@@ -9,15 +9,15 @@ from pre_eligibility_evaluation_builders import (
     rebound_snapshot,
 )
 
-import afos_api.rule_packs.pre_eligibility_evaluation as coordinator
-from afos_api.rule_packs import evaluate_pre_eligibility_case
-from afos_api.rule_packs.case_intake_models import PreEligibilityCaseSnapshot
-from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+import app.rule_packs.pre_eligibility_evaluation as coordinator
+from app.rule_packs import evaluate_pre_eligibility_case
+from app.models.case_intake import PreEligibilityCaseSnapshot
+from app.models.pre_eligibility_evaluation import (
     FINDING_MESSAGES,
     PreEligibilityEvaluationReasonCode,
     PreEligibilityEvaluationStatus,
 )
-from afos_api.rule_packs.runtime_evaluation_models import (
+from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
     EvaluatedRuleIdentity,
     RuntimeEvaluationBlockingFinding,
@@ -26,7 +26,7 @@ from afos_api.rule_packs.runtime_evaluation_models import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
-from afos_api.rules.models import (
+from app.models.rules import (
     AggregateState,
     BooleanValue,
     EvaluationContext,
@@ -57,7 +57,7 @@ def _report_values(report):
 
 
 def _rehashed_report(report, **changes):
-    from afos_api.rule_packs.runtime_evaluation_hashes import (
+    from app.rule_packs.runtime_evaluation_hashes import (
         runtime_evaluation_report_record_sha256,
     )
 
@@ -438,7 +438,7 @@ def test_hash_coherent_runtime_rule_catalog_mismatch_is_rejected(monkeypatch, mo
     else:
         identities.reverse()
     values = {**_report_values(report), "evaluated_rules": tuple(identities)}
-    from afos_api.rule_packs.runtime_evaluation_hashes import (
+    from app.rule_packs.runtime_evaluation_hashes import (
         runtime_evaluation_report_record_sha256,
     )
 
@@ -501,7 +501,7 @@ def test_runtime_available_evidence_mismatch_is_rejected(monkeypatch, mode):
     else:
         evidence = ("z-evidence", "a-evidence")
     values = {**_report_values(report), "available_evidence_ids": evidence}
-    from afos_api.rule_packs.runtime_evaluation_hashes import (
+    from app.rule_packs.runtime_evaluation_hashes import (
         runtime_evaluation_report_record_sha256,
     )
 
@@ -545,11 +545,11 @@ def test_coordinator_calls_only_public_runtime_boundary(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("forbidden workflow called directly")
 
-    import afos_api.rule_packs.approval as approval
-    import afos_api.rule_packs.candidate as candidate
-    import afos_api.rule_packs.publication_policy as publication_policy
-    import afos_api.rule_packs.release as release
-    import afos_api.rule_packs.runner as runner
+    import app.rule_packs.approval as approval
+    import app.rule_packs.candidate as candidate
+    import app.rule_packs.publication_policy as publication_policy
+    import app.rule_packs.release as release
+    import app.rule_packs.runner as runner
 
     monkeypatch.setattr(candidate, "prepare_candidate", forbidden)
     monkeypatch.setattr(runner, "run_candidate_tests", forbidden)

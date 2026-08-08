@@ -298,7 +298,7 @@ def prepared_candidate(
     rule_changes: dict[str, object] | None = None,
 ):
     """Build a fully ready synthetic candidate for runner contract tests."""
-    from afos_api.rule_packs import (
+    from app.rule_packs import (
         load_declared_candidate_documents,
         prepare_candidate,
         validate_draft_rule_pack,
@@ -343,7 +343,7 @@ def prepared_candidate(
 
 def prepared_candidate_with_rule_count(root: Path, rule_count: int):
     """Build a genuinely validated candidate with a configurable rule count."""
-    from afos_api.rule_packs import (
+    from app.rule_packs import (
         LoaderLimits,
         load_declared_candidate_documents,
         prepare_candidate,
@@ -393,7 +393,7 @@ def prepared_candidate_with_rule_count(root: Path, rule_count: int):
 
 def completed_test_report(candidate, *, run_id: str = "run-policy-001"):
     """Build a validated deterministic report for publication-policy tests."""
-    from afos_api.rule_packs import run_candidate_tests
+    from app.rule_packs import run_candidate_tests
 
     outcome = run_candidate_tests(
         candidate,
@@ -407,10 +407,10 @@ def completed_test_report(candidate, *, run_id: str = "run-policy-001"):
 
 def valid_publication_policy(**changes):
     """Build a hash-coherent v0 publication policy with permissive defaults."""
-    from afos_api.rule_packs.publication_policy_hashes import (
+    from app.rule_packs.publication_policy_hashes import (
         publication_policy_record_sha256,
     )
-    from afos_api.rule_packs.publication_policy_models import (
+    from app.models.publication_policy import (
         CANDIDATE_CONTRACT_VERSION,
         RULE_ENGINE_CONTRACT_VERSION,
         RUNNER_CONTRACT_VERSION,
@@ -445,7 +445,7 @@ def valid_publication_policy(**changes):
 
 def completed_policy_evaluation(candidate, report, policy):
     """Build a validated policy evaluation for approval-boundary tests."""
-    from afos_api.rule_packs import evaluate_publication_policy
+    from app.rule_packs import evaluate_publication_policy
 
     outcome = evaluate_publication_policy(
         candidate,
@@ -461,10 +461,10 @@ def completed_policy_evaluation(candidate, report, policy):
 
 def valid_approval_attestation(candidate, report, policy, evaluation, **changes):
     """Build a hash-coherent approval attestation with explicit artifact binding."""
-    from afos_api.rule_packs.approval_hashes import (
+    from app.rule_packs.approval_hashes import (
         approval_attestation_record_sha256,
     )
-    from afos_api.rule_packs.approval_models import (
+    from app.models.approval import (
         APPROVAL_CONTRACT_VERSION,
         ApprovalAttestationV0,
         ApprovalDecision,
@@ -497,15 +497,15 @@ def valid_approval_attestation(candidate, report, policy, evaluation, **changes)
 
 def valid_automated_review_evidence(candidate, report, policy, evaluation, **changes):
     """Build synthetic, hash-coherent automated review evidence."""
-    from afos_api.rule_packs.approval_governance_hashes import (
+    from app.rule_packs.approval_governance_hashes import (
         automated_review_evidence_record_sha256,
     )
-    from afos_api.rule_packs.approval_governance_models import (
+    from app.models.approval_governance import (
         APPROVAL_GOVERNANCE_CONTRACT_VERSION,
         ActorKind,
         AutomatedReviewEvidenceV0,
     )
-    from afos_api.rule_packs.approval_models import ApprovalDecision
+    from app.models.approval import ApprovalDecision
 
     values = {
         "schema_version": "afos.automated-review-evidence/v0",
@@ -536,16 +536,16 @@ def valid_automated_review_evidence(candidate, report, policy, evaluation, **cha
 
 def valid_human_approval_attestation(candidate, report, policy, evaluation, **changes):
     """Build a synthetic, hash-coherent human governance attestation."""
-    from afos_api.rule_packs.approval_governance_hashes import (
+    from app.rule_packs.approval_governance_hashes import (
         human_approval_attestation_record_sha256,
     )
-    from afos_api.rule_packs.approval_governance_models import (
+    from app.models.approval_governance import (
         APPROVAL_GOVERNANCE_CONTRACT_VERSION,
         ActorKind,
         GovernanceRole,
         HumanApprovalAttestationV0,
     )
-    from afos_api.rule_packs.approval_models import ApprovalDecision
+    from app.models.approval import ApprovalDecision
 
     values = {
         "schema_version": "afos.human-approval-attestation/v0",
@@ -576,8 +576,8 @@ def valid_human_approval_attestation(candidate, report, policy, evaluation, **ch
 
 def completed_approval_record(candidate, report, policy, evaluation):
     """Build an authentic approval record by replaying the complete upstream chain."""
-    from afos_api.rule_packs import evaluate_approval_record
-    from afos_api.rule_packs.approval_models import ApprovalRole
+    from app.rule_packs import evaluate_approval_record
+    from app.models.approval import ApprovalRole
 
     owner = valid_approval_attestation(candidate, report, policy, evaluation)
     reviewer = valid_approval_attestation(
@@ -607,8 +607,8 @@ def completed_approval_record(candidate, report, policy, evaluation):
 
 def completed_governed_approval_record(candidate, report, policy, evaluation):
     """Build the synthetic Piemonte-style single-publisher v1 record."""
-    from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-    from afos_api.rule_packs.approval_governance_models import (
+    from app.rule_packs.approval_governance import evaluate_approval_governance
+    from app.models.approval_governance import (
         AssuranceLevel,
         GovernanceProfile,
     )
@@ -634,7 +634,7 @@ def completed_governed_approval_record(candidate, report, policy, evaluation):
 
 def completed_governed_publication_release(candidate, report, policy, evaluation, approval):
     """Build deterministic synthetic governed release artifacts."""
-    from afos_api.rule_packs.release_governance import build_publication_release_v1
+    from app.rule_packs.release_governance import build_publication_release_v1
 
     outcome = build_publication_release_v1(
         candidate,
@@ -654,7 +654,7 @@ def completed_governed_publication_release(candidate, report, policy, evaluation
 
 def completed_publication_release(candidate, report, policy, evaluation, approval):
     """Build a released outcome using explicit deterministic release metadata."""
-    from afos_api.rule_packs import build_publication_release
+    from app.rule_packs import build_publication_release
 
     return build_publication_release(
         candidate,
@@ -671,7 +671,7 @@ def completed_publication_release(candidate, report, policy, evaluation, approva
 
 def runtime_fact_set(*, value: str = "IT-21", evidence_id: str = "ev-runtime-001"):
     """Build a strict FactSet suitable for runtime-boundary tests."""
-    from afos_api.rules.models import FactSet
+    from app.models.rules import FactSet
 
     return FactSet.model_validate_json(
         json.dumps(
@@ -698,20 +698,20 @@ def runtime_fact_set(*, value: str = "IT-21", evidence_id: str = "ev-runtime-001
 def runtime_evaluation_context():
     from datetime import date
 
-    from afos_api.rules.models import EvaluationContext
+    from app.models.rules import EvaluationContext
 
     return EvaluationContext(evaluation_id="runtime-evaluation-001", as_of=date(2026, 7, 31))
 
 
 def executable_rule_pack(rule_count: int = 1, **rule_changes):
     """Build a hash-coherent released artifact without replaying publication workflow."""
-    from afos_api.rule_packs.release_hashes import (
+    from app.rule_packs.release_hashes import (
         executable_rule_catalog_sha256,
         executable_rule_pack_record_sha256,
         executable_rule_record_sha256,
     )
-    from afos_api.rule_packs.release_models import ExecutableRuleEntry, ExecutableRulePack
-    from afos_api.rules.models import Rule
+    from app.models.release import ExecutableRuleEntry, ExecutableRulePack
+    from app.models.rules import Rule
 
     entries = []
     for index in range(1, rule_count + 1):

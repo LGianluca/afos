@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_json, api_registry, maximal_api_envelope
 from release_registry_builders import registry, registry_entry
 
-from afos_api.main import create_app
-from afos_api.routes.pre_eligibility import MAX_API_REQUEST_BYTES
-from afos_api.routes.registry_provider import StaticRegistryProvider
-from afos_api.rule_packs.release_registry_models import RulePackReleaseActivationStatus
+from app.main import create_app
+from app.api.v1.pre_eligibility import MAX_API_REQUEST_BYTES
+from app.api.v1.registry_provider import StaticRegistryProvider
+from app.models.release_registry import RulePackReleaseActivationStatus
 
 client = TestClient(create_app(registry=api_registry()))
 URL = "/v1/pre-eligibility/dossiers"
@@ -41,7 +41,7 @@ def test_valid_request_completes_for_all_states_with_security_headers(value, sta
 
 
 def test_structurally_valid_workflow_block_is_http_200(monkeypatch):
-    import afos_api.application.pre_eligibility as workflow
+    import app.workflows.pre_eligibility as workflow
 
     monkeypatch.setattr(workflow, "evaluate_pre_eligibility_case", lambda *_args: object())
     response = post_raw(api_json())
@@ -68,7 +68,7 @@ def test_not_found_is_http_200_with_only_its_audit_record():
 
 
 def test_application_service_exception_is_static_internal_error(monkeypatch):
-    import afos_api.routes.pre_eligibility as route
+    import app.api.v1.pre_eligibility as route
 
     marker = "C:/customer/private-service-input.pdf"
 
@@ -89,12 +89,12 @@ def test_application_service_exception_is_static_internal_error(monkeypatch):
 
 
 def test_application_service_foreign_subclass_and_constructed_outputs_are_500(monkeypatch):
-    import afos_api.routes.pre_eligibility as route
-    from afos_api.application.pre_eligibility_models import PreEligibilityApiRequest
-    from afos_api.application.registry_backed_pre_eligibility import (
+    import app.api.v1.pre_eligibility as route
+    from app.models.pre_eligibility import PreEligibilityApiRequest
+    from app.workflows.registry_backed_pre_eligibility import (
         execute_registry_backed_pre_eligibility_workflow,
     )
-    from afos_api.application.registry_backed_pre_eligibility_models import (
+    from app.models.registry_backed_pre_eligibility import (
         RegistryBackedPreEligibilityOutcome,
     )
 

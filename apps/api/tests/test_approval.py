@@ -13,11 +13,11 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs import evaluate_approval_record
-from afos_api.rule_packs.approval_hashes import (
+from app.rule_packs import evaluate_approval_record
+from app.rule_packs.approval_hashes import (
     approval_record_record_sha256,
 )
-from afos_api.rule_packs.approval_models import (
+from app.models.approval import (
     ApprovalDecision,
     ApprovalRecord,
     ApprovalRecordBlockingReasonCode,
@@ -26,10 +26,10 @@ from afos_api.rule_packs.approval_models import (
     ApprovalRecordViolationCode,
     ApprovalRole,
 )
-from afos_api.rule_packs.publication_policy_hashes import (
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyOutcomeStatus,
 )
@@ -321,7 +321,7 @@ def test_hash_coherent_tampered_evidence_is_rejected_by_replay(bundle) -> None:
 def test_hostile_replay_is_fail_closed_and_sanitized(
     bundle, monkeypatch, hostile_field
 ) -> None:
-    import afos_api.rule_packs.approval as approval_module
+    import app.rule_packs.approval as approval_module
 
     marker = "C:/customer/replay-secret.pdf"
     evaluation_accesses = 0
@@ -441,8 +441,8 @@ def test_record_rejects_contradictory_decision_even_with_rehash(
 
 
 def test_boundary_does_not_call_rule_engine_or_runner(bundle, monkeypatch) -> None:
-    import afos_api.rule_packs.runner as runner
-    import afos_api.rules.engine as engine
+    import app.rule_packs.runner as runner
+    import app.rules.engine as engine
 
     monkeypatch.setattr(runner, "run_candidate_tests", lambda *args, **kwargs: 1 / 0)
     monkeypatch.setattr(engine, "evaluate_rule", lambda *args, **kwargs: 1 / 0)
@@ -450,7 +450,7 @@ def test_boundary_does_not_call_rule_engine_or_runner(bundle, monkeypatch) -> No
 
 
 def test_final_build_error_is_sanitized_and_has_no_partial_record(bundle, monkeypatch) -> None:
-    import afos_api.rule_packs.approval as approval_module
+    import app.rule_packs.approval as approval_module
 
     monkeypatch.setattr(
         approval_module,

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from pre_eligibility_evaluation_builders import evaluation_inputs
 
-from afos_api.rule_packs import evaluate_pre_eligibility_case
-from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
+from app.rule_packs import evaluate_pre_eligibility_case
+from app.rule_packs.pre_eligibility_evaluation_hashes import (
     pre_eligibility_evaluation_record_sha256,
     pre_eligibility_evaluation_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_models import PreEligibilityEvaluation
+from app.models.pre_eligibility_evaluation import PreEligibilityEvaluation
 
 
 def _evaluation():

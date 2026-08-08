@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 from release_registry_builders import registry
 
-from afos_api.adapters import release_registry_json_file as adapter
-from afos_api.adapters.release_registry_json_file import (
+from app.adapters import release_registry_json_file as adapter
+from app.adapters.release_registry_json_file import (
     MAX_REGISTRY_FILE_BYTES,
     REGISTRY_ADAPTER_ERROR_MESSAGES,
     RegistryAdapterError,

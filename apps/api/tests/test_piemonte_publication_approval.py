@@ -10,14 +10,14 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import afos_api.rule_packs.piemonte_publication_approval as approval_module
-import afos_api.rule_packs.piemonte_publication_approval_cli as cli_module
-from afos_api.rule_packs.approval_governance_hashes import (
+import app.rule_packs.piemonte_publication_approval as approval_module
+import app.rule_packs.piemonte_publication_approval_cli as cli_module
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ActorKind,
     ApprovalGovernanceOutcomeStatus,
     ApprovalRecordV1,
@@ -29,13 +29,13 @@ from afos_api.rule_packs.approval_governance_models import (
     GovernanceRole,
     HumanApprovalAttestationV0,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate import (
+from app.models.approval import ApprovalDecision
+from app.rule_packs.candidate import (
     load_declared_candidate_documents,
     prepare_candidate,
 )
-from afos_api.rule_packs.loader import parse_editorial_yaml
-from afos_api.rule_packs.piemonte_publication_approval import (
+from app.rule_packs.loader import parse_editorial_yaml
+from app.rule_packs.piemonte_publication_approval import (
     PublicationApprovalInputError,
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
@@ -43,26 +43,26 @@ from afos_api.rule_packs.piemonte_publication_approval import (
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from afos_api.rule_packs.piemonte_publication_approval_cli import (
+from app.rule_packs.piemonte_publication_approval_cli import (
     MAX_STDIN_BYTES,
     _read_bounded_stdin,
 )
-from afos_api.rule_packs.piemonte_publication_approval_cli import (
+from app.rule_packs.piemonte_publication_approval_cli import (
     main as cli_main,
 )
-from afos_api.rule_packs.piemonte_publication_approval_hashes import (
+from app.rule_packs.piemonte_publication_approval_hashes import (
     final_review_packet_record_sha256,
 )
-from afos_api.rule_packs.piemonte_publication_approval_models import FinalReviewPacketV0
-from afos_api.rule_packs.piemonte_publication_readiness import (
+from app.models.piemonte_publication_approval import FinalReviewPacketV0
+from app.rule_packs.piemonte_publication_readiness import (
     build_piemonte_publication_policy,
     build_piemonte_publication_readiness,
 )
-from afos_api.rule_packs.publication_policy import evaluate_publication_policy
-from afos_api.rule_packs.publication_readiness_models import PublicationReadinessStatus
-from afos_api.rule_packs.runner import run_candidate_tests
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
-from afos_api.rule_packs.validator import validate_draft_rule_pack
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.models.publication_readiness import PublicationReadinessStatus
+from app.rule_packs.runner import run_candidate_tests
+from app.models.test import EditorialRuleTestSuiteV0
+from app.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

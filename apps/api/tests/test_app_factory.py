@@ -10,16 +10,16 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_json, api_registry
 from release_registry_builders import registry
 
-from afos_api.adapters.release_registry_json_file import (
+from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     RegistryAdapterErrorCode,
 )
-from afos_api.main import (
+from app.main import (
     REGISTRY_PATH_ENVIRONMENT_VARIABLE,
     create_app,
     create_configured_app,
 )
-from afos_api.routes.registry_provider import StaticRegistryProvider
+from app.api.v1.registry_provider import StaticRegistryProvider
 
 URL = "/v1/pre-eligibility/dossiers"
 JSON_HEADERS = {"content-type": "application/json"}

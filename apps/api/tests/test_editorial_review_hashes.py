@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from piemonte_editorial_review_builders import build_pre_application_pack
 
-from afos_api.rule_packs import (
+from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.editorial_review_hashes import (
+from app.rule_packs.editorial_review_hashes import (
     editorial_interpretation_snapshot_record_sha256,
     editorial_interpretation_snapshot_sha256,
     editorial_review_decision_record_sha256,
@@ -18,7 +18,7 @@ from afos_api.rule_packs.editorial_review_hashes import (
     editorial_review_record_set_record_sha256,
     editorial_review_record_set_sha256,
 )
-from afos_api.rule_packs.editorial_review_models import (
+from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     EditorialReviewDecision,
     EditorialReviewDecisionV0,

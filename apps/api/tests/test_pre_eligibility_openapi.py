@@ -4,7 +4,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from afos_api.main import create_app
+from app.main import create_app
 
 app = create_app()
 

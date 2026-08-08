@@ -5,8 +5,8 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from afos_api.rule_packs.approval_hashes import approval_attestation_record_sha256
-from afos_api.rule_packs.approval_models import (
+from app.rule_packs.approval_hashes import approval_attestation_record_sha256
+from app.models.approval import (
     APPROVAL_CONTRACT_VERSION,
     ApprovalAttestationV0,
     ApprovalDecision,

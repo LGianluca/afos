@@ -11,13 +11,13 @@ from rule_pack_builders import (
     valid_source,
 )
 
-from afos_api.rule_packs.models import (
+from app.models.rule_packs import (
     DraftRulePackManifest,
     EditorialInterpretation,
     EditorialRule,
     NormativeSource,
 )
-from afos_api.rules import BindingLevel, LifecycleStatus, Operator
+from app.rules import BindingLevel, LifecycleStatus, Operator
 
 
 def test_valid_draft_manifest_accepts_placeholders() -> None:

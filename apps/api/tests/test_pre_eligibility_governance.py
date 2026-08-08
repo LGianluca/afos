@@ -12,33 +12,33 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ApprovalRecordV1Status,
     AssuranceLevel,
     GovernanceProfile,
 )
-from afos_api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
     CaseFactRole,
     CaseFactValueType,
     ExpectedCaseFact,
     PreEligibilityCaseSnapshot,
 )
-from afos_api.rule_packs.pre_eligibility_governance import (
+from app.rule_packs.pre_eligibility_governance import (
     PreEligibilityDossierV1,
     PreEligibilityEvaluationV1,
     build_pre_eligibility_dossier_v1,
     evaluate_pre_eligibility_case_v1,
     render_pre_eligibility_dossier_markdown_v1,
 )
-from afos_api.rule_packs.release_governance_hashes import executable_rule_pack_v1_sha256
-from afos_api.rule_packs.release_governance_models import ExecutableRulePackV1
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rules.models import EvaluationContext, PredicateApplicability
+from app.rule_packs.release_governance_hashes import executable_rule_pack_v1_sha256
+from app.models.release_governance import ExecutableRulePackV1
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.rules import EvaluationContext, PredicateApplicability
 
 
 def governed_inputs(tmp_path):

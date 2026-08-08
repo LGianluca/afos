@@ -9,10 +9,10 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.approval_governance_models import AssuranceLevel, GovernanceProfile
-from afos_api.rule_packs.release_governance import build_publication_release_v1
-from afos_api.rule_packs.release_governance_models import ExecutableRulePackV1, RulePackReleaseV1
-from afos_api.rule_packs.release_models import PublicationReleaseOutcomeStatus
+from app.models.approval_governance import AssuranceLevel, GovernanceProfile
+from app.rule_packs.release_governance import build_publication_release_v1
+from app.models.release_governance import ExecutableRulePackV1, RulePackReleaseV1
+from app.models.release import PublicationReleaseOutcomeStatus
 
 
 def bundle(tmp_path):

@@ -11,11 +11,11 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-from afos_api.rule_packs.approval_governance_hashes import (
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ActorKind,
     ApprovalGovernanceBlockingReasonCode,
     ApprovalGovernanceOutcomeStatus,
@@ -26,7 +26,7 @@ from afos_api.rule_packs.approval_governance_models import (
     GovernanceRole,
     assurance_satisfies,
 )
-from afos_api.rule_packs.approval_models import ApprovalAttestationV0, ApprovalDecision
+from app.models.approval import ApprovalAttestationV0, ApprovalDecision
 
 
 @pytest.fixture

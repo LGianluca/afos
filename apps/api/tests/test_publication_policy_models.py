@@ -12,12 +12,12 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs import evaluate_publication_policy
-from afos_api.rule_packs.publication_policy_hashes import (
+from app.rule_packs import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
     publication_policy_record_sha256,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     BLOCKING_MESSAGES,
     PublicationPolicyBlockingFinding,
     PublicationPolicyBlockingReasonCode,
@@ -28,7 +28,7 @@ from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyV0,
     PublicationPolicyViolationCode,
 )
-from afos_api.rules import AggregateState, ReasonCode, RuleState
+from app.rules import AggregateState, ReasonCode, RuleState
 
 
 def evaluation_for(tmp_path: Path):

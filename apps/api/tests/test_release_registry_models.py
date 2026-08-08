@@ -11,11 +11,11 @@ from release_registry_builders import (
     resolution_request,
 )
 
-from afos_api.rule_packs.release_registry import resolve_executable_rule_pack
-from afos_api.rule_packs.release_registry_hashes import (
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_record_sha256,
 )
-from afos_api.rule_packs.release_registry_models import (
+from app.models.release_registry import (
     MAX_REGISTRY_ENTRIES,
     RulePackReleaseActivationStatus,
     RulePackReleaseNotFoundRecordV0,

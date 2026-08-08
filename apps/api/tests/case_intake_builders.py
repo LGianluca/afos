@@ -5,15 +5,15 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from afos_api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from afos_api.rule_packs.case_intake_models import PreEligibilityCaseIntakeV0
-from afos_api.rule_packs.models import DraftRulePackValidation
-from afos_api.rule_packs.validator import validate_draft_rule_pack
+from app.models.case_intake import PreEligibilityCaseIntakeV0
+from app.models.rule_packs import DraftRulePackValidation
+from app.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (
     Path(__file__).parents[3]

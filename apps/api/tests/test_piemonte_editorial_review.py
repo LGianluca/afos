@@ -11,21 +11,21 @@ from piemonte_editorial_review_builders import build_pre_application_pack
 from pydantic import ValidationError
 from test_editorial_review_models import _hash_coherent_binding_tampering
 
-import afos_api.rule_packs.piemonte_editorial_review as workflow
-import afos_api.rule_packs.piemonte_editorial_review_cli as cli
-from afos_api.rule_packs import (
+import app.rule_packs.piemonte_editorial_review as workflow
+import app.rule_packs.piemonte_editorial_review_cli as cli
+from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.editorial_review_hashes import (
+from app.rule_packs.editorial_review_hashes import (
     editorial_interpretation_snapshot_record_sha256,
     editorial_review_decision_record_sha256,
     editorial_review_packet_record_sha256,
     editorial_review_record_set_record_sha256,
 )
-from afos_api.rule_packs.editorial_review_models import (
+from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     EditorialInterpretationSnapshotV0,
     EditorialReviewDecision,
@@ -35,8 +35,8 @@ from afos_api.rule_packs.editorial_review_models import (
     EditorialReviewPacketV0,
     EditorialReviewRecordSetV0,
 )
-from afos_api.rule_packs.loader import LoadedEditorialDocument
-from afos_api.rule_packs.models import DraftRulePackValidation
+from app.rule_packs.loader import LoadedEditorialDocument
+from app.models.rule_packs import DraftRulePackValidation
 
 PACK_ROOT = build_pre_application_pack()
 PACKET_METADATA = {
@@ -574,14 +574,14 @@ def test_boundary_does_not_call_downstream_publication_components(
     def forbidden(*args, **kwargs):
         raise AssertionError("downstream boundary must not be called")
 
-    import afos_api.rule_packs.approval as approval
-    import afos_api.rule_packs.candidate as candidate
-    import afos_api.rule_packs.piemonte_publication_readiness as readiness
-    import afos_api.rule_packs.publication_policy as publication_policy
-    import afos_api.rule_packs.release as release
-    import afos_api.rule_packs.release_registry as registry
-    import afos_api.rule_packs.runner as runner
-    import afos_api.rule_packs.runtime_evaluation as runtime
+    import app.rule_packs.approval as approval
+    import app.rule_packs.candidate as candidate
+    import app.rule_packs.piemonte_publication_readiness as readiness
+    import app.rule_packs.publication_policy as publication_policy
+    import app.rule_packs.release as release
+    import app.rule_packs.release_registry as registry
+    import app.rule_packs.runner as runner
+    import app.rule_packs.runtime_evaluation as runtime
 
     monkeypatch.setattr(candidate, "prepare_candidate", forbidden)
     monkeypatch.setattr(runner, "run_candidate_tests", forbidden)

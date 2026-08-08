@@ -3,22 +3,22 @@ from __future__ import annotations
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from release_registry_builders import registry, registry_entry, release_artifacts
 
-from afos_api.application.pre_eligibility_models import PreEligibilityApiRequest
-from afos_api.rule_packs.case_intake_hashes import case_snapshot_record_sha256
-from afos_api.rule_packs.release_hashes import (
+from app.models.pre_eligibility import PreEligibilityApiRequest
+from app.rule_packs.case_intake_hashes import case_snapshot_record_sha256
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_record_sha256,
     rule_pack_release_record_sha256,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     ExecutableRuleEntry,
     ExecutableRulePack,
     RulePackRelease,
 )
-from afos_api.rule_packs.release_registry_models import RulePackReleaseRegistryV0
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rules.models import FactSet, Rule
+from app.models.release_registry import RulePackReleaseRegistryV0
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.rules import FactSet, Rule
 
 
 def api_inputs(*, value: str | None = "IT-21"):

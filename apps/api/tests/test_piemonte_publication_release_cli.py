@@ -14,16 +14,16 @@ from rule_pack_builders import (
     valid_human_approval_attestation,
 )
 
-import afos_api.rule_packs.piemonte_publication_artifacts_cli as artifacts_cli
-import afos_api.rule_packs.piemonte_publication_release_cli as cli
-import afos_api.rule_packs.release_governance as release_governance
-from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-from afos_api.rule_packs.approval_governance_hashes import (
+import app.rule_packs.piemonte_publication_artifacts_cli as artifacts_cli
+import app.rule_packs.piemonte_publication_release_cli as cli
+import app.rule_packs.release_governance as release_governance
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     BLOCKING_MESSAGES,
     ActorKind,
     ApprovalGovernanceBlockingFinding,
@@ -35,31 +35,31 @@ from afos_api.rule_packs.approval_governance_models import (
     GovernanceProfile,
     GovernanceRole,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate_models import PublicationCandidate
-from afos_api.rule_packs.piemonte_publication_approval import (
+from app.models.approval import ApprovalDecision
+from app.models.candidate import PublicationCandidate
+from app.rule_packs.piemonte_publication_approval import (
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
     build_piemonte_human_approval_attestation,
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_models import PublicationReadinessBundleV0
-from afos_api.rule_packs.release_governance import build_publication_release_v1
-from afos_api.rule_packs.release_governance_models import PublicationReleaseOutcomeV1
-from afos_api.rule_packs.release_models import (
+from app.models.publication_readiness import PublicationReadinessBundleV0
+from app.rule_packs.release_governance import build_publication_release_v1
+from app.models.release_governance import PublicationReleaseOutcomeV1
+from app.models.release import (
     BLOCKING_MESSAGES as RELEASE_BLOCKING_MESSAGES,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     PublicationReleaseBlockingFinding,
     PublicationReleaseBlockingReasonCode,
     PublicationReleaseOutcomeStatus,
 )
-from afos_api.rule_packs.runner_models import TestRunReport
+from app.models.runner import TestRunReport
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

@@ -4,27 +4,27 @@ from datetime import date
 
 from pre_eligibility_evaluation_builders import evaluation_inputs
 
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_pack_record_sha256,
     rule_pack_release_record_sha256,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     ExecutableRulePack,
     RuleLifecycleTransition,
     RulePackRelease,
 )
-from afos_api.rule_packs.release_registry_hashes import (
+from app.rule_packs.release_registry_hashes import (
     rule_pack_release_registry_entry_record_sha256,
     rule_pack_release_registry_record_sha256,
 )
-from afos_api.rule_packs.release_registry_models import (
+from app.models.release_registry import (
     RulePackReleaseActivationStatus,
     RulePackReleaseRegistryEntryV0,
     RulePackReleaseRegistryV0,
     RulePackReleaseResolutionRequestV0,
     registry_entry_sort_key,
 )
-from afos_api.rules.models import EvaluationContext
+from app.models.rules import EvaluationContext
 
 
 def release_artifacts(

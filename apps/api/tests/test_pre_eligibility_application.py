@@ -6,27 +6,27 @@ import pytest
 from pre_eligibility_api_builders import api_inputs
 from pre_eligibility_evaluation_builders import rebound_snapshot
 
-import afos_api.application.pre_eligibility as boundary
-import afos_api.rule_packs.pre_eligibility_dossier as dossier_boundary
-from afos_api.application.pre_eligibility_models import (
+import app.workflows.pre_eligibility as boundary
+import app.rule_packs.pre_eligibility_dossier as dossier_boundary
+from app.models.pre_eligibility import (
     PreEligibilityWorkflowReasonCode,
     PreEligibilityWorkflowStatus,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     DOSSIER_FINDING_MESSAGES,
     PreEligibilityDossierFinding,
     PreEligibilityDossierOutcome,
     PreEligibilityDossierReasonCode,
     PreEligibilityDossierStatus,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+from app.models.pre_eligibility_evaluation import (
     FINDING_MESSAGES,
     PreEligibilityEvaluationFinding,
     PreEligibilityEvaluationOutcome,
     PreEligibilityEvaluationReasonCode,
     PreEligibilityEvaluationStatus,
 )
-from afos_api.rules.models import AggregateState
+from app.models.rules import AggregateState
 
 
 @pytest.mark.parametrize(
@@ -215,6 +215,6 @@ def test_one_application_evaluation_and_one_internal_replay(monkeypatch):
     assert boundary.execute_pre_eligibility_workflow(snapshot, pack).dossier is not None
     assert calls == {"application": 1, "replay": 1}
     source = Path(boundary.__file__).read_text(encoding="utf-8")
-    assert "afos_api.rules.engine" not in source
+    assert "app.rules.engine" not in source
     assert "evaluate_rule" not in source
     assert "aggregate_results" not in source

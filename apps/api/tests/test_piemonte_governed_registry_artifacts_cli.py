@@ -13,40 +13,40 @@ import test_piemonte_publication_release_cli as release_fixture
 from fastapi.testclient import TestClient
 from rule_pack_builders import runtime_fact_set
 
-import afos_api.rule_packs.case_intake as case_intake_workflow
-import afos_api.rule_packs.piemonte_governed_registry_artifacts_cli as cli
-from afos_api.adapters.release_registry_json_file import (
+import app.rule_packs.case_intake as case_intake_workflow
+import app.rule_packs.piemonte_governed_registry_artifacts_cli as cli
+from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     load_governed_release_registry_json_file,
     load_release_registry_json_file,
 )
-from afos_api.main import create_app
-from afos_api.routes.pre_eligibility_v2 import StaticGovernedRegistryProvider
-from afos_api.rule_packs.approval_governance_models import (
+from app.main import create_app
+from app.api.v2.pre_eligibility import StaticGovernedRegistryProvider
+from app.models.approval_governance import (
     ApprovalRecordV1Status,
     AssuranceLevel,
     GovernanceProfile,
 )
-from afos_api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
     CaseFactRole,
     ExpectedCaseFact,
     PreEligibilityCaseSnapshot,
 )
-from afos_api.rule_packs.release_governance import build_publication_release_v1
-from afos_api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_governance import build_publication_release_v1
+from app.rule_packs.release_registry_governance import (
     ResolutionStatusV1,
     RulePackReleaseRegistryV1,
     RulePackReleaseResolutionRequestV1,
     resolve_executable_rule_pack_v1,
 )
-from afos_api.rule_packs.release_registry_models import RulePackReleaseActivationStatus
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rules.models import EvaluationContext, PredicateApplicability
+from app.models.release_registry import RulePackReleaseActivationStatus
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.rules import EvaluationContext, PredicateApplicability
 
 PACK_ROOT = release_fixture.PACK_ROOT
 TEST_RELEASE_ID = "IT.PIE.VDPMI2026.0.2.1.RELEASE.TEST"

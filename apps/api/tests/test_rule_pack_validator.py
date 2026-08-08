@@ -9,14 +9,14 @@ import pytest
 from pydantic import ValidationError
 from rule_pack_builders import valid_interpretation, valid_manifest, valid_source, write_pack
 
-from afos_api.rule_packs import (
+from app.rule_packs import (
     DraftRulePackValidation,
     IssueCode,
     IssueSeverity,
     LoaderLimits,
     validate_draft_rule_pack,
 )
-from afos_api.rules import EvaluationContext, FactSet, RuleNotExecutableError, evaluate_rule
+from app.rules import EvaluationContext, FactSet, RuleNotExecutableError, evaluate_rule
 
 
 def issue_codes(result) -> set[IssueCode]:

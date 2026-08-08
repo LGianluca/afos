@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from afos_api.main import app, create_app
+from app.main import app, create_app
 
 
 def test_health() -> None:

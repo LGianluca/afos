@@ -7,31 +7,31 @@ from pathlib import Path
 
 import pytest
 
-import afos_api.rule_packs.piemonte_publication_readiness as workflow
-import afos_api.rule_packs.piemonte_publication_readiness_cli as cli_module
-from afos_api.rule_packs import (
+import app.rule_packs.piemonte_publication_readiness as workflow
+import app.rule_packs.piemonte_publication_readiness_cli as cli_module
+from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.candidate_models import CandidatePreparationOutcome
-from afos_api.rule_packs.loader import LoadedEditorialDocument
-from afos_api.rule_packs.piemonte_publication_readiness import (
+from app.models.candidate import CandidatePreparationOutcome
+from app.rule_packs.loader import LoadedEditorialDocument
+from app.rule_packs.piemonte_publication_readiness import (
     PublicationReadinessInputCode,
     PublicationReadinessInputError,
     build_piemonte_publication_policy,
     build_piemonte_publication_readiness,
 )
-from afos_api.rule_packs.piemonte_publication_readiness_cli import main as cli_main
-from afos_api.rule_packs.publication_policy_models import PublicationPolicyOutcome
-from afos_api.rule_packs.publication_readiness_models import (
+from app.rule_packs.piemonte_publication_readiness_cli import main as cli_main
+from app.models.publication_policy import PublicationPolicyOutcome
+from app.models.publication_readiness import (
     HumanReviewChecklistCode,
     PublicationReadinessStatus,
     ReadinessFindingCode,
     ReadinessWarningCode,
 )
-from afos_api.rule_packs.runner_models import TestRunOutcome
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
+from app.models.runner import TestRunOutcome
+from app.models.test import EditorialRuleTestSuiteV0
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

@@ -9,12 +9,12 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.approval_governance_models import AssuranceLevel
-from afos_api.rule_packs.runtime_evaluation_governance import (
+from app.models.approval_governance import AssuranceLevel
+from app.rule_packs.runtime_evaluation_governance import (
     RuntimeEvaluationReportV1,
     evaluate_executable_rule_pack_v1,
 )
-from afos_api.rule_packs.runtime_evaluation_models import RuntimeEvaluationStatus
+from app.models.runtime_evaluation import RuntimeEvaluationStatus
 
 
 def test_runtime_v1_propagates_hash_relevant_assurance(tmp_path) -> None:
@@ -49,7 +49,7 @@ def test_runtime_v1_rejects_legacy_pack() -> None:
 
 
 def test_runtime_v1_preflight_blocks_before_rule_engine(tmp_path, monkeypatch) -> None:
-    from afos_api.rule_packs import runtime_evaluation_governance as governed_runtime
+    from app.rule_packs import runtime_evaluation_governance as governed_runtime
 
     candidate = prepared_candidate(tmp_path / "pack")
     report = completed_test_report(candidate)

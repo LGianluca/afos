@@ -13,22 +13,22 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from afos_api.rule_packs import evaluate_publication_policy
-from afos_api.rule_packs.publication_policy_hashes import (
+from app.rule_packs import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_record_sha256,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     PublicationPolicyBlockingReasonCode,
     PublicationPolicyDecision,
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
     PublicationPolicyViolationCode,
 )
-from afos_api.rule_packs.runner_hashes import (
+from app.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
-from afos_api.rule_packs.runner_models import TestRunReport
-from afos_api.rules import (
+from app.models.runner import TestRunReport
+from app.rules import (
     AggregateReasonCode,
     AggregateState,
     ReasonCode,
@@ -444,7 +444,7 @@ def test_evaluation_build_error_is_sanitized_without_partial_result(
     def fail(*args, **kwargs):
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("afos_api.rule_packs.publication_policy._build_evidence", fail)
+    monkeypatch.setattr("app.rule_packs.publication_policy._build_evidence", fail)
     candidate = prepared_candidate(tmp_path / "pack")
     outcome = evaluate(candidate, completed_test_report(candidate))
     assert outcome.status is PublicationPolicyOutcomeStatus.BLOCKED

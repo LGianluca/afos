@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CASE_PREPARATION_MESSAGES,
     MAX_CASE_PARSE_DOCUMENTS,
     MAX_CASE_PARSE_FACTS,

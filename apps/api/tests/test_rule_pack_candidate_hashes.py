@@ -5,21 +5,21 @@ import json
 
 from rule_pack_builders import valid_rule_test_case, valid_rule_test_suite
 
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     artifact_set_sha256,
     source_sha256,
 )
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_case_semantic_sha256 as case_semantic_sha256,
 )
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_suite_semantic_sha256 as suite_semantic_sha256,
 )
-from afos_api.rule_packs.candidate_models import (
+from app.models.candidate import (
     CandidateArtifactKind,
     CandidateArtifactRef,
 )
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
+from app.models.test import EditorialRuleTestSuiteV0
 
 
 def suite_with_two_cases() -> EditorialRuleTestSuiteV0:

@@ -5,11 +5,11 @@ import hashlib
 import pytest
 from pre_eligibility_dossier_builders import completed_dossier, rebound_dossier
 
-import afos_api.rule_packs.pre_eligibility_dossier_markdown as markdown_module
-from afos_api.rule_packs.pre_eligibility_dossier_markdown import (
+import app.rule_packs.pre_eligibility_dossier_markdown as markdown_module
+from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import PreEligibilityDossier
+from app.models.pre_eligibility_dossier import PreEligibilityDossier
 
 
 @pytest.mark.parametrize("value", ["IT-21", "IT-99", None])

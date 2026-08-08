@@ -9,15 +9,15 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_sha256,
     rule_pack_release_record_sha256,
     rule_pack_release_sha256,
 )
-from afos_api.rule_packs.release_models import ExecutableRuleEntry
-from afos_api.rules.models import Rule
+from app.models.release import ExecutableRuleEntry
+from app.models.rules import Rule
 
 
 def _artifacts(tmp_path):
@@ -198,7 +198,7 @@ def test_rule_change_cascades_through_rule_catalog_release_and_pack_hashes(tmp_p
         **original.model_dump(exclude={"executable_rule_sha256"}),
         "rule": changed_rule,
     }
-    from afos_api.rule_packs.release_hashes import executable_rule_record_sha256
+    from app.rule_packs.release_hashes import executable_rule_record_sha256
 
     changed_entry = ExecutableRuleEntry(
         **entry_values,

@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from afos_api.rule_packs import (
+from app.rule_packs import (
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.editorial_review_application_models import (
+from app.models.editorial_review_application import (
     AUTHORIZED_PACKET_FILE_SHA256,
     AUTHORIZED_PACKET_SHA256,
     AUTHORIZED_RECORD_SET_FILE_SHA256,
@@ -24,11 +24,11 @@ from afos_api.rule_packs.editorial_review_application_models import (
     EditorialReviewApplicationStatus,
     EditorialReviewRecordSetInputV0,
 )
-from afos_api.rule_packs.editorial_review_hashes import (
+from app.rule_packs.editorial_review_hashes import (
     editorial_review_decision_sha256,
     editorial_review_record_set_sha256,
 )
-from afos_api.rule_packs.editorial_review_models import (
+from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     EditorialReviewDecision,
     EditorialReviewDecisionV0,
@@ -37,14 +37,14 @@ from afos_api.rule_packs.editorial_review_models import (
     EditorialReviewRecordSetOutcome,
     EditorialReviewRecordSetV0,
 )
-from afos_api.rule_packs.piemonte_editorial_review import (
+from app.rule_packs.piemonte_editorial_review import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
 )
-from afos_api.rule_packs.piemonte_editorial_review_application import (
+from app.rule_packs.piemonte_editorial_review_application import (
     build_piemonte_editorial_review_application_plan,
 )
-from afos_api.rule_packs.piemonte_editorial_review_application_cli import (
+from app.rule_packs.piemonte_editorial_review_application_cli import (
     _CliInputError,
     _read_json_artifact,
 )

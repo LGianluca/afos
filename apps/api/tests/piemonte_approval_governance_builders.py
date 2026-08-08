@@ -5,7 +5,7 @@ from rule_pack_builders import (
     valid_human_approval_attestation,
 )
 
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ActorKind,
     AssuranceLevel,
     GovernanceProfile,

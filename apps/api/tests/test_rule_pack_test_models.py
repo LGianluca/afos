@@ -12,7 +12,7 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from afos_api.rule_packs.test_models import (
+from app.models.test import (
     EditorialAggregateTestSuiteV0,
     EditorialDecimalValue,
     EditorialObservation,

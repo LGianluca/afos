@@ -12,15 +12,15 @@ from rule_pack_builders import (
     valid_evidence,
 )
 
-from afos_api.rule_packs import evaluate_executable_rule_pack
-from afos_api.rule_packs.runtime_evaluation_hashes import (
+from app.rule_packs import evaluate_executable_rule_pack
+from app.rule_packs.runtime_evaluation_hashes import (
     fact_set_projection,
     fact_set_sha256,
     rule_result_projection,
     runtime_evaluation_report_record_sha256,
     runtime_evaluation_report_sha256,
 )
-from afos_api.rules.models import DecimalValue, Fact, FactSet, Observation, RuleResult
+from app.models.rules import DecimalValue, Fact, FactSet, Observation, RuleResult
 
 
 def _fact_payload() -> dict[str, object]:

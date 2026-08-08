@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from afos_api.rule_packs.approval_hashes import (
+from app.rule_packs.approval_hashes import (
     approval_attestation_record_projection,
     approval_attestation_record_sha256,
     approval_record_projection,
     approval_record_record_sha256,
 )
-from afos_api.rule_packs.approval_models import (
+from app.models.approval import (
     APPROVAL_CONTRACT_VERSION,
     ApprovalDecision,
     ApprovalRecordDecision,
     ApprovalRole,
 )
-from afos_api.rule_packs.publication_policy_models import PublicationPolicyDecision
+from app.models.publication_policy import PublicationPolicyDecision
 
 
 def attestation_values() -> dict[str, object]:

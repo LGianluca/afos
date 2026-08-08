@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from afos_api.rules import (
+from app.rules import (
     AggregateReasonCode,
     AggregateResult,
     AggregateState,

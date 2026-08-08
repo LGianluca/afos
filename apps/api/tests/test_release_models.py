@@ -12,12 +12,12 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     rule_pack_release_record_sha256,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     ExecutableRulePack,
     PublicationReleaseBlockingFinding,
     PublicationReleaseBlockingReasonCode,

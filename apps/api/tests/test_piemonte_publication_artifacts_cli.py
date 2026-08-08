@@ -12,26 +12,26 @@ from pathlib import Path
 
 import pytest
 
-import afos_api.rule_packs.piemonte_publication_artifacts_cli as artifacts_cli
-import afos_api.rule_packs.piemonte_publication_readiness as readiness_workflow
-from afos_api.rule_packs.candidate_models import (
+import app.rule_packs.piemonte_publication_artifacts_cli as artifacts_cli
+import app.rule_packs.piemonte_publication_readiness as readiness_workflow
+from app.models.candidate import (
     CandidatePreparationOutcome,
     PublicationCandidate,
 )
-from afos_api.rule_packs.piemonte_publication_approval_cli import main as approval_main
-from afos_api.rule_packs.piemonte_publication_approval_hashes import (
+from app.rule_packs.piemonte_publication_approval_cli import main as approval_main
+from app.rule_packs.piemonte_publication_approval_hashes import (
     final_review_packet_sha256,
 )
-from afos_api.rule_packs.piemonte_publication_approval_models import FinalReviewPacketV0
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.piemonte_publication_approval import FinalReviewPacketV0
+from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_models import (
+from app.models.publication_readiness import (
     PublicationReadinessBundleV0,
 )
-from afos_api.rule_packs.runner_models import TestRunReport
-from afos_api.rule_packs.validator import validate_draft_rule_pack
+from app.models.runner import TestRunReport
+from app.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

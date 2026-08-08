@@ -12,9 +12,9 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from afos_api.rule_packs import run_candidate_tests
-from afos_api.rule_packs.runner_hashes import test_report_record_sha256 as report_record_sha256
-from afos_api.rule_packs.runner_models import (
+from app.rule_packs import run_candidate_tests
+from app.rule_packs.runner_hashes import test_report_record_sha256 as report_record_sha256
+from app.models.runner import (
     BLOCKING_MESSAGES,
     AggregateTestCaseResult,
     RuleResultMismatchField,
@@ -29,7 +29,7 @@ from afos_api.rule_packs.runner_models import (
     aggregate_result_mismatches,
     build_coverage,
 )
-from afos_api.rules import EvaluationContext, aggregate_results
+from app.rules import EvaluationContext, aggregate_results
 
 
 def completed_report(tmp_path: Path) -> TestRunReport:

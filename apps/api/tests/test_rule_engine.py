@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from afos_api.rules import (
+from app.rules import (
     AlwaysApplicability,
     BindingLevel,
     BooleanValue,

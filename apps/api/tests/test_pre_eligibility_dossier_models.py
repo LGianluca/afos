@@ -6,10 +6,10 @@ import pytest
 from pre_eligibility_dossier_builders import completed_dossier, dossier_values
 from pydantic import ValidationError
 
-from afos_api.rule_packs.pre_eligibility_dossier_hashes import (
+from app.rule_packs.pre_eligibility_dossier_hashes import (
     pre_eligibility_dossier_record_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     DossierScopeAndLimitations,
     EvidenceInventoryItem,
     PreEligibilityDossier,
@@ -18,7 +18,7 @@ from afos_api.rule_packs.pre_eligibility_dossier_models import (
     PreEligibilityDossierReasonCode,
     PreEligibilityDossierStatus,
 )
-from afos_api.rules.models import AggregateState, ExtractionMethod, SourceType
+from app.models.rules import AggregateState, ExtractionMethod, SourceType
 
 
 def assert_hash_coherent_rejected(dossier, **changes):

@@ -10,8 +10,8 @@ from rule_pack_builders import (
     runtime_fact_set,
 )
 
-from afos_api.rule_packs import evaluate_executable_rule_pack
-from afos_api.rule_packs.runtime_evaluation_models import (
+from app.rule_packs import evaluate_executable_rule_pack
+from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
     EvaluatedRuleIdentity,
     RuntimeEvaluationBlockingFinding,

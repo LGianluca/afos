@@ -4,19 +4,19 @@ from datetime import date
 
 from rule_pack_builders import executable_rule_pack, runtime_fact_set
 
-from afos_api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
     CaseFactRole,
     CaseFactValueType,
     ExpectedCaseFact,
     PreEligibilityCaseSnapshot,
 )
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rules.models import EvaluationContext, FactSet, PredicateApplicability, Rule
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.rules import EvaluationContext, FactSet, PredicateApplicability, Rule
 
 
 def evaluation_inputs(*, rule_count: int = 1, value: str | None = "IT-21"):
@@ -92,12 +92,12 @@ def rebound_snapshot(snapshot: PreEligibilityCaseSnapshot, **changes):
 
 
 def rebound_first_rule(pack, **rule_changes):
-    from afos_api.rule_packs.release_hashes import (
+    from app.rule_packs.release_hashes import (
         executable_rule_catalog_sha256,
         executable_rule_pack_record_sha256,
         executable_rule_record_sha256,
     )
-    from afos_api.rule_packs.release_models import ExecutableRuleEntry, ExecutableRulePack
+    from app.models.release import ExecutableRuleEntry, ExecutableRulePack
 
     original = pack.entries[0]
     rule = Rule.model_validate({**original.rule.model_dump(), **rule_changes})

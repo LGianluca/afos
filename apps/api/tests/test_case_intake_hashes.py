@@ -6,16 +6,16 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from afos_api.rule_packs.case_intake import prepare_pre_eligibility_case
-from afos_api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake import prepare_pre_eligibility_case
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_sha256,
     document_catalog_sha256,
 )
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CaseDocument,
     PreEligibilityCaseSnapshot,
 )
-from afos_api.rules.models import EvaluationContext
+from app.models.rules import EvaluationContext
 from tests.case_intake_builders import document, intake, real_draft
 
 

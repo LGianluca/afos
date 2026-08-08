@@ -9,15 +9,15 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from afos_api.rule_packs import (
+from app.rule_packs import (
     IssueCode,
     IssueSeverity,
     inspect_rule_pack_root,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
-from afos_api.rules import (
+from app.models.test import EditorialRuleTestSuiteV0
+from app.rules import (
     BindingLevel,
     EvaluationContext,
     FactSet,

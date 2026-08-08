@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from afos_api.rule_packs import candidate, publication_policy, release, runner
-from afos_api.rule_packs.canonical import pack_projection, semantic_sha256
-from afos_api.rule_packs.case_intake import prepare_pre_eligibility_case
-from afos_api.rule_packs.case_intake_models import (
+from app.rule_packs import candidate, publication_policy, release, runner
+from app.rule_packs.canonical import pack_projection, semantic_sha256
+from app.rule_packs.case_intake import prepare_pre_eligibility_case
+from app.models.case_intake import (
     MAX_CASE_DOCUMENTS,
     MAX_CASE_OBSERVATIONS,
     MAX_CASE_PARSE_FACTS,
@@ -17,8 +17,8 @@ from afos_api.rule_packs.case_intake_models import (
     CasePreparationStatus,
     PreEligibilityCaseIntakeV0,
 )
-from afos_api.rule_packs.models import DraftRulePackValidation
-from afos_api.rules import engine
+from app.models.rule_packs import DraftRulePackValidation
+from app.rules import engine
 from tests.case_intake_builders import (
     complete_facts,
     document,

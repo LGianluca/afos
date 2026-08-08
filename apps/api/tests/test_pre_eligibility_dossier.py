@@ -8,23 +8,23 @@ from pre_eligibility_dossier_builders import dossier_inputs
 from pre_eligibility_evaluation_builders import rebound_snapshot
 from rule_pack_builders import executable_rule_pack, valid_evidence
 
-import afos_api.rule_packs.pre_eligibility_dossier as boundary
-from afos_api.rule_packs.case_intake_models import (
+import app.rule_packs.pre_eligibility_dossier as boundary
+from app.models.case_intake import (
     CaseFactRole,
     CaseFactValueType,
     ExpectedCaseFact,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     DossierActionType,
     PreEligibilityDossierReasonCode,
     PreEligibilityDossierStatus,
     RequirementClassification,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationOutcome,
 )
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rules.models import AggregateState, FactSet
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.rules import AggregateState, FactSet
 
 
 @pytest.mark.parametrize(
@@ -476,7 +476,7 @@ def test_inputs_are_immutable_and_module_has_no_direct_rule_engine_dependency():
     assert outcome.dossier is not None
     assert tuple(item.model_dump_json() for item in (snapshot, pack, evaluation)) == before
     source = Path(boundary.__file__).read_text(encoding="utf-8")
-    assert "afos_api.rules.engine" not in source
+    assert "app.rules.engine" not in source
     assert "evaluate_rule" not in source
     assert "aggregate_results" not in source
 

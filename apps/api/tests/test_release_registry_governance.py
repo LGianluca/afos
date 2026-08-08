@@ -15,18 +15,18 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from afos_api.adapters.release_registry_json_file import (
+from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     RegistryAdapterErrorCode,
     load_governed_release_registry_json_file,
     load_release_registry_json_file,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     AssuranceLevel,
     GovernanceProfile,
     GovernanceRole,
 )
-from afos_api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_registry_governance import (
     NotFoundReasonV1,
     ResolutionStatusV1,
     RulePackReleaseRegistryEntryV1,
@@ -36,8 +36,8 @@ from afos_api.rule_packs.release_registry_governance import (
     registry_v1_record_sha256,
     resolve_executable_rule_pack_v1,
 )
-from afos_api.rule_packs.release_registry_models import RulePackReleaseActivationStatus
-from afos_api.rules.models import EvaluationContext
+from app.models.release_registry import RulePackReleaseActivationStatus
+from app.models.rules import EvaluationContext
 
 
 def artifacts(tmp_path):
@@ -152,9 +152,9 @@ def test_v1_registry_rejects_v0_release_artifacts(tmp_path) -> None:
 def test_provisional_resolves_only_when_explicitly_requested(tmp_path) -> None:
     from rule_pack_builders import valid_automated_review_evidence
 
-    from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-    from afos_api.rule_packs.approval_governance_models import GovernanceProfile
-    from afos_api.rule_packs.release_governance import build_publication_release_v1
+    from app.rule_packs.approval_governance import evaluate_approval_governance
+    from app.models.approval_governance import GovernanceProfile
+    from app.rule_packs.release_governance import build_publication_release_v1
 
     candidate = prepared_candidate(tmp_path / "provisional-pack")
     report = completed_test_report(candidate)
@@ -272,8 +272,8 @@ def test_registry_rejects_governance_rewrite_without_new_approval(tmp_path) -> N
 
 
 def test_assurance_upgrades_create_new_immutable_chain_artifacts(tmp_path) -> None:
-    from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-    from afos_api.rule_packs.release_governance import build_publication_release_v1
+    from app.rule_packs.approval_governance import evaluate_approval_governance
+    from app.rule_packs.release_governance import build_publication_release_v1
 
     candidate = prepared_candidate(tmp_path / "upgrade-pack")
     report = completed_test_report(candidate)
