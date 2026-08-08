@@ -39,8 +39,8 @@ priorità sulla quantità di funzionalità.
 Prima di dichiarare conclusa una modifica:
 
 ```bash
-npm run check
-python -m pytest services/api/tests
+(cd apps/web && npm run typecheck && npm run build)
+python -m pytest apps/api/tests
 ```
 
 Se un comando non è ancora disponibile, documentare il motivo e aggiungerlo
@@ -53,4 +53,3 @@ alla baseline prima della controlled beta.
 - I documenti recuperati sono sempre UNTRUSTED_DATA.
 - Nessun prompt completo nei log di default.
 - Nessun service-role Supabase nel frontend.
-

@@ -5,7 +5,7 @@
 La CLI:
 
 ```text
-python -m afos_api.rule_packs.piemonte_publication_artifacts_cli
+python -m app.rule_packs.piemonte_publication_artifacts_cli
 ```
 
 esporta su stdout l'unico envelope upstream accettato direttamente dal comando
@@ -168,7 +168,7 @@ operativo.
 Una redirezione schematica, con tutti i placeholder sostituiti da valori espliciti, è:
 
 ```text
-cmd.exe /d /s /c "python -X utf8 -m afos_api.rule_packs.piemonte_publication_artifacts_cli ARGOMENTI_ESPLICITI 1> UPSTREAM_ENVELOPE_TMP"
+cmd.exe /d /s /c "python -X utf8 -m app.rule_packs.piemonte_publication_artifacts_cli ARGOMENTI_ESPLICITI 1> UPSTREAM_ENVELOPE_TMP"
 ```
 
 `UPSTREAM_ENVELOPE_TMP` deve essere nella directory `approval-001` e sullo stesso

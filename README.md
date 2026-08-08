@@ -28,7 +28,7 @@ La baseline iniziale comprende:
 
 ```text
 apps/web                 interfaccia AFOS
-services/api             API, dominio e Rule Engine
+apps/api             API, dominio e Rule Engine
 rule-packs               fonti, interpretazioni, regole e test normativi
 evaluation               dataset e fixture di valutazione
 docs                     architettura, ADR e specifiche
@@ -51,15 +51,15 @@ predisposto dal deployment. Il path assoluto è configurato esclusivamente trami
 `AFOS_RULE_PACK_RELEASE_REGISTRY_PATH`; il processo legge e rivalida il file una sola
 volta durante il bootstrap.
 
-Da `services/api`, avviare la composition root configurata con:
+Da `apps/api`, avviare la composition root configurata con:
 
 ```powershell
-python -m uvicorn afos_api.main:create_configured_app --factory
+python -m uvicorn app.main:create_configured_app --factory
 ```
 
 Il file deve essere un regular file locale, non un symlink, junction o reparse point.
 Ownership, permessi e sostituzione atomica tra riavvii sono responsabilità del
-deployment. `afos_api.main:app` resta intenzionalmente non configurata: mantiene
+deployment. `app.main:app` resta intenzionalmente non configurata: mantiene
 `/health`, ma l'endpoint dossier risponde con l'errore interno statico.
 
 ## Proprietà

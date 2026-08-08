@@ -35,7 +35,7 @@ Il processo autorizzato crea prima la directory finale e un temporaneo sullo ste
 volume. Per preservare byte UTF-8 usare la redirezione binaria nativa di `cmd.exe`:
 
 ```powershell
-cmd.exe /d /s /c "python -X utf8 -m afos_api.rule_packs.piemonte_governed_registry_artifacts_cli --approval-dir `"$approvalDir`" --release-dir `"$releaseDir`" --pack-root `"$packRoot`" --registry-entry-id $registryEntryId --registry-id $registryId --activation-status $activationStatus --active-from $activeFrom --active-to $activeTo 1> `"$registryDir\05-registry-snapshot.json.tmp`""
+cmd.exe /d /s /c "python -X utf8 -m app.rule_packs.piemonte_governed_registry_artifacts_cli --approval-dir `"$approvalDir`" --release-dir `"$releaseDir`" --pack-root `"$packRoot`" --registry-entry-id $registryEntryId --registry-id $registryId --activation-status $activationStatus --active-from $activeFrom --active-to $activeTo 1> `"$registryDir\05-registry-snapshot.json.tmp`""
 $exitCode = $LASTEXITCODE
 if ($exitCode -ne 0) { throw 'Governed registry snapshot was not produced' }
 ```
