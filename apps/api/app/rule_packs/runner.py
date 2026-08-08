@@ -5,13 +5,13 @@ import re
 
 from pydantic import ValidationError
 
-from afos_api.rule_packs.candidate_models import (
+from app.models.candidate import (
     CandidateBoundaryStatus,
     CandidateSuiteKind,
     PublicationCandidate,
 )
-from afos_api.rule_packs.runner_hashes import test_report_record_sha256
-from afos_api.rule_packs.runner_models import (
+from app.rule_packs.runner_hashes import test_report_record_sha256
+from app.models.runner import (
     BLOCKING_MESSAGES,
     MAX_RUNNER_RULES,
     AggregateTestCaseResult,
@@ -32,13 +32,13 @@ from afos_api.rule_packs.runner_models import (
     finding_sort_key,
     rule_result_mismatches,
 )
-from afos_api.rule_packs.test_models import (
+from app.models.test import (
     EditorialAggregateTestSuiteV0,
     EditorialRuleTestSuiteV0,
     validate_utc_timestamp,
 )
-from afos_api.rules.engine import aggregate_results, evaluate_rule
-from afos_api.rules.models import (
+from app.rules.engine import aggregate_results, evaluate_rule
+from app.models.rules import (
     BindingLevel,
     LifecycleStatus,
     PredicateApplicability,

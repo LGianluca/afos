@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import hmac
 
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
     CaseFactRole,
     CaseFactValueType,
     ExpectedCaseFact,
     PreEligibilityCaseSnapshot,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
+from app.rule_packs.pre_eligibility_evaluation_hashes import (
     pre_eligibility_evaluation_record_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+from app.models.pre_eligibility_evaluation import (
     FINDING_MESSAGES,
     PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION,
     PreEligibilityEvaluation,
@@ -21,18 +21,18 @@ from afos_api.rule_packs.pre_eligibility_evaluation_models import (
     PreEligibilityEvaluationReasonCode,
     PreEligibilityEvaluationStatus,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     RELEASE_CONTRACT_VERSION,
     ExecutableRulePack,
 )
-from afos_api.rule_packs.runtime_evaluation import evaluate_executable_rule_pack
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rule_packs.runtime_evaluation_models import (
+from app.rule_packs.runtime_evaluation import evaluate_executable_rule_pack
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.runtime_evaluation import (
     RUNTIME_CONTRACT_VERSION,
     RuntimeEvaluationOutcome,
     RuntimeEvaluationStatus,
 )
-from afos_api.rules.models import (
+from app.models.rules import (
     BindingLevel,
     LifecycleStatus,
     Operator,

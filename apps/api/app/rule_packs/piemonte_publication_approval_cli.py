@@ -6,29 +6,29 @@ import json
 import math
 import sys
 
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ActorKind,
     AutomatedReviewEvidenceV0,
     AutomatedReviewFinding,
     GovernanceRole,
     HumanApprovalAttestationV0,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate_models import PublicationCandidate
-from afos_api.rule_packs.piemonte_publication_approval import (
+from app.models.approval import ApprovalDecision
+from app.models.candidate import PublicationCandidate
+from app.rule_packs.piemonte_publication_approval import (
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
     build_piemonte_human_approval_attestation,
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from afos_api.rule_packs.piemonte_publication_approval_models import FinalReviewPacketV0
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.piemonte_publication_approval import FinalReviewPacketV0
+from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_models import PublicationReadinessBundleV0
-from afos_api.rule_packs.runner_models import TestRunReport
+from app.models.publication_readiness import PublicationReadinessBundleV0
+from app.models.runner import TestRunReport
 
 MAX_STDIN_BYTES = 1024 * 1024
 STATIC_ERROR = "piemonte publication approval input error"
@@ -46,7 +46,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _StaticArgumentParser(
-        prog="python -m afos_api.rule_packs.piemonte_publication_approval_cli"
+        prog="python -m app.rule_packs.piemonte_publication_approval_cli"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     packet = commands.add_parser("packet")

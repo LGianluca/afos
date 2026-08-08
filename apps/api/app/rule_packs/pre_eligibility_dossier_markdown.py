@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     PreEligibilityDossier,
 )

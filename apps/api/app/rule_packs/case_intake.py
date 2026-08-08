@@ -3,17 +3,17 @@ from __future__ import annotations
 import hmac
 from collections.abc import Iterable
 
-from afos_api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from afos_api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from afos_api.rule_packs.case_intake_models import (
+from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
     CASE_PREPARATION_MESSAGES,
     MAX_CASE_DOCUMENTS,
@@ -30,15 +30,15 @@ from afos_api.rule_packs.case_intake_models import (
     PreEligibilityCasePreparationOutcome,
     PreEligibilityCaseSnapshot,
 )
-from afos_api.rule_packs.models import (
+from app.models.rule_packs import (
     CompiledEditorialRule,
     DraftRulePackValidation,
     InterpretationSourceRef,
     IssueCode,
     IssueSeverity,
 )
-from afos_api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
-from afos_api.rules.models import (
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.models.rules import (
     BindingLevel,
     EvaluationContext,
     Fact,

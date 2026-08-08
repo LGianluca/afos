@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-from afos_api.rule_packs.approval_governance_hashes import (
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ActorKind,
     ApprovalGovernanceOutcomeStatus,
     ApprovalRecordV1,
@@ -14,26 +14,26 @@ from afos_api.rule_packs.approval_governance_models import (
     GovernanceRole,
     assurance_satisfies,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate_models import PublicationCandidate
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.approval import ApprovalDecision
+from app.models.candidate import PublicationCandidate
+from app.models.publication_policy import (
     PublicationPolicyEvaluation,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.release import _catalog_matches, _promote_rule
-from afos_api.rule_packs.release_governance_hashes import (
+from app.rule_packs.release import _catalog_matches, _promote_rule
+from app.rule_packs.release_governance_hashes import (
     executable_rule_pack_v1_record_sha256,
     rule_pack_release_v1_record_sha256,
 )
-from afos_api.rule_packs.release_governance_models import (
+from app.models.release_governance import (
     RELEASE_GOVERNANCE_CONTRACT_VERSION,
     ExecutableRulePackV1,
     PublicationReleaseOutcomeV1,
     RuleLifecycleTransitionV1,
     RulePackReleaseV1,
 )
-from afos_api.rule_packs.release_hashes import executable_rule_catalog_sha256
-from afos_api.rule_packs.release_models import (
+from app.rule_packs.release_hashes import executable_rule_catalog_sha256
+from app.models.release import (
     BLOCKING_MESSAGES,
     VIOLATION_MESSAGES,
     PublicationReleaseBlockingFinding,
@@ -42,8 +42,8 @@ from afos_api.rule_packs.release_models import (
     PublicationReleaseViolation,
     PublicationReleaseViolationCode,
 )
-from afos_api.rule_packs.runner_models import TestRunReport
-from afos_api.rule_packs.test_models import validate_utc_timestamp
+from app.models.runner import TestRunReport
+from app.models.test import validate_utc_timestamp
 
 
 def build_publication_release_v1(

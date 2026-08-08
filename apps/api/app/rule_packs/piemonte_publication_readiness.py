@@ -6,29 +6,29 @@ from collections import Counter, defaultdict
 from enum import StrEnum
 from typing import NoReturn
 
-from afos_api.rule_packs.candidate import prepare_candidate
-from afos_api.rule_packs.candidate_models import (
+from app.rule_packs.candidate import prepare_candidate
+from app.models.candidate import (
     CandidatePreparationOutcome,
     CandidatePreparationStatus,
 )
-from afos_api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from afos_api.rule_packs.loader import LoadedEditorialDocument, parse_editorial_yaml
-from afos_api.rule_packs.models import (
+from app.rule_packs.loader import LoadedEditorialDocument, parse_editorial_yaml
+from app.models.rule_packs import (
     DraftRulePackManifest,
     DraftRulePackValidation,
     EditorialRule,
     IssueSeverity,
 )
-from afos_api.rule_packs.publication_policy import evaluate_publication_policy
-from afos_api.rule_packs.publication_policy_hashes import (
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_record_sha256,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
     RULE_ENGINE_CONTRACT_VERSION,
     RUNNER_CONTRACT_VERSION,
@@ -37,11 +37,11 @@ from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_hashes import (
+from app.rule_packs.publication_readiness_hashes import (
     draft_artifact_source_catalog_sha256,
     publication_readiness_bundle_record_sha256,
 )
-from afos_api.rule_packs.publication_readiness_models import (
+from app.models.publication_readiness import (
     FINDING_MESSAGES,
     DraftWarningSummary,
     InterpretationReviewCatalogEntry,
@@ -54,14 +54,14 @@ from afos_api.rule_packs.publication_readiness_models import (
     SourceReferenceCatalogEntry,
     required_human_review_checklist,
 )
-from afos_api.rule_packs.runner import run_candidate_tests
-from afos_api.rule_packs.runner_models import (
+from app.rule_packs.runner import run_candidate_tests
+from app.models.runner import (
     TestRunOutcome,
     TestRunOutcomeStatus,
     TestRunReportStatus,
 )
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
-from afos_api.rules.models import LifecycleStatus, ReasonCode, RuleState
+from app.models.test import EditorialRuleTestSuiteV0
+from app.models.rules import LifecycleStatus, ReasonCode, RuleState
 
 EXPECTED_PACK_ID = "IT.PIE.VDPMI2026"
 EXPECTED_PACK_VERSION = "0.2.1"

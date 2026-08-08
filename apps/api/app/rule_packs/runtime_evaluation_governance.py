@@ -6,20 +6,20 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ApprovalRecordV1Status,
     AssuranceLevel,
     GovernanceProfile,
 )
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rule_packs.release_governance_models import ExecutableRulePackV1
-from afos_api.rule_packs.release_models import MAX_RULES, ExecutableRuleEntry
-from afos_api.rule_packs.runtime_evaluation import _evidence_binding_matches
-from afos_api.rule_packs.runtime_evaluation_hashes import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.models.release_governance import ExecutableRulePackV1
+from app.models.release import MAX_RULES, ExecutableRuleEntry
+from app.rule_packs.runtime_evaluation import _evidence_binding_matches
+from app.rule_packs.runtime_evaluation_hashes import (
     fact_set_sha256,
     runtime_evaluation_report_record_projection,
 )
-from afos_api.rule_packs.runtime_evaluation_models import (
+from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
     MAX_RUNTIME_EVIDENCE_IDS,
     MAX_RUNTIME_FACTS,
@@ -31,9 +31,9 @@ from afos_api.rule_packs.runtime_evaluation_models import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
-from afos_api.rules import engine as rule_engine
-from afos_api.rules.engine import aggregate_results, evaluate_rule
-from afos_api.rules.models import (
+from app.rules import engine as rule_engine
+from app.rules.engine import aggregate_results, evaluate_rule
+from app.models.rules import (
     AggregateResult,
     EvaluationContext,
     Fact,

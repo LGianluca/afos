@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import re
 
-from afos_api.rule_packs.approval_hashes import approval_record_record_sha256
-from afos_api.rule_packs.approval_models import (
+from app.rule_packs.approval_hashes import approval_record_record_sha256
+from app.models.approval import (
     APPROVAL_CONTRACT_VERSION,
     BLOCKING_MESSAGES,
     MAX_ATTESTATIONS,
@@ -17,9 +17,9 @@ from afos_api.rule_packs.approval_models import (
     blocking_finding_sort_key,
     evaluate_approval_violations,
 )
-from afos_api.rule_packs.candidate_models import PublicationCandidate
-from afos_api.rule_packs.publication_policy import evaluate_publication_policy
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.candidate import PublicationCandidate
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
     EVALUATOR_CONTRACT_VERSION,
     RULE_ENGINE_CONTRACT_VERSION,
@@ -28,8 +28,8 @@ from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.runner_models import TestRunReport
-from afos_api.rule_packs.test_models import validate_utc_timestamp
+from app.models.runner import TestRunReport
+from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 

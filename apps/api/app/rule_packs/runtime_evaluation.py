@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import hmac
 
-from afos_api.rule_packs.release_models import ExecutableRulePack
-from afos_api.rule_packs.runtime_evaluation_hashes import (
+from app.models.release import ExecutableRulePack
+from app.rule_packs.runtime_evaluation_hashes import (
     fact_set_sha256,
     runtime_evaluation_report_record_sha256,
 )
-from afos_api.rule_packs.runtime_evaluation_models import (
+from app.models.runtime_evaluation import (
     BLOCKING_MESSAGES,
     MAX_RUNTIME_EVIDENCE_IDS,
     MAX_RUNTIME_FACTS,
@@ -19,9 +19,9 @@ from afos_api.rule_packs.runtime_evaluation_models import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
-from afos_api.rules import engine as rule_engine
-from afos_api.rules.engine import aggregate_results, evaluate_rule
-from afos_api.rules.models import (
+from app.rules import engine as rule_engine
+from app.rules.engine import aggregate_results, evaluate_rule
+from app.models.rules import (
     AggregateResult,
     AlwaysApplicability,
     EvaluationContext,

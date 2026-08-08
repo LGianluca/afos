@@ -6,13 +6,13 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from afos_api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from afos_api.rule_packs.loader import (
+from app.rule_packs.loader import (
     DEFAULT_LIMITS,
     EditorialBoundaryError,
     LoaderLimits,
@@ -20,7 +20,7 @@ from afos_api.rule_packs.loader import (
     load_editorial_document,
     parse_editorial_yaml,
 )
-from afos_api.rule_packs.models import (
+from app.models.rule_packs import (
     IDENTIFIER_PATTERN,
     SEMVER_PATTERN,
     ArtifactDigest,
@@ -36,7 +36,7 @@ from afos_api.rule_packs.models import (
     issue_sort_key,
     validate_safe_relative_path,
 )
-from afos_api.rules.models import BindingLevel, LifecycleStatus
+from app.models.rules import BindingLevel, LifecycleStatus
 
 
 def validate_draft_rule_pack(

@@ -7,18 +7,18 @@ import math
 import sys
 from pathlib import Path
 
-from afos_api.rule_packs.candidate import load_declared_candidate_documents
-from afos_api.rule_packs.editorial_review_models import (
+from app.rule_packs.candidate import load_declared_candidate_documents
+from app.models.editorial_review import (
     EXPECTED_INTERPRETATION_COUNT,
     EditorialReviewDecisionV0,
     EditorialReviewOutcomeStatus,
     EditorialReviewPacketV0,
 )
-from afos_api.rule_packs.piemonte_editorial_review import (
+from app.rule_packs.piemonte_editorial_review import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
 )
-from afos_api.rule_packs.validator import validate_draft_rule_pack
+from app.rule_packs.validator import validate_draft_rule_pack
 
 MAX_STDIN_BYTES = 1024 * 1024
 STATIC_ERROR = "piemonte editorial review input error"
@@ -36,7 +36,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _StaticArgumentParser(
-        prog="python -m afos_api.rule_packs.piemonte_editorial_review_cli"
+        prog="python -m app.rule_packs.piemonte_editorial_review_cli"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     packet = commands.add_parser("packet")

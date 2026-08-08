@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import re
 
-from afos_api.rule_packs.candidate_models import CandidateSuiteKind, PublicationCandidate
-from afos_api.rule_packs.publication_policy_hashes import (
+from app.models.candidate import CandidateSuiteKind, PublicationCandidate
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     BLOCKING_MESSAGES,
     CANDIDATE_CONTRACT_VERSION,
     EVALUATOR_CONTRACT_VERSION,
@@ -24,14 +24,14 @@ from afos_api.rule_packs.publication_policy_models import (
     blocking_finding_sort_key,
     evaluate_policy_violations,
 )
-from afos_api.rule_packs.runner_models import (
+from app.models.runner import (
     CandidateRuleIdentity,
     CandidateSuiteIdentity,
     CandidateTestCaseIdentity,
     TestCaseKind,
     TestRunReport,
 )
-from afos_api.rule_packs.test_models import validate_utc_timestamp
+from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 

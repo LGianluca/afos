@@ -3,15 +3,15 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.release_hashes import (
     executable_rule_pack_record_projection,
     rule_pack_release_record_projection,
 )
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.release_models import ExecutableRulePack, RulePackRelease
-    from afos_api.rule_packs.release_registry_models import (
+    from app.models.release import ExecutableRulePack, RulePackRelease
+    from app.models.release_registry import (
         RulePackReleaseNotFoundRecordV0,
         RulePackReleaseRegistryEntryV0,
         RulePackReleaseRegistryV0,

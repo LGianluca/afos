@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ApprovalRecordV1,
     ApprovalRecordV1Status,
     AssuranceLevel,
@@ -18,21 +18,21 @@ from afos_api.rule_packs.approval_governance_models import (
     HumanApprovalAttestationV0,
     assurance_satisfies,
 )
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rule_packs.release_governance_models import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.models.release_governance import (
     ExecutableRulePackV1,
     RuleLifecycleTransitionV1,
     RulePackReleaseV1,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     IDENTIFIER_PATTERN,
     MAX_RULES,
     SEMVER_PATTERN,
     SHA256_PATTERN,
     ExecutableRuleEntry,
 )
-from afos_api.rule_packs.release_registry_models import RulePackReleaseActivationStatus
-from afos_api.rules.models import EvaluationContext
+from app.models.release_registry import RulePackReleaseActivationStatus
+from app.models.rules import EvaluationContext
 
 MAX_REGISTRY_ENTRIES_V1 = 1000
 MAX_REGISTRY_EXECUTABLE_RULE_ENTRIES_V1 = 100_000

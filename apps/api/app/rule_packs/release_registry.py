@@ -2,25 +2,25 @@ from __future__ import annotations
 
 import hmac
 
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_sha256,
     executable_rule_sha256,
     rule_pack_release_sha256,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     ExecutableRuleEntry,
     ExecutableRulePack,
     RuleLifecycleTransition,
     RulePackRelease,
 )
-from afos_api.rule_packs.release_registry_hashes import (
+from app.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_record_sha256,
     rule_pack_release_registry_entry_sha256,
     rule_pack_release_registry_sha256,
     rule_pack_release_resolution_record_sha256,
 )
-from afos_api.rule_packs.release_registry_models import (
+from app.models.release_registry import (
     BLOCKING_MESSAGES,
     MAX_REGISTRY_ENTRIES,
     MAX_REGISTRY_EXECUTABLE_RULE_ENTRIES,
@@ -37,7 +37,7 @@ from afos_api.rule_packs.release_registry_models import (
     RulePackReleaseResolutionRequestV0,
     RulePackReleaseResolutionStatus,
 )
-from afos_api.rules.models import EvaluationContext
+from app.models.rules import EvaluationContext
 
 
 def resolve_executable_rule_pack(

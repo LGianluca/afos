@@ -5,8 +5,8 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rules.models import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.models.rules import (
     AggregateResult,
     DateValue,
     DecimalValue,
@@ -17,7 +17,7 @@ from afos_api.rules.models import (
 )
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.runtime_evaluation_models import RuntimeEvaluationReport
+    from app.models.runtime_evaluation import RuntimeEvaluationReport
 
 HASH_CONTRACT = "afos.sha256/v0"
 

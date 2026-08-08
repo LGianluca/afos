@@ -6,44 +6,44 @@ from typing import Literal
 
 from pydantic import model_validator
 
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ApprovalRecordV1Status,
     AssuranceLevel,
     GovernanceProfile,
     assurance_satisfies,
 )
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rule_packs.case_intake_models import PreEligibilityCaseSnapshot
-from afos_api.rule_packs.pre_eligibility_dossier import _actions, _evidence_inventory, _requirements
-from afos_api.rule_packs.pre_eligibility_dossier_hashes import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.models.case_intake import PreEligibilityCaseSnapshot
+from app.rule_packs.pre_eligibility_dossier import _actions, _evidence_inventory, _requirements
+from app.rule_packs.pre_eligibility_dossier_hashes import (
     deterministic_dossier_id,
     pre_eligibility_dossier_projection,
     pre_eligibility_dossier_record_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_markdown import (
+from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     DossierScopeAndLimitations,
     PreEligibilityDossier,
     PreEligibilityDossierModel,
     PreEligibilityDossierStatus,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
+from app.rule_packs.pre_eligibility_evaluation_hashes import (
     pre_eligibility_evaluation_record_projection,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluation,
     PreEligibilityEvaluationModel,
     PreEligibilityEvaluationStatus,
 )
-from afos_api.rule_packs.release_governance_models import ExecutableRulePackV1
-from afos_api.rule_packs.runtime_evaluation_governance import (
+from app.models.release_governance import ExecutableRulePackV1
+from app.rule_packs.runtime_evaluation_governance import (
     RuntimeEvaluationReportV1,
     evaluate_executable_rule_pack_v1,
 )
-from afos_api.rule_packs.runtime_evaluation_models import RuntimeEvaluationStatus
-from afos_api.rules.models import RuleState
+from app.models.runtime_evaluation import RuntimeEvaluationStatus
+from app.models.rules import RuleState
 
 EVALUATION_GOVERNANCE_VERSION = "afos.pre-eligibility-evaluation/v1"
 DOSSIER_GOVERNANCE_VERSION = "afos.pre-eligibility-dossier/v1"
@@ -405,8 +405,8 @@ def render_pre_eligibility_dossier_markdown_v1(dossier: PreEligibilityDossierV1)
 
 
 def _expected_fact_catalog(pack: ExecutableRulePackV1):
-    from afos_api.rule_packs.pre_eligibility_evaluation import _reconstruct_fact_catalog
-    from afos_api.rule_packs.release_models import ExecutableRulePack
+    from app.rule_packs.pre_eligibility_evaluation import _reconstruct_fact_catalog
+    from app.models.release import ExecutableRulePack
 
     legacy = ExecutableRulePack.model_construct(
         **{name: getattr(pack, name) for name in ExecutableRulePack.model_fields}

@@ -9,39 +9,39 @@ import sys
 from pathlib import Path
 from threading import Lock
 
-import afos_api.rule_packs.piemonte_publication_readiness as readiness_workflow
-from afos_api.rule_packs import (
+import app.rule_packs.piemonte_publication_readiness as readiness_workflow
+from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.candidate_models import (
+from app.models.candidate import (
     CandidateBoundaryStatus,
     CandidatePreparationOutcome,
     CandidatePreparationStatus,
     PublicationCandidate,
 )
-from afos_api.rule_packs.loader import LoadedEditorialDocument
-from afos_api.rule_packs.models import DraftRulePackValidation
-from afos_api.rule_packs.publication_policy_models import (
+from app.rule_packs.loader import LoadedEditorialDocument
+from app.models.rule_packs import DraftRulePackValidation
+from app.models.publication_policy import (
     PublicationPolicyDecision,
     PublicationPolicyEvaluation,
     PublicationPolicyOutcome,
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_models import (
+from app.models.publication_readiness import (
     PublicationReadinessBundleV0,
     PublicationReadinessOutcome,
     PublicationReadinessStatus,
 )
-from afos_api.rule_packs.runner_models import (
+from app.models.runner import (
     TestRunOutcome,
     TestRunOutcomeStatus,
     TestRunReport,
     TestRunReportStatus,
 )
-from afos_api.rule_packs.test_models import (
+from app.models.test import (
     EditorialRuleTestSuiteV0,
     validate_utc_timestamp,
 )
@@ -71,7 +71,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _StaticArgumentParser(
-        prog="python -m afos_api.rule_packs.piemonte_publication_artifacts_cli",
+        prog="python -m app.rule_packs.piemonte_publication_artifacts_cli",
         add_help=False,
     )
     parser.add_argument("--pack-root", required=True)

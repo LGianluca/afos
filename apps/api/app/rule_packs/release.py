@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import re
 
-from afos_api.rule_packs.approval import evaluate_approval_record
-from afos_api.rule_packs.approval_models import (
+from app.rule_packs.approval import evaluate_approval_record
+from app.models.approval import (
     APPROVAL_CONTRACT_VERSION,
     ApprovalRecord,
     ApprovalRecordDecision,
     ApprovalRecordOutcomeStatus,
 )
-from afos_api.rule_packs.candidate_models import CandidateSuiteKind, PublicationCandidate
-from afos_api.rule_packs.publication_policy import evaluate_publication_policy
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.candidate import CandidateSuiteKind, PublicationCandidate
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
     EVALUATOR_CONTRACT_VERSION,
     RULE_ENGINE_CONTRACT_VERSION,
@@ -21,13 +21,13 @@ from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_record_sha256,
     rule_pack_release_record_sha256,
 )
-from afos_api.rule_packs.release_models import (
+from app.models.release import (
     BLOCKING_MESSAGES,
     RELEASE_CONTRACT_VERSION,
     VIOLATION_MESSAGES,
@@ -44,15 +44,15 @@ from afos_api.rule_packs.release_models import (
     blocking_finding_sort_key,
     violation_sort_key,
 )
-from afos_api.rule_packs.runner_models import (
+from app.models.runner import (
     CandidateRuleIdentity,
     CandidateSuiteIdentity,
     CandidateTestCaseIdentity,
     TestCaseKind,
     TestRunReport,
 )
-from afos_api.rule_packs.test_models import validate_utc_timestamp
-from afos_api.rules.models import BindingLevel, LifecycleStatus, Rule
+from app.models.test import validate_utc_timestamp
+from app.models.rules import BindingLevel, LifecycleStatus, Rule
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 

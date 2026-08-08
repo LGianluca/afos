@@ -3,10 +3,10 @@ from __future__ import annotations
 import hmac
 import re
 
-from afos_api.rule_packs.approval_governance_hashes import (
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     APPROVAL_GOVERNANCE_CONTRACT_VERSION,
     BLOCKING_MESSAGES,
     MAX_AUTOMATED_EVIDENCE,
@@ -23,10 +23,10 @@ from afos_api.rule_packs.approval_governance_models import (
     HumanApprovalAttestationV0,
     governance_composition_is_valid,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate_models import PublicationCandidate
-from afos_api.rule_packs.publication_policy import evaluate_publication_policy
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.approval import ApprovalDecision
+from app.models.candidate import PublicationCandidate
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.models.publication_policy import (
     CANDIDATE_CONTRACT_VERSION,
     EVALUATOR_CONTRACT_VERSION,
     RULE_ENGINE_CONTRACT_VERSION,
@@ -36,8 +36,8 @@ from afos_api.rule_packs.publication_policy_models import (
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.runner_models import TestRunReport
-from afos_api.rule_packs.test_models import validate_utc_timestamp
+from app.models.runner import TestRunReport
+from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 

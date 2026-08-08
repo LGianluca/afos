@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from afos_api.rule_packs.approval_governance import evaluate_approval_governance
-from afos_api.rule_packs.approval_governance_hashes import (
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     APPROVAL_GOVERNANCE_CONTRACT_VERSION,
     BLOCKING_MESSAGES,
     ActorKind,
@@ -23,12 +23,12 @@ from afos_api.rule_packs.approval_governance_models import (
     GovernanceRole,
     HumanApprovalAttestationV0,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate_models import PublicationCandidate
-from afos_api.rule_packs.piemonte_publication_approval_hashes import (
+from app.models.approval import ApprovalDecision
+from app.models.candidate import PublicationCandidate
+from app.rule_packs.piemonte_publication_approval_hashes import (
     final_review_packet_record_sha256,
 )
-from afos_api.rule_packs.piemonte_publication_approval_models import (
+from app.models.piemonte_publication_approval import (
     EXPECTED_PACK_ID,
     EXPECTED_PACK_VERSION,
     EXPECTED_PUBLISHER_ID,
@@ -39,17 +39,17 @@ from afos_api.rule_packs.piemonte_publication_approval_models import (
     ReviewPacketNotice,
     RuleVersionReference,
 )
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.publication_policy import (
     PublicationPolicyDecision,
     PublicationPolicyEvaluation,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_models import (
+from app.models.publication_readiness import (
     PublicationReadinessBundleV0,
     PublicationReadinessStatus,
 )
-from afos_api.rule_packs.runner_models import TestRunReport, TestRunReportStatus
-from afos_api.rule_packs.test_models import validate_utc_timestamp
+from app.models.runner import TestRunReport, TestRunReportStatus
+from app.models.test import validate_utc_timestamp
 
 MAX_RENDERED_MARKDOWN_BYTES = 64 * 1024
 

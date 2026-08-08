@@ -3,8 +3,8 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rules.models import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.models.rules import (
     AlwaysApplicability,
     DateValue,
     DecimalValue,
@@ -15,7 +15,7 @@ from afos_api.rules.models import (
 )
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.release_models import (
+    from app.models.release import (
         ExecutableRuleEntry,
         ExecutableRulePack,
         RuleLifecycleTransition,

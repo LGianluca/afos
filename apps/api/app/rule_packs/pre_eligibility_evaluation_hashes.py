@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.pre_eligibility_evaluation_models import PreEligibilityEvaluation
+    from app.models.pre_eligibility_evaluation import PreEligibilityEvaluation
 
 
 def pre_eligibility_evaluation_record_projection(**values: object) -> dict[str, object]:

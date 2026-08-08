@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.piemonte_publication_approval_models import FinalReviewPacketV0
+    from app.models.piemonte_publication_approval import FinalReviewPacketV0
 
 
 def final_review_packet_record_sha256(**values: object) -> str:

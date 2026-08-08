@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from afos_api.rule_packs.models import CompiledEditorialRule, DraftRulePackManifest
+from app.models.rule_packs import CompiledEditorialRule, DraftRulePackManifest
 
 
 def canonicalize_semantic_projection(projection: object) -> bytes:

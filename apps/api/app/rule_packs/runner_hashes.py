@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.runner_models import TestRunReport
+    from app.models.runner import TestRunReport
 
 HASH_CONTRACT = "afos.sha256/v0"
 REPORT_HASH_ARTIFACT_TYPE = "deterministic-test-run-report"

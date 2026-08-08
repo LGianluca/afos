@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rule_packs.test_models import (
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.models.test import (
     EditorialAggregateTestCase,
     EditorialFactSet,
     EditorialRuleTestCase,
@@ -15,7 +15,7 @@ from afos_api.rule_packs.test_models import (
 )
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.candidate_models import (
+    from app.models.candidate import (
         CandidateArtifactRef,
         PublicationCandidate,
     )

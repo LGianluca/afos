@@ -15,14 +15,14 @@ from collections.abc import Iterable
 from pathlib import Path
 from threading import Lock
 
-import afos_api.rule_packs.piemonte_publication_readiness as readiness_workflow
-from afos_api.rule_packs import (
+import app.rule_packs.piemonte_publication_readiness as readiness_workflow
+from app.rule_packs import (
     inspect_rule_pack_root,
     load_declared_candidate_documents,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.approval_governance_models import (
+from app.models.approval_governance import (
     ActorKind,
     ApprovalGovernanceOutcome,
     ApprovalGovernanceOutcomeStatus,
@@ -34,43 +34,43 @@ from afos_api.rule_packs.approval_governance_models import (
     GovernanceRole,
     HumanApprovalAttestationV0,
 )
-from afos_api.rule_packs.approval_models import ApprovalDecision
-from afos_api.rule_packs.candidate_models import (
+from app.models.approval import ApprovalDecision
+from app.models.candidate import (
     CandidatePreparationOutcome,
     CandidatePreparationStatus,
     PublicationCandidate,
 )
-from afos_api.rule_packs.loader import LoadedEditorialDocument
-from afos_api.rule_packs.piemonte_publication_approval import (
+from app.rule_packs.loader import LoadedEditorialDocument
+from app.rule_packs.piemonte_publication_approval import (
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
     build_piemonte_human_approval_attestation,
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from afos_api.rule_packs.piemonte_publication_approval_models import FinalReviewPacketV0
-from afos_api.rule_packs.publication_policy_models import (
+from app.models.piemonte_publication_approval import FinalReviewPacketV0
+from app.models.publication_policy import (
     PublicationPolicyDecision,
     PublicationPolicyEvaluation,
     PublicationPolicyOutcome,
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
-from afos_api.rule_packs.publication_readiness_models import (
+from app.models.publication_readiness import (
     PublicationReadinessBundleV0,
     PublicationReadinessOutcome,
     PublicationReadinessStatus,
 )
-from afos_api.rule_packs.release_governance import build_publication_release_v1
-from afos_api.rule_packs.release_governance_models import PublicationReleaseOutcomeV1
-from afos_api.rule_packs.release_models import PublicationReleaseOutcomeStatus
-from afos_api.rule_packs.runner_models import (
+from app.rule_packs.release_governance import build_publication_release_v1
+from app.models.release_governance import PublicationReleaseOutcomeV1
+from app.models.release import PublicationReleaseOutcomeStatus
+from app.models.runner import (
     TestRunOutcome,
     TestRunOutcomeStatus,
     TestRunReport,
     TestRunReportStatus,
 )
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0, validate_utc_timestamp
+from app.models.test import EditorialRuleTestSuiteV0, validate_utc_timestamp
 
 MAX_ARGV_ITEMS = 16
 MAX_PATH_CHARS = 1024
@@ -138,7 +138,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _StaticArgumentParser(
-        prog="python -m afos_api.rule_packs.piemonte_publication_release_cli",
+        prog="python -m app.rule_packs.piemonte_publication_release_cli",
         add_help=False,
     )
     parser.add_argument("--approval-dir", required=True)

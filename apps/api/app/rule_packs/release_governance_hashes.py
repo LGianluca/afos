@@ -3,11 +3,11 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
-from afos_api.rule_packs.release_hashes import executable_rule_entry_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.release_hashes import executable_rule_entry_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.release_governance_models import (
+    from app.models.release_governance import (
         ExecutableRulePackV1,
         RulePackReleaseV1,
     )

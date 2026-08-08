@@ -3,11 +3,11 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.loader import LoadedEditorialDocument
-    from afos_api.rule_packs.publication_readiness_models import (
+    from app.rule_packs.loader import LoadedEditorialDocument
+    from app.models.publication_readiness import (
         PublicationReadinessBundleV0,
     )
 

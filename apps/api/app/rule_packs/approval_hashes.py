@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.approval_models import ApprovalAttestationV0, ApprovalRecord
+    from app.models.approval import ApprovalAttestationV0, ApprovalRecord
 
 HASH_CONTRACT = "afos.sha256/v0"
 ATTESTATION_ARTIFACT_TYPE = "approval-attestation"

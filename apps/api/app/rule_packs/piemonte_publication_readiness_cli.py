@@ -5,16 +5,16 @@ import json
 import sys
 from pathlib import Path
 
-from afos_api.rule_packs import (
+from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from afos_api.rule_packs.piemonte_publication_readiness import (
+from app.rule_packs.piemonte_publication_readiness import (
     build_piemonte_publication_readiness,
 )
-from afos_api.rule_packs.publication_readiness_models import PublicationReadinessStatus
-from afos_api.rule_packs.test_models import EditorialRuleTestSuiteV0
+from app.models.publication_readiness import PublicationReadinessStatus
+from app.models.test import EditorialRuleTestSuiteV0
 
 
 class _CliInputError(ValueError):
@@ -29,7 +29,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _StaticArgumentParser(
-        prog="python -m afos_api.rule_packs.piemonte_publication_readiness_cli"
+        prog="python -m app.rule_packs.piemonte_publication_readiness_cli"
     )
     parser.add_argument("--pack-root", type=Path, required=True)
     parser.add_argument("--candidate-id", required=True)

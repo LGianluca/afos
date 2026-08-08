@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from afos_api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
-    from afos_api.rule_packs.editorial_review_models import (
+    from app.models.editorial_review import (
         EditorialInterpretationSnapshotV0,
         EditorialReviewDecisionV0,
         EditorialReviewPacketV0,

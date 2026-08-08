@@ -6,14 +6,14 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from afos_api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     artifact_set_sha256,
     candidate_record_sha256,
     source_sha256,
     test_case_semantic_sha256,
     test_suite_semantic_sha256,
 )
-from afos_api.rule_packs.candidate_models import (
+from app.models.candidate import (
     FINDING_MESSAGES,
     CandidateArtifactKind,
     CandidateArtifactRef,
@@ -33,13 +33,13 @@ from afos_api.rule_packs.candidate_models import (
     candidate_contract_violations,
     candidate_finding_sort_key,
 )
-from afos_api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from afos_api.rule_packs.loader import (
+from app.rule_packs.loader import (
     DEFAULT_LIMITS,
     EditorialBoundaryError,
     LoadedEditorialDocument,
@@ -48,20 +48,20 @@ from afos_api.rule_packs.loader import (
     load_editorial_document,
     parse_editorial_yaml,
 )
-from afos_api.rule_packs.models import (
+from app.models.rule_packs import (
     DraftRulePackValidation,
     IssueCode,
     IssueSeverity,
     SourceVerificationStatus,
     validate_safe_relative_path,
 )
-from afos_api.rule_packs.test_models import (
+from app.models.test import (
     EditorialAggregateTestSuiteV0,
     EditorialRuleTestSuiteV0,
     EditorialTestSuite,
     validate_utc_timestamp,
 )
-from afos_api.rules.models import BindingLevel, LifecycleStatus
+from app.models.rules import BindingLevel, LifecycleStatus
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")

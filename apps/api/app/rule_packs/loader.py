@@ -26,7 +26,7 @@ from yaml.tokens import (
     TagToken,
 )
 
-from afos_api.rule_packs.models import (
+from app.models.rule_packs import (
     DeclaredPathError,
     IssueCode,
     validate_safe_relative_path,

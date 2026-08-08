@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import hmac
 
-from afos_api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_sha256,
     document_catalog_sha256,
 )
-from afos_api.rule_packs.case_intake_models import PreEligibilityCaseSnapshot
-from afos_api.rule_packs.pre_eligibility_dossier_hashes import (
+from app.models.case_intake import PreEligibilityCaseSnapshot
+from app.rule_packs.pre_eligibility_dossier_hashes import (
     deterministic_dossier_id,
     pre_eligibility_dossier_record_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_dossier_models import (
+from app.models.pre_eligibility_dossier import (
     DOSSIER_FINDING_MESSAGES,
     MAX_DOSSIER_ACTIONS,
     MAX_DOSSIER_EVIDENCE,
@@ -29,25 +29,25 @@ from afos_api.rule_packs.pre_eligibility_dossier_models import (
     RequirementClassification,
     RequirementFinding,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
-from afos_api.rule_packs.pre_eligibility_evaluation_hashes import (
+from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.rule_packs.pre_eligibility_evaluation_hashes import (
     pre_eligibility_evaluation_sha256,
 )
-from afos_api.rule_packs.pre_eligibility_evaluation_models import (
+from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationOutcome,
     PreEligibilityEvaluationStatus,
 )
-from afos_api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_sha256,
     executable_rule_sha256,
 )
-from afos_api.rule_packs.release_models import ExecutableRulePack
-from afos_api.rule_packs.runtime_evaluation_hashes import (
+from app.models.release import ExecutableRulePack
+from app.rule_packs.runtime_evaluation_hashes import (
     fact_set_sha256,
     runtime_evaluation_report_sha256,
 )
-from afos_api.rules.models import PredicateApplicability, RuleEvaluationStage, RuleState
+from app.models.rules import PredicateApplicability, RuleEvaluationStage, RuleState
 
 
 def build_pre_eligibility_dossier(
