@@ -6,13 +6,13 @@ from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from afos_api.application.governed_pre_eligibility import (
+from app.workflows.governed_pre_eligibility import (
     GovernedPreEligibilityApiRequest,
     GovernedPreEligibilityOutcome,
     execute_governed_pre_eligibility_workflow,
 )
-from afos_api.application.pre_eligibility_models import ApiErrorCode
-from afos_api.routes.pre_eligibility import (
+from app.schemas.pre_eligibility import ApiErrorCode
+from app.api.v1.pre_eligibility import (
     MAX_API_REQUEST_BYTES,
     _bounded_body,
     _error,
@@ -20,7 +20,7 @@ from afos_api.routes.pre_eligibility import (
     _reject_constant,
     _unique_object,
 )
-from afos_api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
     load_server_controlled_governed_registry,
 )

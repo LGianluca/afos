@@ -6,19 +6,19 @@ from collections.abc import Iterable
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
-from afos_api.application.pre_eligibility_models import (
+from app.schemas.pre_eligibility import (
     API_ERROR_MESSAGES,
     ApiError,
     ApiErrorCode,
     PreEligibilityApiRequest,
 )
-from afos_api.application.registry_backed_pre_eligibility import (
+from app.workflows.registry_backed_pre_eligibility import (
     execute_registry_backed_pre_eligibility_workflow,
 )
-from afos_api.application.registry_backed_pre_eligibility_models import (
+from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityOutcome,
 )
-from afos_api.routes.registry_provider import (
+from app.api.v1.registry_provider import (
     RegistryProvider,
     load_server_controlled_registry,
 )
