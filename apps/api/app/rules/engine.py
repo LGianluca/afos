@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from afos_api.rules.models import (
+from app.models.rules import (
     AggregateReasonCode,
     AggregateResult,
     AggregateState,

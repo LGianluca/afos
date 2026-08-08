@@ -1,5 +1,5 @@
-from afos_api.rules.engine import RuleNotExecutableError, aggregate_results, evaluate_rule
-from afos_api.rules.models import (
+from app.rules.engine import RuleNotExecutableError, aggregate_results, evaluate_rule
+from app.models.rules import (
     AggregateReasonCode,
     AggregateResult,
     AggregateState,
