@@ -9,12 +9,12 @@ from collections.abc import Iterable
 from enum import StrEnum
 from pathlib import Path
 
-from afos_api.routes.registry_provider import load_server_controlled_registry
-from afos_api.rule_packs.release_registry_governance import (
+from app.api.v1.registry_provider import load_server_controlled_registry
+from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
     load_server_controlled_governed_registry,
 )
-from afos_api.rule_packs.release_registry_models import RulePackReleaseRegistryV0
+from app.models.release_registry import RulePackReleaseRegistryV0
 
 MAX_REGISTRY_FILE_BYTES = 8 * 1024 * 1024
 
