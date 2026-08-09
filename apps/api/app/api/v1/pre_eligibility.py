@@ -82,8 +82,10 @@ async def _bounded_body(request: Request) -> bytes | None:
 async def _create_pre_eligibility_dossier(
     request: Request,
     response: Response,
-    registry_provider: RegistryProvider,
+    registry_provider: RegistryProvider | None,
 ) -> RegistryBackedPreEligibilityOutcome | JSONResponse:
+    if registry_provider is None:
+        return _error(503, ApiErrorCode.SERVICE_UNAVAILABLE)
     if not _has_supported_content_type(request.headers.get("content-type")):
         return _error(415, ApiErrorCode.UNSUPPORTED_MEDIA_TYPE)
 
@@ -137,10 +139,10 @@ async def _create_pre_eligibility_dossier(
     return outcome
 
 
-def create_pre_eligibility_router(registry_provider: RegistryProvider) -> APIRouter:
+def create_pre_eligibility_router(registry_provider: RegistryProvider | None) -> APIRouter:
     router = APIRouter(tags=["pre-eligibility"])
 
-    def provide_registry_provider() -> RegistryProvider:
+    def provide_registry_provider() -> RegistryProvider | None:
         return registry_provider
 
     provider_dependency = Depends(provide_registry_provider)
@@ -162,6 +164,7 @@ def create_pre_eligibility_router(registry_provider: RegistryProvider) -> APIRou
             400: {"model": ApiError, "description": "Invalid JSON or request contract"},
             413: {"model": ApiError, "description": "Request body exceeds the v0 limit"},
             415: {"model": ApiError, "description": "Unsupported media type"},
+            503: {"model": ApiError, "description": "Legacy capability not configured"},
             500: {"model": ApiError, "description": "Internal workflow boundary failure"},
         },
         openapi_extra={
@@ -178,7 +181,7 @@ def create_pre_eligibility_router(registry_provider: RegistryProvider) -> APIRou
     async def create_pre_eligibility_dossier(
         request: Request,
         response: Response,
-        supplied_provider: RegistryProvider = provider_dependency,
+        supplied_provider: RegistryProvider | None = provider_dependency,
     ) -> RegistryBackedPreEligibilityOutcome | JSONResponse:
         return await _create_pre_eligibility_dossier(request, response, supplied_provider)
 

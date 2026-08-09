@@ -13,10 +13,7 @@ from app.adapters.release_registry_json_file import (
     load_release_registry_json_file,
 )
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
-from app.api.v1.registry_provider import (
-    StaticRegistryProvider,
-    get_rule_pack_release_registry_provider,
-)
+from app.api.v1.registry_provider import StaticRegistryProvider
 from app.api.v2.pre_eligibility import (
     StaticGovernedRegistryProvider,
     create_pre_eligibility_v2_router,
@@ -31,6 +28,7 @@ REGISTRY_PATH_ENVIRONMENT_VARIABLE = "AFOS_RULE_PACK_RELEASE_REGISTRY_PATH"
 GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE = (
     "AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH"
 )
+_ENVIRONMENT_VALUE_MISSING = object()
 
 
 def _openapi_schema(application: FastAPI) -> dict[str, object]:
@@ -63,9 +61,7 @@ def create_app(
     governed_registry: RulePackReleaseRegistryV1 | None = None,
 ) -> FastAPI:
     registry_provider = (
-        get_rule_pack_release_registry_provider()
-        if registry is None
-        else StaticRegistryProvider(registry)
+        None if registry is None else StaticRegistryProvider(registry)
     )
     application = FastAPI(
         title="AFOS Domain API",
@@ -90,45 +86,53 @@ def create_app(
     return application
 
 
-def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
-    source = os.environ if environ is None else environ
+def _configured_registry_path(source: Mapping[str, str], variable: str) -> Path | None:
     try:
-        configured_path = source.get(REGISTRY_PATH_ENVIRONMENT_VARIABLE)
+        configured_path = source.get(variable, _ENVIRONMENT_VALUE_MISSING)
     except Exception:
         raise RegistryAdapterError(RegistryAdapterErrorCode.PATH_INVALID) from None
-    if configured_path is None:
-        raise RegistryAdapterError(RegistryAdapterErrorCode.CONFIGURATION_MISSING)
+    if configured_path is _ENVIRONMENT_VALUE_MISSING:
+        return None
     try:
         if type(configured_path) is not str:
             raise TypeError
         if not configured_path.strip() or "\x00" in configured_path:
             raise ValueError
-        path = Path(configured_path)
+        return Path(configured_path)
     except Exception:
         raise RegistryAdapterError(RegistryAdapterErrorCode.PATH_INVALID) from None
-    registry = load_release_registry_json_file(path)
+
+
+def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
+    source = os.environ if environ is None else environ
+    registry_path = _configured_registry_path(source, REGISTRY_PATH_ENVIRONMENT_VARIABLE)
+    governed_registry_path = _configured_registry_path(
+        source, GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE
+    )
+    if registry_path is None and governed_registry_path is None:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.CONFIGURATION_MISSING)
     try:
-        governed_configured_path = (
-            source.get(GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE)
-            if any(
-                key == GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE
-                for key in source
-            )
-            else None
+        registry = (
+            None if registry_path is None else load_release_registry_json_file(registry_path)
         )
+    except RegistryAdapterError as error:
+        if type(error) is RegistryAdapterError and type(error.code) is RegistryAdapterErrorCode:
+            raise RegistryAdapterError(error.code) from None
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
     except Exception:
-        raise RegistryAdapterError(RegistryAdapterErrorCode.PATH_INVALID) from None
-    governed_registry = None
-    if governed_configured_path is not None:
-        try:
-            if type(governed_configured_path) is not str:
-                raise TypeError
-            if not governed_configured_path.strip() or "\x00" in governed_configured_path:
-                raise ValueError
-            governed_path = Path(governed_configured_path)
-        except Exception:
-            raise RegistryAdapterError(RegistryAdapterErrorCode.PATH_INVALID) from None
-        governed_registry = load_governed_release_registry_json_file(governed_path)
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
+    try:
+        governed_registry = (
+            None
+            if governed_registry_path is None
+            else load_governed_release_registry_json_file(governed_registry_path)
+        )
+    except RegistryAdapterError as error:
+        if type(error) is RegistryAdapterError and type(error.code) is RegistryAdapterErrorCode:
+            raise RegistryAdapterError(error.code) from None
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
+    except Exception:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
     return create_app(registry=registry, governed_registry=governed_registry)
 
 
