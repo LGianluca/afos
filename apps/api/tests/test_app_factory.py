@@ -90,7 +90,12 @@ def test_create_app_does_not_read_registry_environment_or_store_provider_in_stat
     monkeypatch.setattr(os, "environ", HostileRegistryEnvironment(os.environ))
     application = create_app()
     assert application.state._state == {}
-    assert {route.path for route in application.routes} >= {
+    route_paths = {
+        path
+        for route in application.routes
+        if isinstance((path := getattr(route, "path", None)), str)
+    }
+    assert route_paths >= {
         "/health",
         "/openapi.json",
         URL,
