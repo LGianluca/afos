@@ -18,7 +18,7 @@ from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
     load_server_controlled_governed_registry,
 )
-from app.schemas.pre_eligibility import ApiErrorCode
+from app.schemas.pre_eligibility import ApiError, ApiErrorCode
 from app.workflows.governed_pre_eligibility import (
     GovernedPreEligibilityApiRequest,
     GovernedPreEligibilityOutcome,
@@ -41,11 +41,13 @@ class StaticGovernedRegistryProvider:
         return self.registry
 
 
-def _unconfigured():
-    return None
-
-
-async def _create(request: Request, response: Response, provider: GovernedRegistryProvider):
+async def _create(
+    request: Request,
+    response: Response,
+    provider: GovernedRegistryProvider | None,
+):
+    if provider is None:
+        return _error(503, ApiErrorCode.SERVICE_UNAVAILABLE)
     if not _has_supported_content_type(request.headers.get("content-type")):
         return _error(415, ApiErrorCode.UNSUPPORTED_MEDIA_TYPE)
     content_length = request.headers.get("content-length")
@@ -92,9 +94,12 @@ async def _create(request: Request, response: Response, provider: GovernedRegist
 
 
 def create_pre_eligibility_v2_router(provider: GovernedRegistryProvider | None = None) -> APIRouter:
-    selected = provider or _unconfigured
     router = APIRouter(tags=["pre-eligibility-governed"])
-    dependency = Depends(lambda: selected)
+
+    def provide_registry_provider() -> GovernedRegistryProvider | None:
+        return provider
+
+    dependency = Depends(provide_registry_provider)
 
     @router.post(
         "/v2/pre-eligibility/dossiers",
@@ -105,6 +110,13 @@ def create_pre_eligibility_v2_router(provider: GovernedRegistryProvider | None =
             "HUMAN_CONFIRMED assurance. No legacy or PROVISIONAL fallback is performed."
         ),
         deprecated=False,
+        responses={
+            400: {"model": ApiError, "description": "Invalid JSON or request contract"},
+            413: {"model": ApiError, "description": "Request body exceeds the v1 limit"},
+            415: {"model": ApiError, "description": "Unsupported media type"},
+            500: {"model": ApiError, "description": "Internal workflow boundary failure"},
+            503: {"model": ApiError, "description": "Governed capability not configured"},
+        },
         openapi_extra={
             "requestBody": {
                 "required": True,

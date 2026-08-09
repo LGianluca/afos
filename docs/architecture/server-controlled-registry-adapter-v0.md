@@ -47,15 +47,21 @@ operativo, path, contenuto e dettagli Pydantic non attraversano il boundary.
 
 ## Composition e lifecycle
 
-`create_app(registry=None)` costruisce una nuova app, una nuova dependency e una cache
-OpenAPI per invocazione. Senza registry conserva `/health` e fa fallire il dossier con
-il 500 statico esistente. Con un registry costruisce un provider frozen che restituisce
-sempre lo stesso snapshot rivalidato.
+`create_app(registry=None, governed_registry=None)` costruisce una nuova app, dependency
+isolate e una cache OpenAPI per invocazione senza consultare le variabili AFOS dei
+registry. Entrambi i router restano registrati. Senza il provider richiesto, la
+capability interessata
+risponde prima del body con il 503 statico `SERVICE_UNAVAILABLE`; con un registry
+costruisce un provider frozen che restituisce sempre lo stesso snapshot rivalidato.
 
-`create_configured_app(environ=None)` legge una sola volta
-`AFOS_RULE_PACK_RELEASE_REGISTRY_PATH`, carica il file e delega a `create_app`. Mapping
-espliciti rendono i test indipendenti da `os.environ`. Configurazione assente o
-invalida interrompe il bootstrap; non esiste fallback al provider non configurato.
+`create_configured_app(environ=None)` legge separatamente e una sola volta
+`AFOS_RULE_PACK_RELEASE_REGISTRY_PATH` e
+`AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH`. Almeno uno deve essere presente e
+soltanto il loader della versione configurata viene invocato. Mapping espliciti
+rendono i test indipendenti da `os.environ`. Ogni path configurato ma invalido
+interrompe il bootstrap anche quando l'altro è valido; non esistono fallback o
+conversioni fra versioni. Eccezioni estranee al contratto statico del loader sono
+sanitizzate dalla composition root come `REGISTRY_INCOHERENT`.
 
 Il file non viene riaperto durante le request. Modifiche successive diventano
 osservabili soltanto dopo un nuovo bootstrap. Non esistono watcher o hot reload.

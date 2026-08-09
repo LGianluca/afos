@@ -142,6 +142,7 @@ class ApiErrorCode(StrEnum):
     INVALID_REQUEST = "INVALID_REQUEST"
     REQUEST_TOO_LARGE = "REQUEST_TOO_LARGE"
     UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
+    SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
 
@@ -150,6 +151,7 @@ API_ERROR_MESSAGES = {
     ApiErrorCode.INVALID_REQUEST: "request does not match the API contract",
     ApiErrorCode.REQUEST_TOO_LARGE: "request body exceeds the size limit",
     ApiErrorCode.UNSUPPORTED_MEDIA_TYPE: "content type must be application/json",
+    ApiErrorCode.SERVICE_UNAVAILABLE: "pre-eligibility service is unavailable",
     ApiErrorCode.INTERNAL_ERROR: "pre-eligibility request processing did not complete",
 }
 

@@ -118,10 +118,12 @@ Lo stdout è direttamente accettato da
 composition `create_app(governed_registry=...)` usata dall'API v2. Non esiste
 fallback o conversione verso registry v0.
 
-`create_configured_app` richiede attualmente anche
-`AFOS_RULE_PACK_RELEASE_REGISTRY_PATH` v0 prima dell'eventuale path governed. Il
-bootstrap v2-only non è quindi supportato dalla composition root configurata e non
-viene dichiarato o modificato da PR27.
+`create_configured_app` può ricevere il solo
+`AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH`. In questo handoff v2-only invoca
+esclusivamente il loader v1, costruisce il provider governed e lascia il router v1
+esposto ma non operativo: una request v1 riceve il 503 statico prima del body. Se sono
+configurati entrambi i path, ogni snapshot resta affidato esclusivamente alla propria
+capability e l'invalidità di uno interrompe il bootstrap senza fallback.
 
 Lo snapshot non costituisce deployment. L'adapter lo legge soltanto da un path
 server-controlled predisposto separatamente e l'applicazione richiede un nuovo
