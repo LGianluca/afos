@@ -86,7 +86,7 @@ I cinque artifact upstream richiesti da `packet` possono essere esportati, con u
 sola esecuzione dei boundary produttivi, tramite:
 
 ```text
-python -m afos_api.rule_packs.piemonte_publication_artifacts_cli
+python -m app.rule_packs.piemonte_publication_artifacts_cli
 ```
 
 La CLI emette esclusivamente l'envelope readiness/candidate/test report/policy/policy
@@ -98,7 +98,7 @@ Non produce evidence, attestazioni o approval.
 La CLI è:
 
 ```text
-python -m afos_api.rule_packs.piemonte_publication_approval_cli <comando>
+python -m app.rule_packs.piemonte_publication_approval_cli <comando>
 ```
 
 1. `packet`: inviare su stdin readiness bundle, candidate, test report, policy

@@ -33,7 +33,7 @@ operativo autorizzato. Il file temporaneo deve risiedere nella stessa directory 
 nome definitivo. La cattura binaria può usare la redirezione nativa di `cmd.exe`:
 
 ```powershell
-cmd.exe /d /s /c "python -X utf8 -m afos_api.rule_packs.piemonte_publication_release_cli --approval-dir `"$approvalDir`" --pack-root `"$packRoot`" --release-id IT.PIE.VDPMI2026.0.2.1.RELEASE.001 --released-at $releasedAt --released-by YEPA_RESEARCH_GIANLUCA_LAMMINO --decision-record-id IT.PIE.VDPMI2026.0.2.1.PUBLICATION-RELEASE-DECISION.001 1> `"$releaseDir\03-publication-release-outcome.json.tmp`""
+cmd.exe /d /s /c "python -X utf8 -m app.rule_packs.piemonte_publication_release_cli --approval-dir `"$approvalDir`" --pack-root `"$packRoot`" --release-id IT.PIE.VDPMI2026.0.2.1.RELEASE.001 --released-at $releasedAt --released-by YEPA_RESEARCH_GIANLUCA_LAMMINO --decision-record-id IT.PIE.VDPMI2026.0.2.1.PUBLICATION-RELEASE-DECISION.001 1> `"$releaseDir\03-publication-release-outcome.json.tmp`""
 $exitCode = $LASTEXITCODE
 if ($exitCode -ne 0) { throw 'Publication release did not complete' }
 ```

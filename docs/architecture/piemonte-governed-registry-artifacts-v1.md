@@ -3,7 +3,7 @@
 ## Interfaccia
 
 ```text
-python -m afos_api.rule_packs.piemonte_governed_registry_artifacts_cli \
+python -m app.rule_packs.piemonte_governed_registry_artifacts_cli \
   --approval-dir ABSOLUTE_PATH \
   --release-dir ABSOLUTE_PATH \
   --pack-root ABSOLUTE_PATH \

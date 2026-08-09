@@ -5,7 +5,7 @@
 La CLI produttiva è:
 
 ```text
-python -m afos_api.rule_packs.piemonte_publication_release_cli \
+python -m app.rule_packs.piemonte_publication_release_cli \
   --approval-dir ABSOLUTE_APPROVAL_DIRECTORY \
   --pack-root ABSOLUTE_RULE_PACK_DIRECTORY \
   --release-id RELEASE_ID \

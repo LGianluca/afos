@@ -36,7 +36,7 @@ statici, senza concatenare cause upstream.
 La CLI è disponibile come:
 
 ```text
-python -m afos_api.rule_packs.piemonte_publication_readiness_cli
+python -m app.rule_packs.piemonte_publication_readiness_cli
 ```
 
 Richiede `--pack-root` e tutti i metadata dei tre boundary. Carica esclusivamente tramite
