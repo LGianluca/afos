@@ -95,12 +95,7 @@ def test_create_app_does_not_read_registry_environment_or_store_provider_in_stat
         for route in application.routes
         if isinstance((path := getattr(route, "path", None)), str)
     }
-    assert route_paths >= {
-        "/health",
-        "/openapi.json",
-        URL,
-        V2_URL,
-    }
+    assert route_paths >= {"/health", "/openapi.json"}
     assert set(application.openapi()["paths"]) >= {"/health", URL, V2_URL}
 
 
