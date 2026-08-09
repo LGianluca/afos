@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from fastapi.testclient import TestClient
+from pre_eligibility_api_builders import api_registry
+from pydantic import ValidationError
 
 from app.main import create_app
+from app.models.pre_eligibility import ApiError, ApiErrorCode
 
 app = create_app()
 
@@ -24,7 +28,7 @@ def test_openapi_declares_request_outcome_and_static_errors_without_sensitive_ex
     snapshot_schema = schema["components"]["schemas"]["PreEligibilityCaseSnapshot"]
     assert {"measure_id", "measure_version"}.issubset(snapshot_schema["required"])
     assert snapshot_schema["properties"]["measure_version"]["maxLength"] == 100
-    assert set(operation["responses"]) >= {"200", "400", "413", "415", "500"}
+    assert set(operation["responses"]) >= {"200", "400", "413", "415", "500", "503"}
     serialized = json.dumps(operation).lower()
     for status in ("completed", "not_found", "blocked"):
         assert status in serialized
@@ -55,3 +59,44 @@ def test_every_local_openapi_reference_resolves_as_a_json_pointer():
                 visit(nested)
 
     visit(schema)
+
+
+def test_openapi_keeps_both_capabilities_and_declares_static_unavailability() -> None:
+    unconfigured = create_app().openapi()
+    configured = create_app(registry=api_registry()).openapi()
+    assert unconfigured == configured
+    assert unconfigured == create_app().openapi()
+    paths = unconfigured["paths"]
+    legacy = paths["/v1/pre-eligibility/dossiers"]["post"]
+    governed = paths["/v2/pre-eligibility/dossiers"]["post"]
+    assert legacy["deprecated"] is True
+    assert governed.get("deprecated") is not True
+    for operation in (legacy, governed):
+        assert {"500", "503"}.issubset(operation["responses"])
+        unavailable = operation["responses"]["503"]
+        assert unavailable["content"]["application/json"]["schema"] == {
+            "$ref": "#/components/schemas/ApiError"
+        }
+    error_codes = unconfigured["components"]["schemas"]["ApiErrorCode"]["enum"]
+    assert error_codes.count("SERVICE_UNAVAILABLE") == 1
+
+
+def test_service_unavailable_error_model_remains_strict_frozen_and_extra_forbid() -> None:
+    assert ApiError.model_config["strict"] is True
+    assert ApiError.model_config["frozen"] is True
+    assert ApiError.model_config["extra"] == "forbid"
+    expected = ApiError(
+        code=ApiErrorCode.SERVICE_UNAVAILABLE,
+        message="pre-eligibility service is unavailable",
+    )
+    assert expected.model_dump_json() == (
+        '{"schema_version":"afos.api-error/v0","code":"SERVICE_UNAVAILABLE",'
+        '"message":"pre-eligibility service is unavailable"}'
+    )
+    with pytest.raises(ValidationError):
+        ApiError.model_validate(
+            {
+                **expected.model_dump(mode="python"),
+                "sensitive_detail": "C:/private/customer.json",
+            }
+        )
