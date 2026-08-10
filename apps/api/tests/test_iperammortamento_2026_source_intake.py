@@ -156,7 +156,7 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
     },
 }
 EXPECTED_SEMANTIC_SHA256 = (
-    "36c5d108b69f38450204a94d4ea9e3dbd39d8373a10829159541bcd7d0fdf71f"
+    "906709495c2117bd79c4d4dcbf390dda493d5c2d6f6c5d95ebf5f77fcf4d0378"
 )
 ALLOWED_AUTHORITIES = {"www.gazzettaufficiale.it", "www.mimit.gov.it"}
 EXPECTED_DOCUMENTED_LOCATORS = (
@@ -193,12 +193,13 @@ def test_manifest_loads_through_product_draft_validator() -> None:
 
     assert manifest.schema_version == "afos.rule-pack/v0"
     assert manifest.pack_id == "IT.NAT.IPERAMM2026"
-    assert manifest.pack_version == "0.1.0"
+    assert manifest.pack_version == "0.2.0"
     assert manifest.measure_id == "IT.NAT.IPERAMM2026"
     assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert manifest.lifecycle_status == "DRAFT"
     assert manifest.binding_level == "UNVALIDATED"
-    assert manifest.interpretations == ()
+    assert len(manifest.interpretations) == 12
+    assert all(item.status.value == "DRAFT" for item in manifest.interpretations)
     assert manifest.rule_files == ()
     assert manifest.test_vector_files == ()
     assert validation.compiled_rules == ()
@@ -268,7 +269,7 @@ def test_source_intake_documents_keep_non_executable_boundary_explicit() -> None
 
     required_readme_statements = (
         "DRAFT / UNVALIDATED",
-        "non definitivo, non approvato e non eseguibile",
+        "12 interpretazioni di pre-ammissibilità `DRAFT`",
         "IT.NAT",
         "fotografia del corpus",
         "testo originario e non consolidato",
@@ -281,6 +282,8 @@ def test_source_intake_documents_keep_non_executable_boundary_explicit() -> None
         "Procedura GSE",
         "Controlli post-fruizione e decadenza",
         "Transizione 5.0",
+        "guardrail negativo",
+        "articolo 109, commi 1 e 2, TUIR",
     )
     required_architecture_statements = (
         "nuova convenzione di giurisdizione nazionale",
