@@ -14,6 +14,8 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
 from sqlalchemy.exc import InvalidRequestError
 
+import app.models.password_credential  # noqa: F401
+import app.models.user  # noqa: F401
 from alembic import command
 from app.db.base import NAMING_CONVENTION, Base
 from app.db.session import (
@@ -26,7 +28,7 @@ from app.db.session import (
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260810_0001"
+REVISION = "20260810_0002"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -343,15 +345,18 @@ def test_check_constraints_require_explicit_names() -> None:
     assert str(check.name) == "ck_named_check_positive_value"
 
 
-def test_alembic_configuration_and_empty_baseline_are_exact() -> None:
+def test_alembic_configuration_and_authentication_metadata_are_exact() -> None:
     config = Config(str(ALEMBIC_CONFIG))
     scripts = ScriptDirectory.from_config(config)
     revision = scripts.get_current_head()
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision is None
-    assert Base.metadata.tables == {}
+    assert script.down_revision == "20260810_0001"
+    assert set(Base.metadata.tables) == {
+        "users",
+        "password_credentials",
+    }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
 
@@ -366,7 +371,46 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
     sql = output.getvalue()
     assert REVISION in sql
     assert "CREATE TABLE alembic_version" in sql
-    assert "CREATE TABLE" not in sql.replace("CREATE TABLE alembic_version", "")
+    for table_name in Base.metadata.tables:
+        assert f"CREATE TABLE {table_name}" in sql
+    for constraint_name in (
+        "pk_users",
+        "uq_users_email_normalized",
+        "ck_users_email_normalized_lowercase",
+        "pk_password_credentials",
+        "fk_password_credentials_user_id_users",
+        "ck_password_credentials_password_hash_argon2id",
+    ):
+        assert f"CONSTRAINT {constraint_name}" in sql
+    assert "CREATE INDEX" not in sql
+    assert "user_sessions" not in sql
+    assert "password_reset_tokens" not in sql
+
+
+def test_offline_downgrade_removes_only_the_foundation_in_dependency_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = StringIO()
+    monkeypatch.setenv(
+        "AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos"
+    )
+    command.downgrade(
+        Config(str(ALEMBIC_CONFIG), output_buffer=output),
+        "20260810_0002:base",
+        sql=True,
+    )
+    sql = output.getvalue()
+    drops = [
+        "DROP TABLE password_credentials",
+        "DROP TABLE users",
+        "DROP TYPE user_status",
+    ]
+    assert all(statement in sql for statement in drops)
+    assert [sql.index(statement) for statement in drops] == sorted(
+        sql.index(statement) for statement in drops
+    )
+    assert "user_sessions" not in sql
+    assert "password_reset_tokens" not in sql
 
 
 def test_import_does_not_read_environment_or_create_engine() -> None:
@@ -384,7 +428,11 @@ def forbidden_engine(*args, **kwargs):
 
 os.environ = HostileEnvironment()
 sqlalchemy.create_engine = forbidden_engine
+import app.core.identity
+import app.core.security
 import app.db
+import app.models.password_credential
+import app.models.user
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
@@ -418,10 +466,16 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
     config = Config(str(ALEMBIC_CONFIG))
     engine = create_engine_from_url(database_url_from_env())
     try:
-        assert inspect(engine).get_table_names() == []
+        if inspect(engine).get_table_names():
+            command.downgrade(config, "base")
+        assert inspect(engine).get_table_names() in ([], ["alembic_version"])
 
         command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "users",
+            "password_credentials",
+        }
         assert _current_revision(engine) == REVISION
 
         command.downgrade(config, "base")
@@ -429,7 +483,11 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
         assert _current_revision(engine) is None
 
         command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "users",
+            "password_credentials",
+        }
         assert _current_revision(engine) == REVISION
     finally:
         engine.dispose()
