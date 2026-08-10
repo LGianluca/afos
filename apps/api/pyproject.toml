@@ -5,7 +5,7 @@ description = "AFOS domain API and deterministic Rule Engine"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14,<2",
-  "argon2-cffi>=23.1,<24",
+  "argon2-cffi==25.1.0",
   "email-validator>=2.2,<3",
   "fastapi>=0.115,<1",
   "pydantic>=2.10,<3",

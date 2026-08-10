@@ -14,19 +14,17 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
 from sqlalchemy.exc import InvalidRequestError
 
-from alembic import command
 import app.models.password_credential  # noqa: F401
-import app.models.password_reset_token  # noqa: F401
 import app.models.user  # noqa: F401
-import app.models.user_session  # noqa: F401
-from app.core.db import (
+from alembic import command
+from app.db.base import NAMING_CONVENTION, Base
+from app.db.session import (
     DatabaseConfigurationError,
     create_engine_from_url,
     create_session_factory,
     database_url_from_env,
     session_scope,
 )
-from app.models.base import NAMING_CONVENTION, Base
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
@@ -152,7 +150,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
     def hostile_parser(value: str) -> object:
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.core.db.make_url", hostile_parser)
+    monkeypatch.setattr("app.db.session.make_url", hostile_parser)
     with pytest.raises(DatabaseConfigurationError) as parser_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(parser_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -162,7 +160,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def drivername(self) -> str:
             raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.core.db.make_url", lambda value: HostileUrl())
+    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileUrl())
     with pytest.raises(DatabaseConfigurationError) as object_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(object_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -175,7 +173,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def render_as_string(self, *, hide_password: bool) -> object:
             return object()
 
-    monkeypatch.setattr("app.core.db.make_url", lambda value: HostileRenderedUrl())
+    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileRenderedUrl())
     with pytest.raises(DatabaseConfigurationError) as render_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql+psycopg://host/database"})
     assert str(render_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -190,7 +188,7 @@ def test_engine_factory_revalidates_driver_normalizes_and_stays_lazy(
 ) -> None:
     engine = object()
     create_engine = Mock(return_value=engine)
-    monkeypatch.setattr("app.core.db.create_engine", create_engine)
+    monkeypatch.setattr("app.db.session.create_engine", create_engine)
 
     result = create_engine_from_url("postgresql://user:password@localhost/afos")
     assert result is engine
@@ -208,7 +206,7 @@ def test_engine_factory_sanitizes_configuration_failures(
 ) -> None:
     marker = "sensitive-engine-marker"
     monkeypatch.setattr(
-        "app.core.db.create_engine",
+        "app.db.session.create_engine",
         Mock(side_effect=RuntimeError(marker)),
     )
     with pytest.raises(DatabaseConfigurationError) as captured:
@@ -358,8 +356,6 @@ def test_alembic_configuration_and_authentication_metadata_are_exact() -> None:
     assert set(Base.metadata.tables) == {
         "users",
         "password_credentials",
-        "user_sessions",
-        "password_reset_tokens",
     }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
@@ -377,6 +373,44 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
     assert "CREATE TABLE alembic_version" in sql
     for table_name in Base.metadata.tables:
         assert f"CREATE TABLE {table_name}" in sql
+    for constraint_name in (
+        "pk_users",
+        "uq_users_email_normalized",
+        "ck_users_email_normalized_lowercase",
+        "pk_password_credentials",
+        "fk_password_credentials_user_id_users",
+        "ck_password_credentials_password_hash_argon2id",
+    ):
+        assert f"CONSTRAINT {constraint_name}" in sql
+    assert "CREATE INDEX" not in sql
+    assert "user_sessions" not in sql
+    assert "password_reset_tokens" not in sql
+
+
+def test_offline_downgrade_removes_only_the_foundation_in_dependency_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = StringIO()
+    monkeypatch.setenv(
+        "AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos"
+    )
+    command.downgrade(
+        Config(str(ALEMBIC_CONFIG), output_buffer=output),
+        "20260810_0002:base",
+        sql=True,
+    )
+    sql = output.getvalue()
+    drops = [
+        "DROP TABLE password_credentials",
+        "DROP TABLE users",
+        "DROP TYPE user_status",
+    ]
+    assert all(statement in sql for statement in drops)
+    assert [sql.index(statement) for statement in drops] == sorted(
+        sql.index(statement) for statement in drops
+    )
+    assert "user_sessions" not in sql
+    assert "password_reset_tokens" not in sql
 
 
 def test_import_does_not_read_environment_or_create_engine() -> None:
@@ -394,7 +428,11 @@ def forbidden_engine(*args, **kwargs):
 
 os.environ = HostileEnvironment()
 sqlalchemy.create_engine = forbidden_engine
-import app.core.db
+import app.core.identity
+import app.core.security
+import app.db
+import app.models.password_credential
+import app.models.user
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
@@ -437,8 +475,6 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "alembic_version",
             "users",
             "password_credentials",
-            "user_sessions",
-            "password_reset_tokens",
         }
         assert _current_revision(engine) == REVISION
 
@@ -451,8 +487,6 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "alembic_version",
             "users",
             "password_credentials",
-            "user_sessions",
-            "password_reset_tokens",
         }
         assert _current_revision(engine) == REVISION
     finally:
