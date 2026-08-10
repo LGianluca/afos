@@ -1,0 +1,82 @@
+schema_version: afos.rule-pack/v0
+pack_id: IT.NAT.IPERAMM2026
+pack_version: 0.1.0
+measure_id: IT.NAT.IPERAMM2026
+measure_version: LEGAL_BASELINE_2026-07-20
+country: IT
+jurisdiction: IT
+locale: it-IT
+title: Nuovo Piano Transizione 5.0 - Iperammortamento - intake delle fonti ufficiali
+lifecycle_status: DRAFT
+binding_level: UNVALIDATED
+effective_from: 2026-01-01
+effective_to: 2028-09-30
+measure_owner: YEPA_RESEARCH_GIANLUCA_LAMMINO
+reviewer: null
+normative_sources:
+  - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+    source_version: GU_25G00212_30.12.2025_COMMI_427-436
+    title: Legge 30 dicembre 2025, n. 199 - articolo 1, commi 427-436
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.codiceRedazionale=25G00212&art.dataPubblicazioneGazzetta=2025-12-30&art.flagTipoArticolo=0&art.idArticolo=1&art.idGruppo=1&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.progressivo=5&art.versione=1
+    publication_date: 2025-12-30
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: 76e2a4fcf40fa4d1c0a8aca585d565bc8375ca49c91f38be7b63581053d3c639
+  - source_id: IT.NAT.IPERAMM2026.L199.ALLEGATO-IV
+    source_version: GU_25G00212_30.12.2025_ALLEGATO_IV
+    title: Legge 30 dicembre 2025, n. 199 - Allegato IV
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.codiceRedazionale=25G00212&art.dataPubblicazioneGazzetta=2025-12-30&art.flagTipoArticolo=4&art.idArticolo=1&art.idGruppo=3&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.progressivo=0&art.versione=1
+    publication_date: 2025-12-30
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: 56dc1c8fe9d32699d637a1623d8cadfacf11b9d631c03e8a0cd71e44c1b22f21
+  - source_id: IT.NAT.IPERAMM2026.L199.ALLEGATO-V
+    source_version: GU_25G00212_30.12.2025_ALLEGATO_V
+    title: Legge 30 dicembre 2025, n. 199 - Allegato V
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.codiceRedazionale=25G00212&art.dataPubblicazioneGazzetta=2025-12-30&art.flagTipoArticolo=5&art.idArticolo=1&art.idGruppo=3&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.progressivo=0&art.versione=1
+    publication_date: 2025-12-30
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: cf078cdf2cb78029f1d3ad21edb9211513cb4131a40b3f80c52bc1d96bba82e8
+  - source_id: IT.NAT.IPERAMM2026.DL38-L88.ART7
+    source_version: GU_26A02590_22.05.2026_ARTICOLO_7
+    title: Decreto-legge 27 marzo 2026, n. 38, coordinato con legge 22 maggio 2026, n. 88 - articolo 7
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.codiceRedazionale=26A02590&art.dataPubblicazioneGazzetta=2026-05-22&art.flagTipoArticolo=0&art.idArticolo=7&art.idGruppo=1&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.progressivo=0&art.versione=1
+    publication_date: 2026-05-22
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: 02da8f3dfbf1975a97f73e0e2035798bb1b64ad4762259dd0d41ff39078fabea
+  - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+    source_version: MIMIT_07.05.2026_CC_778
+    title: Decreto interministeriale 7 maggio 2026 - modalità attuative dell'Iperammortamento
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.mimit.gov.it/images/stories/normativa/allegati/Decreto_-_Iperammortamento_2026_-nf.pdf
+    publication_date: 2026-06-11
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: 711b70ffeca4a01c6f39c4012734cf65b2d0149b6128804deb9a03830cd4a749
+  - source_id: IT.NAT.IPERAMM2026.DD.2026-06-10
+    source_version: MIMIT_PROTOCOL_0043378_11.06.2026
+    title: Decreto direttoriale 10 giugno 2026 - apertura delle comunicazioni preventive
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.mimit.gov.it/images/stories/normativa/allegati/Decreto_direttoriale_-_apertura_piattaforma_iperammortamento_2026_-nf.pdf
+    publication_date: 2026-06-11
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: 03efd725cd2d84dcabdf36f6cf6ea71fd77f8e6bb0dacced798e322b84d949ea
+  - source_id: IT.NAT.IPERAMM2026.DD.2026-07-20
+    source_version: MIMIT_PROTOCOL_0054927_20.07.2026
+    title: Decreto direttoriale 20 luglio 2026 - apertura delle comunicazioni di conferma
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.mimit.gov.it/images/stories/normativa/mimit.AOO_PI.REGISTRO_UFFICIALEI.0054927.20-07-2026_-nf_2.pdf
+    publication_date: 2026-07-21
+    retrieved_at: 2026-08-10T13:20:31+02:00
+    verification_status: VERIFIED
+    content_sha256: 9627a48c5c71a06d2149a1db3abcc908fa9e36d136e0fa859f55fc396ba91df3
+interpretations: []
+rule_files: []
+test_vector_files: []
