@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${AFOS_POSTGRES_DB:-afos}
+      POSTGRES_USER: ${AFOS_POSTGRES_USER:-afos}
+      POSTGRES_PASSWORD: ${AFOS_POSTGRES_PASSWORD:-afos}
+    ports:
+      - "${AFOS_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - afos-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  afos-postgres-data:
+    name: afos-postgres-data
