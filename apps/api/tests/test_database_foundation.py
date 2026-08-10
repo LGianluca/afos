@@ -1,0 +1,435 @@
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from io import StringIO
+from pathlib import Path
+from typing import Any
+from unittest.mock import Mock
+
+import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
+from sqlalchemy.exc import InvalidRequestError
+
+from alembic import command
+from app.db.base import NAMING_CONVENTION, Base
+from app.db.session import (
+    DatabaseConfigurationError,
+    create_engine_from_url,
+    create_session_factory,
+    database_url_from_env,
+    session_scope,
+)
+
+API_ROOT = Path(__file__).parents[1]
+ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
+REVISION = "20260810_0001"
+STATIC_CONFIGURATION_ERRORS = {
+    "AFOS_DATABASE_URL must be configured as a string",
+    "AFOS_DATABASE_URL is not a valid database URL",
+    "AFOS_DATABASE_URL must use PostgreSQL with the psycopg driver",
+    "AFOS_DATABASE_URL must include a PostgreSQL host and database",
+}
+
+
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [
+        (
+            "postgresql://afos:afos@localhost:5432/afos",
+            "postgresql+psycopg://afos:afos@localhost:5432/afos",
+        ),
+        (
+            "postgresql+psycopg://afos:afos@localhost:5432/afos",
+            "postgresql+psycopg://afos:afos@localhost:5432/afos",
+        ),
+    ],
+)
+def test_database_url_accepts_only_supported_forms(configured: str, expected: str) -> None:
+    assert database_url_from_env({"AFOS_DATABASE_URL": configured}) == expected
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [
+        "postgresql+asyncpg://user:password@host/database",
+        "postgresql+pg8000://user:password@host/database",
+        "postgresql+psycopg2://user:password@host/database",
+        "mysql://user:password@host/database",
+        "sqlite:///database.db",
+    ],
+)
+def test_database_url_rejects_foreign_schemes_and_drivers(configured: str) -> None:
+    with pytest.raises(DatabaseConfigurationError) as captured:
+        database_url_from_env({"AFOS_DATABASE_URL": configured})
+    assert str(captured.value) in STATIC_CONFIGURATION_ERRORS
+
+
+@pytest.mark.parametrize("configured", [None, "", "   ", 42, object()])
+def test_database_url_rejects_missing_blank_and_non_string_values(configured: object) -> None:
+    environ = {} if configured is None else {"AFOS_DATABASE_URL": configured}
+    with pytest.raises(DatabaseConfigurationError) as captured:
+        database_url_from_env(environ)  # type: ignore[arg-type]
+    assert str(captured.value) == "AFOS_DATABASE_URL must be configured as a string"
+
+
+def test_database_url_rejects_hostile_string_subclass_without_calling_protocols() -> None:
+    class HostileString(str):
+        def strip(self, *args: object, **kwargs: object) -> str:
+            raise AssertionError("sensitive-string-marker")
+
+    with pytest.raises(DatabaseConfigurationError) as captured:
+        database_url_from_env({"AFOS_DATABASE_URL": HostileString("postgresql://host/db")})
+    assert str(captured.value) == "AFOS_DATABASE_URL must be configured as a string"
+
+
+@pytest.mark.parametrize("control", ["\x00", "\x01", "\t", "\n", "\r", "\x7f", "\x85"])
+def test_database_url_rejects_nul_and_control_characters(control: str) -> None:
+    configured = f"postgresql://user:sensitive@host/database{control}marker"
+    with pytest.raises(DatabaseConfigurationError) as captured:
+        database_url_from_env({"AFOS_DATABASE_URL": configured})
+    assert str(captured.value) == "AFOS_DATABASE_URL is not a valid database URL"
+    assert "sensitive" not in str(captured.value)
+    assert "marker" not in str(captured.value)
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [
+        "sensitive malformed marker",
+        "postgresql://user-marker:password-marker@/database-marker",
+        "postgresql://user-marker:password-marker@host-marker",
+        "postgresql:///database-marker",
+    ],
+)
+def test_database_url_rejects_malformed_or_incomplete_urls(configured: str) -> None:
+    with pytest.raises(DatabaseConfigurationError) as captured:
+        database_url_from_env({"AFOS_DATABASE_URL": configured})
+    assert str(captured.value) in STATIC_CONFIGURATION_ERRORS
+    for marker in ("sensitive", "user-marker", "password-marker", "host-marker", "database-marker"):
+        assert marker not in str(captured.value)
+
+
+def test_database_url_reads_exactly_once_and_never_falls_back() -> None:
+    class CountingEnvironment:
+        reads = 0
+
+        def get(self, key: str, default: object = None) -> object:
+            self.reads += 1
+            assert key == "AFOS_DATABASE_URL"
+            return "postgresql://afos:afos@localhost/afos"
+
+    environment = CountingEnvironment()
+    assert database_url_from_env(environment) == "postgresql+psycopg://afos:afos@localhost/afos"  # type: ignore[arg-type]
+    assert environment.reads == 1
+
+    with pytest.raises(DatabaseConfigurationError):
+        database_url_from_env(
+            {"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"}
+        )
+
+
+def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    marker = "sensitive-hostile-marker"
+
+    class HostileEnvironment:
+        def get(self, key: str, default: object = None) -> object:
+            raise RuntimeError(marker)
+
+    with pytest.raises(DatabaseConfigurationError) as mapping_error:
+        database_url_from_env(HostileEnvironment())  # type: ignore[arg-type]
+    assert str(mapping_error.value) == "AFOS_DATABASE_URL must be configured as a string"
+
+    def hostile_parser(value: str) -> object:
+        raise RuntimeError(marker)
+
+    monkeypatch.setattr("app.db.session.make_url", hostile_parser)
+    with pytest.raises(DatabaseConfigurationError) as parser_error:
+        database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
+    assert str(parser_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
+
+    class HostileUrl:
+        @property
+        def drivername(self) -> str:
+            raise RuntimeError(marker)
+
+    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileUrl())
+    with pytest.raises(DatabaseConfigurationError) as object_error:
+        database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
+    assert str(object_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
+
+    class HostileRenderedUrl:
+        drivername = "postgresql+psycopg"
+        host = "host"
+        database = "database"
+
+        def render_as_string(self, *, hide_password: bool) -> object:
+            return object()
+
+    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileRenderedUrl())
+    with pytest.raises(DatabaseConfigurationError) as render_error:
+        database_url_from_env({"AFOS_DATABASE_URL": "postgresql+psycopg://host/database"})
+    assert str(render_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
+
+    for captured in (mapping_error, parser_error, object_error, render_error):
+        assert marker not in str(captured.value)
+        assert captured.value.__cause__ is None
+
+
+def test_engine_factory_revalidates_driver_normalizes_and_stays_lazy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine = object()
+    create_engine = Mock(return_value=engine)
+    monkeypatch.setattr("app.db.session.create_engine", create_engine)
+
+    result = create_engine_from_url("postgresql://user:password@localhost/afos")
+    assert result is engine
+    create_engine.assert_called_once_with(
+        "postgresql+psycopg://user:password@localhost/afos", pool_pre_ping=True
+    )
+
+    with pytest.raises(DatabaseConfigurationError):
+        create_engine_from_url("postgresql+asyncpg://user:password@localhost/afos")
+    assert create_engine.call_count == 1
+
+
+def test_engine_factory_sanitizes_configuration_failures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    marker = "sensitive-engine-marker"
+    monkeypatch.setattr(
+        "app.db.session.create_engine",
+        Mock(side_effect=RuntimeError(marker)),
+    )
+    with pytest.raises(DatabaseConfigurationError) as captured:
+        create_engine_from_url("postgresql+psycopg://user:password@localhost/afos")
+    assert str(captured.value) == "PostgreSQL engine configuration is invalid"
+    assert marker not in str(captured.value)
+    assert captured.value.__cause__ is None
+
+
+def test_session_factory_has_explicit_transaction_configuration() -> None:
+    engine = Mock()
+    factory = create_session_factory(engine)
+    assert factory.kw["bind"] is engine
+    assert factory.kw["autoflush"] is False
+    assert factory.kw["expire_on_commit"] is False
+
+
+class FakeSession:
+    def __init__(
+        self,
+        *,
+        commit_error: BaseException | None = None,
+        rollback_error: BaseException | None = None,
+        close_error: BaseException | None = None,
+    ) -> None:
+        self.calls: list[str] = []
+        self.commit_error = commit_error
+        self.rollback_error = rollback_error
+        self.close_error = close_error
+
+    def commit(self) -> None:
+        self.calls.append("commit")
+        if self.commit_error is not None:
+            raise self.commit_error
+
+    def rollback(self) -> None:
+        self.calls.append("rollback")
+        if self.rollback_error is not None:
+            raise self.rollback_error
+
+    def close(self) -> None:
+        self.calls.append("close")
+        if self.close_error is not None:
+            raise self.close_error
+
+
+def test_session_scope_commits_and_closes_on_success() -> None:
+    session = FakeSession()
+    with session_scope(lambda: session):  # type: ignore[arg-type]
+        pass
+    assert session.calls == ["commit", "close"]
+
+
+def test_session_scope_rolls_back_and_closes_preserving_application_error() -> None:
+    session = FakeSession()
+    application_error = RuntimeError("application-marker")
+    with pytest.raises(RuntimeError) as captured:
+        with session_scope(lambda: session):  # type: ignore[arg-type]
+            raise application_error
+    assert captured.value is application_error
+    assert session.calls == ["rollback", "close"]
+
+
+def test_session_scope_preserves_commit_error_and_attempts_cleanup() -> None:
+    commit_error = RuntimeError("commit-marker")
+    session = FakeSession(commit_error=commit_error)
+    with pytest.raises(RuntimeError) as captured:
+        with session_scope(lambda: session):  # type: ignore[arg-type]
+            pass
+    assert captured.value is commit_error
+    assert session.calls == ["commit", "rollback", "close"]
+
+
+def test_session_scope_cleanup_failures_never_hide_original_error() -> None:
+    application_error = RuntimeError("application-marker")
+    session = FakeSession(
+        rollback_error=RuntimeError("rollback-sensitive-marker"),
+        close_error=RuntimeError("close-sensitive-marker"),
+    )
+    with pytest.raises(RuntimeError) as captured:
+        with session_scope(lambda: session):  # type: ignore[arg-type]
+            raise application_error
+    assert captured.value is application_error
+    assert session.calls == ["rollback", "close"]
+    assert getattr(application_error, "__notes__", []) == [
+        "AFOS database rollback also failed",
+        "AFOS database session close also failed",
+    ]
+
+
+def test_session_scope_bypasses_hostile_add_note_override() -> None:
+    class HostileApplicationError(RuntimeError):
+        def add_note(self, note: str) -> None:
+            raise AssertionError("hostile add_note must not run")
+
+    application_error = HostileApplicationError("application-marker")
+    session = FakeSession(rollback_error=RuntimeError("rollback-marker"))
+    with pytest.raises(HostileApplicationError) as captured:
+        with session_scope(lambda: session):  # type: ignore[arg-type]
+            raise application_error
+    assert captured.value is application_error
+    assert session.calls == ["rollback", "close"]
+
+
+def test_session_scope_propagates_close_failure_after_successful_commit() -> None:
+    close_error = RuntimeError("close-marker")
+    session = FakeSession(close_error=close_error)
+    with pytest.raises(RuntimeError) as captured:
+        with session_scope(lambda: session):  # type: ignore[arg-type]
+            pass
+    assert captured.value is close_error
+    assert session.calls == ["commit", "close"]
+
+
+def test_check_constraints_require_explicit_names() -> None:
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    with pytest.raises(InvalidRequestError, match="explicitly named"):
+        Table(
+            "anonymous_check",
+            metadata,
+            Column("value", Integer),
+            CheckConstraint("value > 0"),
+        )
+
+    named_table = Table(
+        "named_check",
+        MetaData(naming_convention=NAMING_CONVENTION),
+        Column("value", Integer),
+        CheckConstraint("value > 0", name="positive_value"),
+    )
+    check = next(
+        constraint
+        for constraint in named_table.constraints
+        if isinstance(constraint, CheckConstraint)
+    )
+    assert str(check.name) == "ck_named_check_positive_value"
+
+
+def test_alembic_configuration_and_empty_baseline_are_exact() -> None:
+    config = Config(str(ALEMBIC_CONFIG))
+    scripts = ScriptDirectory.from_config(config)
+    revision = scripts.get_current_head()
+    assert revision == REVISION
+    script = scripts.get_revision(REVISION)
+    assert script is not None
+    assert script.down_revision is None
+    assert Base.metadata.tables == {}
+    assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
+
+
+def test_offline_migration_generates_postgresql_sql_without_database_access(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = StringIO()
+    monkeypatch.setenv(
+        "AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos"
+    )
+    command.upgrade(Config(str(ALEMBIC_CONFIG), output_buffer=output), "head", sql=True)
+    sql = output.getvalue()
+    assert REVISION in sql
+    assert "CREATE TABLE alembic_version" in sql
+    assert "CREATE TABLE" not in sql.replace("CREATE TABLE alembic_version", "")
+
+
+def test_import_does_not_read_environment_or_create_engine() -> None:
+    script = """
+import os
+import sqlalchemy
+import sqlalchemy.orm
+
+class HostileEnvironment:
+    def get(self, *args, **kwargs):
+        raise AssertionError("environment accessed during import")
+
+def forbidden_engine(*args, **kwargs):
+    raise AssertionError("engine created during import")
+
+os.environ = HostileEnvironment()
+sqlalchemy.create_engine = forbidden_engine
+import app.db
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=API_ROOT,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _configured_test_database_url() -> str:
+    value = os.environ.get("AFOS_TEST_DATABASE_URL")
+    if value is None:
+        pytest.skip("AFOS_TEST_DATABASE_URL is not configured for this test runtime")
+    assert type(value) is str and value.strip() != ""
+    return value
+
+
+def _current_revision(engine: Any) -> str | None:
+    with engine.connect() as connection:
+        result = connection.execute(text("SELECT version_num FROM alembic_version"))
+        return result.scalar_one_or_none()
+
+
+def test_real_postgresql_upgrade_downgrade_upgrade(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    test_database_url = _configured_test_database_url()
+    monkeypatch.setenv("AFOS_DATABASE_URL", test_database_url)
+    config = Config(str(ALEMBIC_CONFIG))
+    engine = create_engine_from_url(database_url_from_env())
+    try:
+        assert inspect(engine).get_table_names() == []
+
+        command.upgrade(config, "head")
+        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert _current_revision(engine) == REVISION
+
+        command.downgrade(config, "base")
+        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert _current_revision(engine) is None
+
+        command.upgrade(config, "head")
+        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert _current_revision(engine) == REVISION
+    finally:
+        engine.dispose()
