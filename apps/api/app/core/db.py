@@ -98,3 +98,4 @@ def session_scope(session_factory: sessionmaker[Session]) -> Iterator[Session]:
         raise
     else:
         session.close()
+

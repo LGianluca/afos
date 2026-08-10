@@ -15,18 +15,22 @@ from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspec
 from sqlalchemy.exc import InvalidRequestError
 
 from alembic import command
-from app.db.base import NAMING_CONVENTION, Base
-from app.db.session import (
+import app.models.password_credential  # noqa: F401
+import app.models.password_reset_token  # noqa: F401
+import app.models.user  # noqa: F401
+import app.models.user_session  # noqa: F401
+from app.core.db import (
     DatabaseConfigurationError,
     create_engine_from_url,
     create_session_factory,
     database_url_from_env,
     session_scope,
 )
+from app.models.base import NAMING_CONVENTION, Base
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260810_0001"
+REVISION = "20260810_0002"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -148,7 +152,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
     def hostile_parser(value: str) -> object:
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.db.session.make_url", hostile_parser)
+    monkeypatch.setattr("app.core.db.make_url", hostile_parser)
     with pytest.raises(DatabaseConfigurationError) as parser_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(parser_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -158,7 +162,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def drivername(self) -> str:
             raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileUrl())
+    monkeypatch.setattr("app.core.db.make_url", lambda value: HostileUrl())
     with pytest.raises(DatabaseConfigurationError) as object_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(object_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -171,7 +175,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def render_as_string(self, *, hide_password: bool) -> object:
             return object()
 
-    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileRenderedUrl())
+    monkeypatch.setattr("app.core.db.make_url", lambda value: HostileRenderedUrl())
     with pytest.raises(DatabaseConfigurationError) as render_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql+psycopg://host/database"})
     assert str(render_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -186,7 +190,7 @@ def test_engine_factory_revalidates_driver_normalizes_and_stays_lazy(
 ) -> None:
     engine = object()
     create_engine = Mock(return_value=engine)
-    monkeypatch.setattr("app.db.session.create_engine", create_engine)
+    monkeypatch.setattr("app.core.db.create_engine", create_engine)
 
     result = create_engine_from_url("postgresql://user:password@localhost/afos")
     assert result is engine
@@ -204,7 +208,7 @@ def test_engine_factory_sanitizes_configuration_failures(
 ) -> None:
     marker = "sensitive-engine-marker"
     monkeypatch.setattr(
-        "app.db.session.create_engine",
+        "app.core.db.create_engine",
         Mock(side_effect=RuntimeError(marker)),
     )
     with pytest.raises(DatabaseConfigurationError) as captured:
@@ -343,15 +347,20 @@ def test_check_constraints_require_explicit_names() -> None:
     assert str(check.name) == "ck_named_check_positive_value"
 
 
-def test_alembic_configuration_and_empty_baseline_are_exact() -> None:
+def test_alembic_configuration_and_authentication_metadata_are_exact() -> None:
     config = Config(str(ALEMBIC_CONFIG))
     scripts = ScriptDirectory.from_config(config)
     revision = scripts.get_current_head()
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision is None
-    assert Base.metadata.tables == {}
+    assert script.down_revision == "20260810_0001"
+    assert set(Base.metadata.tables) == {
+        "users",
+        "password_credentials",
+        "user_sessions",
+        "password_reset_tokens",
+    }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
 
@@ -366,7 +375,8 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
     sql = output.getvalue()
     assert REVISION in sql
     assert "CREATE TABLE alembic_version" in sql
-    assert "CREATE TABLE" not in sql.replace("CREATE TABLE alembic_version", "")
+    for table_name in Base.metadata.tables:
+        assert f"CREATE TABLE {table_name}" in sql
 
 
 def test_import_does_not_read_environment_or_create_engine() -> None:
@@ -384,7 +394,7 @@ def forbidden_engine(*args, **kwargs):
 
 os.environ = HostileEnvironment()
 sqlalchemy.create_engine = forbidden_engine
-import app.db
+import app.core.db
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
@@ -418,10 +428,18 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
     config = Config(str(ALEMBIC_CONFIG))
     engine = create_engine_from_url(database_url_from_env())
     try:
-        assert inspect(engine).get_table_names() == []
+        if inspect(engine).get_table_names():
+            command.downgrade(config, "base")
+        assert inspect(engine).get_table_names() in ([], ["alembic_version"])
 
         command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "users",
+            "password_credentials",
+            "user_sessions",
+            "password_reset_tokens",
+        }
         assert _current_revision(engine) == REVISION
 
         command.downgrade(config, "base")
@@ -429,7 +447,13 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
         assert _current_revision(engine) is None
 
         command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "users",
+            "password_credentials",
+            "user_sessions",
+            "password_reset_tokens",
+        }
         assert _current_revision(engine) == REVISION
     finally:
         engine.dispose()

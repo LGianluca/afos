@@ -12,6 +12,7 @@ from app.adapters.release_registry_json_file import (
     load_governed_release_registry_json_file,
     load_release_registry_json_file,
 )
+from app.api.v1.auth import router as auth_router
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
 from app.api.v1.registry_provider import StaticRegistryProvider
 from app.api.v2.pre_eligibility import (
@@ -69,6 +70,7 @@ def create_app(
         version="0.1.0",
     )
     application.include_router(create_pre_eligibility_router(registry_provider))
+    application.include_router(auth_router)
     governed_provider = (
         None if governed_registry is None else StaticGovernedRegistryProvider(governed_registry)
     )

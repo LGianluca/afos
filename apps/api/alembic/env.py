@@ -3,8 +3,12 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 from alembic import context
-from app.db.base import Base
-from app.db.session import create_engine_from_url, database_url_from_env
+import app.models.password_credential  # noqa: F401
+import app.models.password_reset_token  # noqa: F401
+import app.models.user  # noqa: F401
+import app.models.user_session  # noqa: F401
+from app.core.db import create_engine_from_url, database_url_from_env
+from app.models.base import Base
 
 config = context.config
 
