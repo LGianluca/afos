@@ -1,12 +1,12 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.NAT.IPERAMM2026
-pack_version: 0.1.0
+pack_version: 0.2.0
 measure_id: IT.NAT.IPERAMM2026
 measure_version: LEGAL_BASELINE_2026-07-20
 country: IT
 jurisdiction: IT
 locale: it-IT
-title: Nuovo Piano Transizione 5.0 - Iperammortamento - intake delle fonti ufficiali
+title: Nuovo Piano Transizione 5.0 - Iperammortamento - interpretazioni di pre-ammissibilità
 lifecycle_status: DRAFT
 binding_level: UNVALIDATED
 effective_from: 2026-01-01
@@ -77,6 +77,171 @@ normative_sources:
     retrieved_at: 2026-08-10T13:20:31+02:00
     verification_status: VERIFIED
     content_sha256: 9627a48c5c71a06d2149a1db3abcc908fa9e36d136e0fa859f55fc396ba91df3
-interpretations: []
+interpretations:
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.001
+    interpretation_version: 0.1.0
+    title: Titolarità di reddito d'impresa
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 427, soggetti titolari di reddito d'impresa
+    rationale: La titolarità di reddito d'impresa è un requisito soggettivo autonomo; la qualificazione fiscale deve essere prodotta a monte sulla base di evidenze documentali e non può essere inferita dalla sola forma giuridica o da una dichiarazione priva di riscontro.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.002
+    interpretation_version: 0.1.0
+    title: Struttura produttiva ubicata nel territorio dello Stato
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 427, strutture produttive ubicate nel territorio dello Stato
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 1, comma 1, lettera m), definizione di struttura produttiva
+    rationale: Il requisito riguarda un sito produttivo o di erogazione di servizi dotato di autonomia tecnico-funzionale e organizzativa secondo la definizione attuativa; non coincide con la sola sede legale e richiede una qualificazione documentale dell'ubicazione e dell'autonomia del sito.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.003
+    interpretation_version: 0.1.0
+    title: Procedure concorsuali e procedimenti ostativi
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 428, primo periodo
+    rationale: L'esclusione opera quando ricorre almeno una delle situazioni o dei procedimenti espressamente richiamati; l'inquadramento della specifica procedura, della continuità aziendale e dello stato del procedimento è una qualificazione giuridica esterna al Rule Engine.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.004
+    interpretation_version: 0.1.0
+    title: Sanzioni interdittive ai sensi del decreto legislativo n. 231 del 2001
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 428, secondo periodo
+    rationale: La presenza di una sanzione interdittiva applicabile è una causa di esclusione distinta dalle procedure concorsuali; vigenza, destinatario e perimetro della sanzione devono risultare da un esito giuridico documentato.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.005
+    interpretation_version: 0.1.0
+    title: Rispetto delle normative sulla sicurezza nei luoghi di lavoro
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 428, terzo periodo, normative sulla sicurezza nei luoghi di lavoro
+    rationale: La spettanza è subordinata al rispetto delle normative di sicurezza applicabili al settore; l'interpretazione non presume conformità dall'assenza di evidenze negative e richiede un esito qualificato sostenuto da documentazione pertinente.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.006
+    interpretation_version: 0.1.0
+    title: Corretto adempimento degli obblighi contributivi
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 428, terzo periodo, obblighi previdenziali e assistenziali
+    rationale: Il corretto adempimento contributivo è una condizione autonoma e temporalmente qualificata; deve risultare da evidenza ufficiale idonea e la sua assenza non può essere interpretata come regolarità.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.001
+    interpretation_version: 0.1.0
+    title: Novità del bene oggetto di investimento
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 429, lettere a) e b), requisito di novità dei beni
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 2, comma 1, investimenti in beni strumentali nuovi
+    rationale: La novità è un requisito autonomo per ciascun bene e non deriva dalla classificazione negli allegati o dalla denominazione commerciale; beni usati, ricondizionati, dimostrativi o oggetto di revamping richiedono qualificazione documentale specifica.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.002
+    interpretation_version: 0.1.0
+    title: Strumentalità del bene all'esercizio d'impresa
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, commi 427 e 429, strumentalità dei beni oggetto di investimento
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 2, comma 1, investimenti in beni strumentali nuovi
+    rationale: La strumentalità rispetto all'attività d'impresa è distinta dalla novità, dalla destinazione territoriale e dalla classificazione tecnica; deve risultare da una qualificazione contabile e funzionale sostenuta da evidenze.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.003
+    interpretation_version: 0.1.0
+    title: Destinazione del bene alla struttura produttiva italiana
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 427, beni strumentali destinati a strutture produttive ubicate nel territorio dello Stato
+    rationale: Il requisito lega ciascun bene alla struttura produttiva italiana cui è destinato ed è distinto dall'esistenza della struttura e dalla sede del soggetto; beni mobili, condivisi o destinati a più siti richiedono una qualificazione documentale specifica.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.004
+    interpretation_version: 0.1.0
+    title: Appartenenza a una categoria normativa di investimento agevolabile
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 429, lettere a) e b)
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 2, comma 1, categorie di investimenti oggetto della disciplina
+    rationale: L'investimento deve ricadere in almeno uno dei due rami normativi del comma 429, beni degli allegati IV o V oppure beni per autoproduzione e autoconsumo da fonti rinnovabili; questa interpretazione svolge soltanto routing e non sostituisce le future classificazioni tecniche o gli ulteriori requisiti del ramo applicabile.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.005
+    interpretation_version: 0.1.0
+    title: Inapplicabilità del requisito di produzione UE o SEE
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 427, testo originario del requisito di produzione UE o SEE
+      - source_id: IT.NAT.IPERAMM2026.DL38-L88.ART7
+        source_version: GU_26A02590_22.05.2026_ARTICOLO_7
+        locator: Articolo 7, commi 1 e 3, soppressione del requisito e applicazione agli investimenti effettuati dal 1° gennaio 2026
+    rationale: Il testo originario e la modifica successiva devono essere letti congiuntamente; per gli investimenti effettuati dal 1° gennaio 2026 l'origine UE o SEE del bene non è un requisito, non richiede un fatto aziendale e non deve generare una futura regola territoriale o un esito favorevole autonomo.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
+  - interpretation_id: IT.NAT.IPERAMM2026.INT.TIME.001
+    interpretation_version: 0.1.0
+    title: Completamento dell'investimento nel periodo agevolato
+    status: DRAFT
+    source_refs:
+      - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
+        source_version: GU_25G00212_30.12.2025_COMMI_427-436
+        locator: Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 1, comma 1, lettere d) e l), definizioni di data di fine lavori e completamento degli investimenti
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 2, comma 1, completamento dal 1° gennaio 2026 al 30 settembre 2028
+    rationale: L'unico requisito temporale qui rappresentato è che la data di completamento qualificata ricada nell'intervallo inclusivo; per i beni degli allegati IV e V la data è determinata secondo l'articolo 109, commi 1 e 2, TUIR, mentre per gli investimenti FER coincide con la data di fine lavori definita dal decreto. Interconnessione, entrata in funzione e adempimenti GSE restano condizioni distinte e non sono condensati in questa interpretazione.
+    authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
+    reviewed_by: null
+    decision_record_id: null
 rule_files: []
 test_vector_files: []
