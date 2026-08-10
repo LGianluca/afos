@@ -1,23 +1,39 @@
 # Supabase inventory — 2026-08-10
 
-## Scope examined
+## Scope and evidence verified
 
-Repository source, dependency declarations, environment examples and the
-frontend were searched for Supabase integration.
+This inventory is limited to tracked repository state at the branch revision
+reviewed on 2026-08-10. Repository source, dependency declarations, environment
+examples, the frontend, and the tracked `supabase/` directory were searched.
 
-## Findings
+Verified repository facts:
 
-- No Supabase SDK/client dependency is declared.
-- No application code invokes Supabase database, authentication, storage,
-  functions, triggers or extensions.
-- No frontend direct call or service-role credential is present.
-- No Supabase URL/key environment variable is defined; `AFOS_DATABASE_URL`
-  already expresses a PostgreSQL connection boundary.
-- `supabase/` contains documentation only; it has no migrations, RLS policies,
-  seed data or local service configuration.
+- no Supabase SDK/client dependency is declared;
+- no tracked application code calls Supabase database, authentication, storage,
+  functions, triggers, or extensions;
+- no frontend direct call or service-role credential is present;
+- no Supabase URL/key environment variable is defined;
+- `supabase/` contains only its README: there are no tracked migrations, RLS
+  policies, seed data, or local Supabase service configuration;
+- the new `AFOS_DATABASE_URL` is a generic PostgreSQL boundary, not evidence of a
+  Supabase connection, and is not yet connected to the HTTP runtime.
 
-## Conclusion
+## Hosted-project state not verified
 
-There is no repository-managed Supabase data/service integration to migrate at
-this stage. This inventory does not make claims about untracked hosted
-Supabase state; no hosted data has been accessed or modified.
+No Supabase control plane, hosted PostgreSQL database, organization, project,
+logs, backups, authentication users, storage objects, functions, secrets,
+extensions, policies, schemas, or row data were accessed. Their existence,
+configuration, ownership, volume, sensitivity, and consistency are therefore
+unknown. Absence from this repository must not be interpreted as absence from a
+hosted Supabase project.
+
+## Migration status and next boundary
+
+Supabase has not been removed or decommissioned. No hosted data or service has
+been exported, transformed, migrated, verified, or deleted by this foundation.
+
+A later, separately reviewed PR must first establish authorized hosted-project
+access and an evidence-backed inventory. It can then define the approved data
+contracts, migration and reconciliation procedure, backup/restore plan,
+authentication and storage disposition, RLS replacement, cutover, and rollback.
+Only that later scope may introduce application tables or move hosted data.
