@@ -50,6 +50,17 @@ from app.models.case_intake import (
     PreEligibilityCasePreparationOutcome,
     PreEligibilityCaseSnapshot,
 )
+from app.models.editorial_interpretation_review import (
+    EditorialInterpretationReviewDecisionV1,
+    EditorialInterpretationReviewerActorKind,
+    EditorialInterpretationReviewNormativeSourceV1,
+    EditorialInterpretationReviewOutcome,
+    EditorialInterpretationReviewPacketV1,
+    EditorialInterpretationReviewRecordSetStatus,
+    EditorialInterpretationReviewRecordSetV1,
+    EditorialInterpretationReviewSnapshotV1,
+    EditorialInterpretationReviewSourceRefV1,
+)
 from app.models.editorial_review import (
     EditorialInterpretationSnapshotV0,
     EditorialReviewDecision,
@@ -164,6 +175,12 @@ from app.rule_packs.case_intake_hashes import (
     case_snapshot_sha256,
     document_catalog_sha256,
 )
+from app.rule_packs.editorial_interpretation_review import (
+    EditorialInterpretationReviewNotProducibleError,
+    build_editorial_interpretation_review_decision,
+    build_editorial_interpretation_review_packet,
+    build_editorial_interpretation_review_record_set,
+)
 from app.rule_packs.loader import (
     DEFAULT_LIMITS,
     EditorialBoundaryError,
@@ -244,6 +261,16 @@ __all__ = [
     "EditorialBoundaryError",
     "EditorialInterpretationSnapshotV0",
     "EditorialInterpretation",
+    "EditorialInterpretationReviewerActorKind",
+    "EditorialInterpretationReviewDecisionV1",
+    "EditorialInterpretationReviewNormativeSourceV1",
+    "EditorialInterpretationReviewNotProducibleError",
+    "EditorialInterpretationReviewOutcome",
+    "EditorialInterpretationReviewPacketV1",
+    "EditorialInterpretationReviewRecordSetStatus",
+    "EditorialInterpretationReviewRecordSetV1",
+    "EditorialInterpretationReviewSnapshotV1",
+    "EditorialInterpretationReviewSourceRefV1",
     "EditorialReviewDecision",
     "EditorialReviewDecisionV0",
     "EditorialReviewFinding",
@@ -337,6 +364,9 @@ __all__ = [
     "canonicalize_semantic_projection",
     "case_snapshot_sha256",
     "build_pre_eligibility_dossier",
+    "build_editorial_interpretation_review_decision",
+    "build_editorial_interpretation_review_packet",
+    "build_editorial_interpretation_review_record_set",
     "build_piemonte_editorial_review_packet",
     "build_piemonte_publication_policy",
     "build_piemonte_final_review_packet",
