@@ -1,6 +1,6 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.NAT.IPERAMM2026
-pack_version: 0.2.2
+pack_version: 0.2.3
 measure_id: IT.NAT.IPERAMM2026
 measure_version: LEGAL_BASELINE_2026-07-20
 country: IT
@@ -90,19 +90,19 @@ interpretations:
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.001
     interpretation_version: 0.1.0
     title: Titolarità di reddito d'impresa
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
         locator: Articolo 1, comma 427, soggetti titolari di reddito d'impresa
     rationale: La titolarità di reddito d'impresa è un requisito soggettivo autonomo; la qualificazione fiscale deve essere prodotta a monte sulla base di evidenze documentali e non può essere inferita dalla sola forma giuridica o da una dichiarazione priva di riscontro.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: d7c59f28ff12840b0243fae1b0c38d96a46af3d43463ca03a7db4ffd0a946958
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.002
     interpretation_version: 0.1.1
     title: Definizione e localizzazione della struttura produttiva nel territorio dello Stato
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
@@ -115,60 +115,60 @@ interpretations:
         locator: Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva
     rationale: La struttura produttiva ubicata nel territorio dello Stato è un sito costituito da una o più unità locali o stabilimenti insistenti sulla medesima particella catastale o su particelle contigue, finalizzato alla produzione di beni o all'erogazione di servizi e dotato di autonomia tecnico-funzionale e organizzativa. Questa definizione e la sua localizzazione restano distinte dalla localizzazione degli investimenti FER disciplinata dall'articolo 8, che ammette, alle condizioni applicabili, beni sulle particelle della struttura, su particelle differenti collegate tramite POD esistenti riconducibili alla medesima struttura oppure, per l'autoconsumo a distanza, nella medesima zona di mercato; tali alternative richiedono una valutazione separata e fail-closed.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 79618f1b32b3124a0608b05d25d534b24e2574bfbe1e175ff23b0a77956d2121
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.003
     interpretation_version: 0.1.0
     title: Procedure concorsuali e procedimenti ostativi
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
         locator: Articolo 1, comma 428, primo periodo
     rationale: L'esclusione opera quando ricorre almeno una delle situazioni o dei procedimenti espressamente richiamati; l'inquadramento della specifica procedura, della continuità aziendale e dello stato del procedimento è una qualificazione giuridica esterna al Rule Engine.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 5cf6ebab84cf9c60b6d7ab5876169aeea1ee1b8fce20477da753b335ee8fcbcb
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.004
     interpretation_version: 0.1.0
     title: Sanzioni interdittive ai sensi del decreto legislativo n. 231 del 2001
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
         locator: Articolo 1, comma 428, secondo periodo
     rationale: La presenza di una sanzione interdittiva applicabile è una causa di esclusione distinta dalle procedure concorsuali; vigenza, destinatario e perimetro della sanzione devono risultare da un esito giuridico documentato.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 2f3ff39adec3b136fa4f6b68f6b702ac20548d308c5569a75af41b9b21ba179e
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.005
     interpretation_version: 0.1.0
     title: Rispetto delle normative sulla sicurezza nei luoghi di lavoro
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
         locator: Articolo 1, comma 428, terzo periodo, normative sulla sicurezza nei luoghi di lavoro
     rationale: La spettanza è subordinata al rispetto delle normative di sicurezza applicabili al settore; l'interpretazione non presume conformità dall'assenza di evidenze negative e richiede un esito qualificato sostenuto da documentazione pertinente.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 42a3c4acde2f484507a3d19810bebff8f727fc45119092cbfdd1b3f6bf8af9e0
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.006
     interpretation_version: 0.1.1
     title: Corretto adempimento degli obblighi di versamento dei contributi previdenziali e assistenziali a favore dei lavoratori
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
         locator: Articolo 1, comma 428, terzo periodo, corretto adempimento degli obblighi di versamento dei contributi previdenziali e assistenziali a favore dei lavoratori
     rationale: La spettanza è subordinata al corretto adempimento degli obblighi di versamento dei contributi previdenziali e assistenziali a favore dei lavoratori, condizione autonoma e distinta dal rispetto delle normative sulla sicurezza nei luoghi di lavoro. Il requisito non comprende genericamente ogni obbligo contributivo, fiscale o amministrativo; deve essere qualificato sulla base di evidenze pertinenti e, in loro assenza, resta UNKNOWN. DURC o documenti analoghi possono costituire evidenza operativa futura, ma non sostituiscono né ampliano il perimetro normativo.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 0264e7912edd4931bedb787675d4c3156a84056f2c05028ba4a2e3daafcbfd4c
   - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.001
     interpretation_version: 0.1.0
     title: Novità del bene oggetto di investimento
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
@@ -178,12 +178,12 @@ interpretations:
         locator: Articolo 2, comma 1, investimenti in beni strumentali nuovi
     rationale: La novità è un requisito autonomo per ciascun bene e non deriva dalla classificazione negli allegati o dalla denominazione commerciale; beni usati, ricondizionati, dimostrativi o oggetto di revamping richiedono qualificazione documentale specifica.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 4f000e995d5ef88c9244090a851585569481224eee0a49ed689b8458364146d1
   - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.002
     interpretation_version: 0.1.0
     title: Strumentalità del bene all'esercizio d'impresa
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
@@ -193,24 +193,24 @@ interpretations:
         locator: Articolo 2, comma 1, investimenti in beni strumentali nuovi
     rationale: La strumentalità rispetto all'attività d'impresa è distinta dalla novità, dalla destinazione territoriale e dalla classificazione tecnica; deve risultare da una qualificazione contabile e funzionale sostenuta da evidenze.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 35db2bc41a10a09d0274ea08f6c5fcbf2ae3a15b1264cc9c6bd6f06750fd1de4
   - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.003
     interpretation_version: 0.1.0
     title: Destinazione del bene alla struttura produttiva italiana
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
         locator: Articolo 1, comma 427, beni strumentali destinati a strutture produttive ubicate nel territorio dello Stato
     rationale: Il requisito lega ciascun bene alla struttura produttiva italiana cui è destinato ed è distinto dall'esistenza della struttura e dalla sede del soggetto; beni mobili, condivisi o destinati a più siti richiedono una qualificazione documentale specifica.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: 68859ac42fec0b9f95f66e16fc4218a972dc83bc6cfa46d110c87020333a3f5d
   - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.004
     interpretation_version: 0.1.0
     title: Appartenenza a una categoria normativa di investimento agevolabile
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
@@ -220,12 +220,12 @@ interpretations:
         locator: Articolo 2, comma 1, categorie di investimenti oggetto della disciplina
     rationale: L'investimento deve ricadere in almeno uno dei due rami normativi del comma 429, beni degli allegati IV o V oppure beni per autoproduzione e autoconsumo da fonti rinnovabili; questa interpretazione svolge soltanto routing e non sostituisce le future classificazioni tecniche o gli ulteriori requisiti del ramo applicabile.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: abe995fdfbf79235bf4ab256e8d656253de27dfeea2d180f43d09865b0b8be0a
   - interpretation_id: IT.NAT.IPERAMM2026.INT.INV.005
     interpretation_version: 0.1.0
     title: Inapplicabilità del requisito di produzione UE o SEE
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
@@ -235,12 +235,12 @@ interpretations:
         locator: Articolo 7, commi 1 e 3, soppressione del requisito e applicazione agli investimenti effettuati dal 1° gennaio 2026
     rationale: Il testo originario e la modifica successiva devono essere letti congiuntamente; per gli investimenti effettuati dal 1° gennaio 2026 l'origine UE o SEE del bene non è un requisito, non richiede un fatto aziendale e non deve generare una futura regola territoriale o un esito favorevole autonomo.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: bd9dc5bdfa9a6834680ae49f6632f73dad0aa031df553d6273ba09d67b9420e0
   - interpretation_id: IT.NAT.IPERAMM2026.INT.TIME.001
     interpretation_version: 0.1.1
     title: Completamento dell'investimento nel periodo agevolato
-    status: DRAFT
+    status: APPROVED
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
@@ -256,7 +256,7 @@ interpretations:
         locator: Articolo 109, comma 1 e comma 2, lettere a) e b), testo vigente al 20 luglio 2026
     rationale: L'unico requisito temporale qui rappresentato è che la data di completamento qualificata ricada nell'intervallo inclusivo; per i beni degli allegati IV e V la data è determinata secondo l'articolo 109, commi 1 e 2, TUIR, mentre per gli investimenti FER coincide con la data di fine lavori definita dal decreto. Interconnessione, entrata in funzione e adempimenti GSE restano condizioni distinte e non sono condensati in questa interpretazione.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
-    reviewed_by: null
-    decision_record_id: null
+    reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
+    decision_record_id: c1cfb2de6b2cf54f0dda4b734abc846f6de25de8ef816643aef207dbba3a11c6
 rule_files: []
 test_vector_files: []
