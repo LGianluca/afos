@@ -26,6 +26,12 @@ ARCHITECTURE_PATH = (
     / "architecture"
     / "iperammortamento-2026-source-intake-v0.md"
 )
+TIME_SOURCE_ARCHITECTURE_PATH = (
+    REPOSITORY_ROOT
+    / "docs"
+    / "architecture"
+    / "iperammortamento-2026-time-source-intake-v0.md"
+)
 
 LAW_URL = (
     "https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo"
@@ -62,6 +68,11 @@ JUNE_DIRECTORIAL_DECREE_URL = (
 JULY_DIRECTORIAL_DECREE_URL = (
     "https://www.mimit.gov.it/images/stories/normativa/"
     "mimit.AOO_PI.REGISTRO_UFFICIALEI.0054927.20-07-2026_-nf_2.pdf"
+)
+TUIR_ARTICLE_109_URL = (
+    "https://www.normattiva.it/uri-res/N2Ls?"
+    "urn:nir:presidente.repubblica:decreto:1986-12-22;917"
+    "~art109!vig=2026-07-20"
 )
 
 EXPECTED_SOURCES: dict[str, dict[str, str]] = {
@@ -112,6 +123,19 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
         "content_sha256": "02da8f3dfbf1975a97f73e0e2035798bb1b64ad4762259dd0d41ff39078fabea",
         "verification_status": "VERIFIED",
     },
+    "IT.NAT.IPERAMM2026.TUIR.ART109": {
+        "source_id": "IT.NAT.IPERAMM2026.TUIR.ART109",
+        "source_version": "NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20",
+        "title": "D.P.R. 22 dicembre 1986, n. 917 - articolo 109, commi 1 e 2",
+        "source_type": "OFFICIAL_DOCUMENT",
+        "official_uri": TUIR_ARTICLE_109_URL,
+        "publication_date": "1986-12-31",
+        "retrieved_at": "2026-08-11T09:42:26+02:00",
+        "content_sha256": (
+            "6b24cbe49f2cd052bcaf5a87082af344feed0d0808d6e75f783d4b26f80a2d91"
+        ),
+        "verification_status": "VERIFIED",
+    },
     "IT.NAT.IPERAMM2026.DI.2026-05-07": {
         "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
         "source_version": "MIMIT_07.05.2026_CC_778",
@@ -156,14 +180,19 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
     },
 }
 EXPECTED_SEMANTIC_SHA256 = (
-    "906709495c2117bd79c4d4dcbf390dda493d5c2d6f6c5d95ebf5f77fcf4d0378"
+    "794982393774ca64518390ce127b385e3894f3279c075a942c0b239ebd505ef1"
 )
-ALLOWED_AUTHORITIES = {"www.gazzettaufficiale.it", "www.mimit.gov.it"}
+ALLOWED_AUTHORITIES = {
+    "www.gazzettaufficiale.it",
+    "www.mimit.gov.it",
+    "www.normattiva.it",
+}
 EXPECTED_DOCUMENTED_LOCATORS = (
     "art. 1, commi 427-436, testo originario e non consolidato",
     "Allegato IV alla legge n. 199/2025",
     "Allegato V alla legge n. 199/2025",
     "art. 7 del d.l. n. 38/2026 coordinato con legge n. 88/2026",
+    "art. 109, comma 1 e comma 2, lettere a) e b), testo vigente al 20-07-2026",
     "decreto e Allegato 1; modalità attuative",
     "decreto, protocollo dell'11-06 separato; comunicazioni preventive",
     "decreto e protocollo del 20-07; comunicazioni di conferma",
@@ -188,12 +217,13 @@ def _load_draft_pack() -> DraftRulePackValidation:
 
 
 def test_manifest_loads_through_product_draft_validator() -> None:
+    manifest_bytes = (PACK_ROOT / "manifest.yaml").read_bytes()
     validation = _load_draft_pack()
     manifest = validation.manifest
 
     assert manifest.schema_version == "afos.rule-pack/v0"
     assert manifest.pack_id == "IT.NAT.IPERAMM2026"
-    assert manifest.pack_version == "0.2.0"
+    assert manifest.pack_version == "0.2.1"
     assert manifest.measure_id == "IT.NAT.IPERAMM2026"
     assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert manifest.lifecycle_status == "DRAFT"
@@ -213,15 +243,16 @@ def test_manifest_loads_through_product_draft_validator() -> None:
         "PUBLICATION_GATE_NOT_EVALUATED",
     )
     assert validation.report.pack_semantic_sha256 == EXPECTED_SEMANTIC_SHA256
+    assert (PACK_ROOT / "manifest.yaml").read_bytes() == manifest_bytes
 
 
 def test_source_records_match_independent_golden_exactly() -> None:
     validation = _load_draft_pack()
     sources = validation.manifest.normative_sources
 
-    assert len(sources) == 7
-    assert len({source.source_id for source in sources}) == 7
-    assert len({source.source_version for source in sources}) == 7
+    assert len(sources) == 8
+    assert len({source.source_id for source in sources}) == 8
+    assert len({source.source_version for source in sources}) == 8
     actual_sources = {
         source.source_id: source.model_dump(mode="json") for source in sources
     }
@@ -245,7 +276,15 @@ def test_source_urls_are_exact_canonical_official_https_locators() -> None:
         assert parsed.password is None
         assert parsed.port is None
         assert parsed.fragment == ""
-        assert quote(unquote(source.official_uri), safe=":/?&=._-") == source.official_uri
+        if source.source_id == "IT.NAT.IPERAMM2026.TUIR.ART109":
+            assert source.official_uri == TUIR_ARTICLE_109_URL
+            assert "%" not in source.official_uri
+            assert "!vig=2026-07-20" in source.official_uri
+        else:
+            assert (
+                quote(unquote(source.official_uri), safe=":/?&=._-")
+                == source.official_uri
+            )
         assert parsed.path.startswith("/")
         assert not parsed.path.startswith("//")
 
@@ -265,6 +304,9 @@ def test_source_intake_documents_keep_non_executable_boundary_explicit() -> None
     readme = " ".join(README_PATH.read_text(encoding="utf-8").split())
     architecture = " ".join(
         ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
+    )
+    time_source_architecture = " ".join(
+        TIME_SOURCE_ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
     )
 
     required_readme_statements = (
@@ -299,3 +341,17 @@ def test_source_intake_documents_keep_non_executable_boundary_explicit() -> None
         assert locator in readme
     for statement in required_architecture_statements:
         assert statement in architecture
+
+    for statement in (
+        "non costituisce testo autentico",
+        "!vig=2026-07-20",
+        "comma 1 e comma 2, lettere a) e b)",
+        "190975",
+        "identici byte-per-byte",
+        "La CI resta offline",
+        "storage immutabile e byte-preserving",
+        "L'integrità dei byte recuperati",
+        "Non contiene una decisione editoriale",
+        "`TIME.001` resta `DRAFT`",
+    ):
+        assert statement in time_source_architecture

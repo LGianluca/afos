@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.rule_packs import DraftRulePackValidation, validate_draft_rule_pack
+from app.rule_packs.canonical import semantic_sha256
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = (
@@ -32,6 +33,23 @@ DECREE_KEY = (
     "IT.NAT.IPERAMM2026.DI.2026-05-07",
     "MIMIT_07.05.2026_CC_778",
 )
+TUIR_KEY = (
+    "IT.NAT.IPERAMM2026.TUIR.ART109",
+    "NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20",
+)
+TUIR_LOCATOR = (
+    "Articolo 109, comma 1 e comma 2, lettere a) e b), testo vigente al "
+    "20 luglio 2026"
+)
+TIME_TITLE = "Completamento dell'investimento nel periodo agevolato"
+TIME_RATIONALE = (
+    "L'unico requisito temporale qui rappresentato è che la data di completamento "
+    "qualificata ricada nell'intervallo inclusivo; per i beni degli allegati IV e V "
+    "la data è determinata secondo l'articolo 109, commi 1 e 2, TUIR, mentre per gli "
+    "investimenti FER coincide con la data di fine lavori definita dal decreto. "
+    "Interconnessione, entrata in funzione e adempimenti GSE restano condizioni "
+    "distinte e non sono condensati in questa interpretazione."
+)
 
 EXPECTED_INTERPRETATIONS: dict[str, tuple[str, ...]] = {
     "IT.NAT.IPERAMM2026.INT.SUBJ.001": ("SUBJ.001",),
@@ -47,6 +65,41 @@ EXPECTED_INTERPRETATIONS: dict[str, tuple[str, ...]] = {
     "IT.NAT.IPERAMM2026.INT.INV.005": ("INV.005",),
     "IT.NAT.IPERAMM2026.INT.TIME.001": ("TIME.001",),
 }
+UNCHANGED_INTERPRETATION_SHA256 = {
+    "IT.NAT.IPERAMM2026.INT.SUBJ.001": (
+        "09a1886862f6e09f427373ba63b4f45da7dc77e4d78a03a74b9bf5fd556e85a2"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.002": (
+        "27997a680c2206ec4e91ead2a0780ba414822417cd29716aa07f8b2556287a3e"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.003": (
+        "626fa9e6a62ba569b26b0fc0faed5c96dfecff9a4c038d2ba4aeaef721b5797d"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.004": (
+        "0ac3dc7045f55356493bd2a3016597832a1855b43447b86201a7be1f4f89c698"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.005": (
+        "b50de6232a9ac4c95eb789afc1b53fefa5650f3b028e624a08f30d3dde1949fd"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.006": (
+        "2192d41f546edfb104b6ef20b708c4c90075cf193d130741314b3fd81657f0b6"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.001": (
+        "0fa28f939bf25fe08f5f75a56f5539b152fe94baadaec4dce227a4f62ea2f9c5"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.002": (
+        "b8cf8c94b7b857f1813d653d1ee476c5c6692802fd7ec69e345a9b1735325311"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.003": (
+        "fa5ba15c62c6edfdbeb5dedb5eb95ea494bb514c1f9b910750a8494f0a07a2c1"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.004": (
+        "c55033344d9aaa1e84d95521665bdd608a97ec7e0de909420c5994e954436bb7"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.005": (
+        "f6d198ead220a9bcc7c74e6818573ec28dc2a67a3ce101d3f96722520ee40d67"
+    ),
+}
 
 
 def _load_validation() -> DraftRulePackValidation:
@@ -61,17 +114,27 @@ def test_interpretation_registry_is_exact_draft_only_and_non_executable() -> Non
     manifest = validation.manifest
     assert manifest is not None
 
-    assert manifest.pack_version == "0.2.0"
+    assert manifest.pack_version == "0.2.1"
+    assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert tuple(item.interpretation_id for item in manifest.interpretations) == tuple(
         EXPECTED_INTERPRETATIONS
     )
     assert all(
-        item.interpretation_version == "0.1.0"
-        and item.status.value == "DRAFT"
+        item.status.value == "DRAFT"
         and item.authored_by == "YEPA_RESEARCH_GIANLUCA_LAMMINO"
         and item.reviewed_by is None
         and item.decision_record_id is None
         for item in manifest.interpretations
+    )
+    versions = {
+        item.interpretation_id: item.interpretation_version
+        for item in manifest.interpretations
+    }
+    assert versions["IT.NAT.IPERAMM2026.INT.TIME.001"] == "0.1.1"
+    assert all(
+        version == "0.1.0"
+        for interpretation_id, version in versions.items()
+        if interpretation_id != "IT.NAT.IPERAMM2026.INT.TIME.001"
     )
     assert manifest.rule_files == ()
     assert manifest.test_vector_files == ()
@@ -88,7 +151,7 @@ def test_every_interpretation_source_ref_resolves_exactly() -> None:
         for source in manifest.normative_sources
     }
 
-    assert len(manifest.normative_sources) == 7
+    assert len(manifest.normative_sources) == 8
     for interpretation in manifest.interpretations:
         assert interpretation.source_refs
         assert all(reference.locator.strip() for reference in interpretation.source_refs)
@@ -112,6 +175,18 @@ def test_interpretations_are_atomically_separated() -> None:
     contributions = by_id["IT.NAT.IPERAMM2026.INT.SUBJ.006"]
     assert "sicurezza" in safety.source_refs[0].locator
     assert "previdenziali e assistenziali" in contributions.source_refs[0].locator
+
+
+def test_other_eleven_interpretations_are_semantically_unchanged() -> None:
+    manifest = _load_validation().manifest
+    assert manifest is not None
+
+    actual = {
+        item.interpretation_id: semantic_sha256(item.model_dump(mode="python"))
+        for item in manifest.interpretations
+        if item.interpretation_id != "IT.NAT.IPERAMM2026.INT.TIME.001"
+    }
+    assert actual == UNCHANGED_INTERPRETATION_SHA256
 
 
 def test_inv_005_is_a_negative_guardrail_bound_to_both_legal_versions() -> None:
@@ -146,9 +221,14 @@ def test_time_001_has_one_temporal_predicate_and_two_explicit_date_routes() -> N
     assert tuple(
         (reference.source_id, reference.source_version)
         for reference in temporal.source_refs
-    ) == (LAW_KEY, DECREE_KEY, DECREE_KEY)
+    ) == (LAW_KEY, DECREE_KEY, DECREE_KEY, TUIR_KEY)
+    assert temporal.source_refs[-1].locator == TUIR_LOCATOR
+    assert temporal.title == TIME_TITLE
+    assert temporal.rationale == TIME_RATIONALE
+    assert temporal.status.value == "DRAFT"
+    assert temporal.reviewed_by is None
+    assert temporal.decision_record_id is None
     assert "intervallo inclusivo" in temporal.rationale
-    assert "articolo 109, commi 1 e 2, TUIR" in temporal.rationale
     assert "investimenti FER coincide con la data di fine lavori" in temporal.rationale
     assert "Interconnessione, entrata in funzione e adempimenti GSE" in (
         temporal.rationale

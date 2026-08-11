@@ -1,6 +1,6 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.NAT.IPERAMM2026
-pack_version: 0.2.0
+pack_version: 0.2.1
 measure_id: IT.NAT.IPERAMM2026
 measure_version: LEGAL_BASELINE_2026-07-20
 country: IT
@@ -50,6 +50,15 @@ normative_sources:
     retrieved_at: 2026-08-10T13:20:31+02:00
     verification_status: VERIFIED
     content_sha256: 02da8f3dfbf1975a97f73e0e2035798bb1b64ad4762259dd0d41ff39078fabea
+  - source_id: IT.NAT.IPERAMM2026.TUIR.ART109
+    source_version: NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20
+    title: D.P.R. 22 dicembre 1986, n. 917 - articolo 109, commi 1 e 2
+    source_type: OFFICIAL_DOCUMENT
+    official_uri: https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1986-12-22;917~art109!vig=2026-07-20
+    publication_date: 1986-12-31
+    retrieved_at: 2026-08-11T09:42:26+02:00
+    verification_status: VERIFIED
+    content_sha256: 6b24cbe49f2cd052bcaf5a87082af344feed0d0808d6e75f783d4b26f80a2d91
   - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
     source_version: MIMIT_07.05.2026_CC_778
     title: Decreto interministeriale 7 maggio 2026 - modalità attuative dell'Iperammortamento
@@ -226,7 +235,7 @@ interpretations:
     reviewed_by: null
     decision_record_id: null
   - interpretation_id: IT.NAT.IPERAMM2026.INT.TIME.001
-    interpretation_version: 0.1.0
+    interpretation_version: 0.1.1
     title: Completamento dell'investimento nel periodo agevolato
     status: DRAFT
     source_refs:
@@ -239,6 +248,9 @@ interpretations:
       - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
         source_version: MIMIT_07.05.2026_CC_778
         locator: Articolo 2, comma 1, completamento dal 1° gennaio 2026 al 30 settembre 2028
+      - source_id: IT.NAT.IPERAMM2026.TUIR.ART109
+        source_version: NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20
+        locator: Articolo 109, comma 1 e comma 2, lettere a) e b), testo vigente al 20 luglio 2026
     rationale: L'unico requisito temporale qui rappresentato è che la data di completamento qualificata ricada nell'intervallo inclusivo; per i beni degli allegati IV e V la data è determinata secondo l'articolo 109, commi 1 e 2, TUIR, mentre per gli investimenti FER coincide con la data di fine lavori definita dal decreto. Interconnessione, entrata in funzione e adempimenti GSE restano condizioni distinte e non sono condensati in questa interpretazione.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null

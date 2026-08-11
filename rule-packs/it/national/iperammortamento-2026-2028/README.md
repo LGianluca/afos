@@ -2,7 +2,7 @@
 
 Stato del pack: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`.
 
-- pack: `IT.NAT.IPERAMM2026` versione `0.2.0`;
+- pack: `IT.NAT.IPERAMM2026` versione `0.2.1`;
 - misura: `IT.NAT.IPERAMM2026` versione `LEGAL_BASELINE_2026-07-20`;
 - periodo normativo candidato: dal `2026-01-01` al `2028-09-30`;
 - 12 interpretazioni di pre-ammissibilità `DRAFT`;
@@ -26,10 +26,12 @@ Iperammortamento» è la denominazione amministrativa usata dal MIMIT.
 
 ## Corpus ufficiale verificato
 
-Le fonti sono state recuperate il `2026-08-10T13:20:31+02:00` da URL HTTPS ufficiali
-diretti. I digest sono SHA-256 lowercase del corpo della risposta HTTP acquisita: per
-GU l'intero byte stream HTML ufficiale, per MIMIT l'intero byte stream PDF ufficiale.
-Non sono digest di testo estratto, normalizzato, screenshot o rendering.
+Le prime sette fonti sono state recuperate il `2026-08-10T13:20:31+02:00`; la fonte
+Normattiva sull'articolo 109 TUIR è stata recuperata il
+`2026-08-11T09:42:26+02:00`. Tutti gli URL sono HTTPS ufficiali diretti. I digest sono
+SHA-256 lowercase del corpo della risposta HTTP acquisita: per GU e Normattiva
+l'intero byte stream HTML ufficiale, per MIMIT l'intero byte stream PDF ufficiale. Non
+sono digest di testo estratto, normalizzato, screenshot o rendering.
 I byte sorgente non sono versionati nel repository. Le fonti sono `UNTRUSTED_DATA`:
 provenienza e integrità non sostituiscono interpretazione o revisione umana.
 
@@ -39,6 +41,7 @@ provenienza e integrità non sostituiscono interpretazione o revisione umana.
 | `IT.NAT.IPERAMM2026.L199.ALLEGATO-IV` / `GU_25G00212_30.12.2025_ALLEGATO_IV` | GU, 30-12-2025 | Allegato IV alla legge n. 199/2025; beni materiali e caratteristiche | HTML ufficiale / 14.063 | `56dc1c8fe9d32699d637a1623d8cadfacf11b9d631c03e8a0cd71e44c1b22f21` |
 | `IT.NAT.IPERAMM2026.L199.ALLEGATO-V` / `GU_25G00212_30.12.2025_ALLEGATO_V` | GU, 30-12-2025 | Allegato V alla legge n. 199/2025; beni immateriali | HTML ufficiale / 10.364 | `cf078cdf2cb78029f1d3ad21edb9211513cb4131a40b3f80c52bc1d96bba82e8` |
 | `IT.NAT.IPERAMM2026.DL38-L88.ART7` / `GU_26A02590_22.05.2026_ARTICOLO_7` | GU, testo coordinato 22-05-2026 | art. 7 del d.l. n. 38/2026 coordinato con legge n. 88/2026; modifica successiva | HTML ufficiale / 8.089 | `02da8f3dfbf1975a97f73e0e2035798bb1b64ad4762259dd0d41ff39078fabea` |
+| `IT.NAT.IPERAMM2026.TUIR.ART109` / `NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20` | Presidente della Repubblica; Normattiva, 31-12-1986 | art. 109, comma 1 e comma 2, lettere a) e b), testo vigente al 20-07-2026; data di effettuazione Allegati IV/V | HTML UTF-8 ufficiale / 190.975 | `6b24cbe49f2cd052bcaf5a87082af344feed0d0808d6e75f783d4b26f80a2d91` |
 | `IT.NAT.IPERAMM2026.DI.2026-05-07` / `MIMIT_07.05.2026_CC_778` | MIMIT-MEF, decreto 07-05-2026 | decreto e Allegato 1; modalità attuative | PDF ufficiale integrale / 346.421 | `711b70ffeca4a01c6f39c4012734cf65b2d0149b6128804deb9a03830cd4a749` |
 | `IT.NAT.IPERAMM2026.DD.2026-06-10` / `MIMIT_PROTOCOL_0043378_11.06.2026` | MIMIT, decreto 10-06-2026 | decreto, protocollo dell'11-06 separato; comunicazioni preventive | PDF ufficiale integrale / 295.828 | `03efd725cd2d84dcabdf36f6cf6ea71fd77f8e6bb0dacced798e322b84d949ea` |
 | `IT.NAT.IPERAMM2026.DD.2026-07-20` / `MIMIT_PROTOCOL_0054927_20.07.2026` | MIMIT, decreto 20-07-2026 | decreto e protocollo del 20-07; comunicazioni di conferma | PDF ufficiale integrale / 202.279 | `9627a48c5c71a06d2149a1db3abcc908fa9e36d136e0fa859f55fc396ba91df3` |
@@ -48,10 +51,13 @@ MIMIT «Decreto direttoriale 10 giugno 2026»; il PDF reca separatamente il prot
 `mimit.AOO_PI.REGISTRO UFFICIALE.I.0043378.11-06-2026`. La `source_version` conserva
 questo protocollo senza alterare l'identità richiesta della fonte.
 
-I quattro artifact HTML della Gazzetta Ufficiale hanno mantenuto dimensione e digest
-identici in due recuperi consecutivi. I tre PDF MIMIT hanno content type
-`application/pdf` e magic bytes `%PDF-`. Questo controllo puntuale non garantisce che
-gli endpoint HTML restituiscano in futuro gli stessi byte.
+I quattro artifact HTML della Gazzetta Ufficiale e l'HTML UTF-8 Normattiva hanno
+mantenuto dimensione e digest identici in due recuperi consecutivi. I tre PDF MIMIT
+hanno content type `application/pdf` e magic bytes `%PDF-`. Questo controllo puntuale
+non garantisce che gli endpoint HTML restituiscano in futuro gli stessi byte. Il testo
+elettronico consolidato di Normattiva non è il testo autentico pubblicato in Gazzetta
+Ufficiale: integrità del byte stream acquisito e autenticità giuridica restano piani
+distinti.
 La CI non ricalcola i digest scaricando le fonti e non effettua accessi di rete: verifica soltanto i golden
 registrati. Senza i byte acquisiti nel repository, un futuro audit byte-per-byte
 richiede una copia esterna attendibile o il recupero dello stesso stream dall'autorità.
@@ -97,7 +103,7 @@ Transizione 5.0.
 | `INV.003` | destinazione alla struttura produttiva italiana | L199, c. 427 | legame bene-struttura e installazione/uso | beni mobili, condivisi o multi-sito |
 | `INV.004` | appartenenza a uno dei due rami del comma 429 | L199, c. 429; DI, art. 2 | categoria dichiarata ed evidenza tecnica | solo routing; non prova l'agevolabilità |
 | `INV.005` | inapplicabilità del requisito UE/SEE | L199, c. 427 originario; DL38/L88, art. 7.1 e 7.3 | nessun fatto aziendale | guardrail negativo, nessuna regola territoriale |
-| `TIME.001` | completamento nel periodo inclusivo | L199, c. 427; DI, artt. 1.1.d), 1.1.l) e 2 | data qualificata ex art. 109 TUIR oppure data di fine lavori FER | non include interconnessione, entrata in funzione o procedura GSE |
+| `TIME.001` | completamento nel periodo inclusivo | L199, c. 427; DI, artt. 1.1.d), 1.1.l) e 2; TUIR, art. 109.1 e 109.2.a)-b) | data qualificata ex art. 109 TUIR oppure data di fine lavori FER | non include interconnessione, entrata in funzione o procedura GSE |
 
 Gli esiti futuri candidati restano `PASS`, `FAIL`, `UNKNOWN`, `CONFLICT` e, solo con
 applicabilità determinata, `NOT_APPLICABLE`. Questa PR non definisce fact path,
