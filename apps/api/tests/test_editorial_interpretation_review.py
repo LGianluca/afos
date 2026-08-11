@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
     EditorialInterpretationReviewSnapshotV1,
 )
+from app.models.rules import LifecycleStatus
 from app.rule_packs.candidate import load_declared_candidate_documents
 from app.rule_packs.editorial_interpretation_review import (
     EditorialInterpretationReviewNotProducibleError,
@@ -40,20 +42,78 @@ def test_manifest_only_pack_supports_dynamic_cardinality(
     assert all(not hasattr(item, "linked_rule_id") for item in packet.interpretations)
 
 
-def test_real_national_manifest_only_pack_is_review_packet_compatible() -> None:
+def test_real_approved_national_pack_is_not_review_packet_eligible() -> None:
     root = Path(__file__).resolve().parents[3] / "rule-packs/it/national/iperammortamento-2026-2028"
-    draft = validate_draft_rule_pack(root)
-    packet = build_editorial_interpretation_review_packet(
-        draft,
-        load_declared_candidate_documents(root, draft),
-        packet_id="IT.NAT.IPERAMM2026.REVIEW.PACKET.TEST",
-        prepared_at="2026-08-10T10:00:00Z",
-        prepared_by="SYNTHETIC_TEST_PREPARER",
+    before = {
+        path.relative_to(root): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file()
+    }
+    validation = validate_draft_rule_pack(root)
+    assert validation.manifest is not None
+    interpretations = validation.manifest.interpretations
+    assert len(interpretations) == 12
+    assert all(item.status is LifecycleStatus.APPROVED for item in interpretations)
+    assert all(item.reviewed_by is not None for item in interpretations)
+    assert all(item.decision_record_id is not None for item in interpretations)
+
+    packet = None
+    with pytest.raises(ValueError):
+        packet = build_editorial_interpretation_review_packet(
+            validation,
+            load_declared_candidate_documents(root, validation),
+            packet_id="IT.NAT.IPERAMM2026.REVIEW.PACKET.TEST",
+            prepared_at="2026-08-10T10:00:00Z",
+            prepared_by="SYNTHETIC_TEST_PREPARER",
+        )
+
+    assert packet is None
+    assert {
+        path.relative_to(root): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file()
+    } == before
+    revalidated = validate_draft_rule_pack(root)
+    assert revalidated.manifest == validation.manifest
+
+
+def test_mixed_interpretation_states_are_not_review_packet_eligible(
+    tmp_path: Path,
+) -> None:
+    root = write_manifest_only_pack(tmp_path / "mixed-pack", 2)
+    manifest_path = root / "manifest.yaml"
+    payload = json.loads(manifest_path.read_bytes())
+    approved = payload["interpretations"][0]
+    approved["status"] = "APPROVED"
+    approved["reviewed_by"] = "SYNTHETIC_REVIEWER"
+    approved["decision_record_id"] = "c" * 64
+    manifest_path.write_bytes(
+        json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
     )
-    assert len(packet.interpretations) == 12
-    assert draft.compiled_rules == ()
-    assert draft.manifest is not None and draft.manifest.rule_files == ()
-    assert draft.manifest.test_vector_files == ()
+    validation = validate_draft_rule_pack(root)
+    assert validation.manifest is not None
+    before = manifest_path.read_bytes()
+
+    packet = None
+    with pytest.raises(ValueError):
+        packet = build_editorial_interpretation_review_packet(
+            validation,
+            load_declared_candidate_documents(root, validation),
+            packet_id="IT.NAT.TEST.REVIEW.PACKET.MIXED",
+            prepared_at="2026-08-10T10:00:00Z",
+            prepared_by="SYNTHETIC_TEST_PREPARER",
+        )
+
+    assert packet is None
+    assert manifest_path.read_bytes() == before
+    revalidated = validate_draft_rule_pack(root)
+    assert revalidated.manifest == validation.manifest
+    assert revalidated.manifest.interpretations[0].status is LifecycleStatus.APPROVED
+    assert revalidated.manifest.interpretations[0].reviewed_by == "SYNTHETIC_REVIEWER"
+    assert revalidated.manifest.interpretations[0].decision_record_id == "c" * 64
+    assert revalidated.manifest.interpretations[1].status is LifecycleStatus.DRAFT
+    assert revalidated.manifest.interpretations[1].reviewed_by is None
+    assert revalidated.manifest.interpretations[1].decision_record_id is None
 
 
 def test_three_outcomes_complete_and_order_deterministically(tmp_path: Path) -> None:

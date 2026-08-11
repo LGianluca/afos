@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app.models.rules import LifecycleStatus
 from app.rule_packs import DraftRulePackValidation, validate_draft_rule_pack
-from app.rule_packs.canonical import semantic_sha256
+from app.rule_packs.canonical import pack_projection, semantic_sha256
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = (
@@ -71,36 +72,80 @@ EXPECTED_INTERPRETATIONS: dict[str, tuple[str, ...]] = {
     "IT.NAT.IPERAMM2026.INT.INV.005": ("INV.005",),
     "IT.NAT.IPERAMM2026.INT.TIME.001": ("TIME.001",),
 }
-UNCHANGED_INTERPRETATION_SHA256 = {
+EXPECTED_DECISION_RECORD_IDS = {
     "IT.NAT.IPERAMM2026.INT.SUBJ.001": (
-        "09a1886862f6e09f427373ba63b4f45da7dc77e4d78a03a74b9bf5fd556e85a2"
+        "d7c59f28ff12840b0243fae1b0c38d96a46af3d43463ca03a7db4ffd0a946958"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.002": (
+        "79618f1b32b3124a0608b05d25d534b24e2574bfbe1e175ff23b0a77956d2121"
     ),
     "IT.NAT.IPERAMM2026.INT.SUBJ.003": (
-        "626fa9e6a62ba569b26b0fc0faed5c96dfecff9a4c038d2ba4aeaef721b5797d"
+        "5cf6ebab84cf9c60b6d7ab5876169aeea1ee1b8fce20477da753b335ee8fcbcb"
     ),
     "IT.NAT.IPERAMM2026.INT.SUBJ.004": (
-        "0ac3dc7045f55356493bd2a3016597832a1855b43447b86201a7be1f4f89c698"
+        "2f3ff39adec3b136fa4f6b68f6b702ac20548d308c5569a75af41b9b21ba179e"
     ),
     "IT.NAT.IPERAMM2026.INT.SUBJ.005": (
-        "b50de6232a9ac4c95eb789afc1b53fefa5650f3b028e624a08f30d3dde1949fd"
+        "42a3c4acde2f484507a3d19810bebff8f727fc45119092cbfdd1b3f6bf8af9e0"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.006": (
+        "0264e7912edd4931bedb787675d4c3156a84056f2c05028ba4a2e3daafcbfd4c"
     ),
     "IT.NAT.IPERAMM2026.INT.INV.001": (
-        "0fa28f939bf25fe08f5f75a56f5539b152fe94baadaec4dce227a4f62ea2f9c5"
+        "4f000e995d5ef88c9244090a851585569481224eee0a49ed689b8458364146d1"
     ),
     "IT.NAT.IPERAMM2026.INT.INV.002": (
-        "b8cf8c94b7b857f1813d653d1ee476c5c6692802fd7ec69e345a9b1735325311"
+        "35db2bc41a10a09d0274ea08f6c5fcbf2ae3a15b1264cc9c6bd6f06750fd1de4"
     ),
     "IT.NAT.IPERAMM2026.INT.INV.003": (
-        "fa5ba15c62c6edfdbeb5dedb5eb95ea494bb514c1f9b910750a8494f0a07a2c1"
+        "68859ac42fec0b9f95f66e16fc4218a972dc83bc6cfa46d110c87020333a3f5d"
     ),
     "IT.NAT.IPERAMM2026.INT.INV.004": (
-        "c55033344d9aaa1e84d95521665bdd608a97ec7e0de909420c5994e954436bb7"
+        "abe995fdfbf79235bf4ab256e8d656253de27dfeea2d180f43d09865b0b8be0a"
     ),
     "IT.NAT.IPERAMM2026.INT.INV.005": (
-        "f6d198ead220a9bcc7c74e6818573ec28dc2a67a3ce101d3f96722520ee40d67"
+        "bd9dc5bdfa9a6834680ae49f6632f73dad0aa031df553d6273ba09d67b9420e0"
     ),
     "IT.NAT.IPERAMM2026.INT.TIME.001": (
-        "b8516aaf1d758b675d7831a17d0dea28083b2884f9510f00a0ac92ce14065c15"
+        "c1cfb2de6b2cf54f0dda4b734abc846f6de25de8ef816643aef207dbba3a11c6"
+    ),
+}
+AUTHORIZED_INTERPRETATION_CONTENT_SHA256 = {
+    "IT.NAT.IPERAMM2026.INT.SUBJ.001": (
+        "277faafbcba0fefc7a46d7a2b2973e8002becfbdab31538e0616180119ed0c44"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.002": (
+        "397060f7472bef7043eb7f9e6ec3ad780d38e5725a6e7963c5dd51ac23ef5f9e"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.003": (
+        "a6cef4aa22b14e7887ca95b6313c5dc004d5a398053185a3cfa0c5a100b45915"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.004": (
+        "529949e5777590680f32b61cf4879c71485e149f5954f74befd4114d7f933a1f"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.005": (
+        "2b35c58c79ea5d57c1db3a790cb560ef86ad2c9f59e2c2722578d2eb1231dc91"
+    ),
+    "IT.NAT.IPERAMM2026.INT.SUBJ.006": (
+        "c454556cbabef4dac55ddc014e5b5b808f2715967bb16c2ebb4bcd9375be05a2"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.001": (
+        "8467dd5045c7fb98a01c4b8c0647b1fe400128d05dcf318ec1a6dec3a4a37fef"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.002": (
+        "ff39ddc4a5f22add1380dcb2cac5177c504c72277db4be010f93c30ebf4ef625"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.003": (
+        "df2b279df2bb445bd492c8736f0425ea7912388764405749c87d8c52e8c13ac6"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.004": (
+        "77035e313e19ad59218d477f74fa4d4e8a815e80e59c33799b464bdb0a442d47"
+    ),
+    "IT.NAT.IPERAMM2026.INT.INV.005": (
+        "604999f352743ecb0526e95a656fb11b32c14918b85472a02123dbc884f99b7e"
+    ),
+    "IT.NAT.IPERAMM2026.INT.TIME.001": (
+        "021e0f9fc0dac168ab9577c9ac30370c236062f524d86ff965dc827f811393af"
     ),
 }
 
@@ -143,23 +188,27 @@ def _load_validation() -> DraftRulePackValidation:
     return validation
 
 
-def test_interpretation_registry_is_exact_draft_only_and_non_executable() -> None:
+def test_interpretation_registry_is_exact_approved_and_non_executable() -> None:
     validation = _load_validation()
     manifest = validation.manifest
     assert manifest is not None
 
-    assert manifest.pack_version == "0.2.2"
+    assert manifest.pack_version == "0.2.3"
     assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert tuple(item.interpretation_id for item in manifest.interpretations) == tuple(
         EXPECTED_INTERPRETATIONS
     )
     assert all(
-        item.status.value == "DRAFT"
+        item.status.value == "APPROVED"
         and item.authored_by == "YEPA_RESEARCH_GIANLUCA_LAMMINO"
-        and item.reviewed_by is None
-        and item.decision_record_id is None
+        and item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
+        and item.decision_record_id
+        == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
         for item in manifest.interpretations
     )
+    assert len(
+        {item.decision_record_id for item in manifest.interpretations}
+    ) == len(EXPECTED_DECISION_RECORD_IDS)
     versions = {
         item.interpretation_id: item.interpretation_version
         for item in manifest.interpretations
@@ -216,20 +265,45 @@ def test_interpretations_are_atomically_separated() -> None:
     assert "previdenziali e assistenziali" in contributions.source_refs[0].locator
 
 
-def test_other_ten_interpretations_are_semantically_unchanged() -> None:
+def test_authorized_interpretation_content_is_semantically_unchanged() -> None:
     manifest = _load_validation().manifest
     assert manifest is not None
 
     actual = {
-        item.interpretation_id: semantic_sha256(item.model_dump(mode="python"))
+        item.interpretation_id: semantic_sha256(
+            item.model_dump(
+                mode="python",
+                exclude={"status", "reviewed_by", "decision_record_id"},
+            )
+        )
         for item in manifest.interpretations
-        if item.interpretation_id
-        not in {
-            "IT.NAT.IPERAMM2026.INT.SUBJ.002",
-            "IT.NAT.IPERAMM2026.INT.SUBJ.006",
-        }
     }
-    assert actual == UNCHANGED_INTERPRETATION_SHA256
+    assert actual == AUTHORIZED_INTERPRETATION_CONTENT_SHA256
+
+
+def test_semantic_change_is_limited_to_authorized_application_fields() -> None:
+    validation = _load_validation()
+    manifest = validation.manifest
+    assert manifest is not None
+
+    pre_application = manifest.model_copy(
+        update={
+            "pack_version": "0.2.2",
+            "interpretations": tuple(
+                item.model_copy(
+                    update={
+                        "status": LifecycleStatus.DRAFT,
+                        "reviewed_by": None,
+                        "decision_record_id": None,
+                    }
+                )
+                for item in manifest.interpretations
+            ),
+        }
+    )
+    assert semantic_sha256(
+        pack_projection(pre_application, validation.compiled_rules)
+    ) == "863035ac53bf76c94a962514d7dbb3c9f66e25dcdc3133643748a87fe0b06dd4"
 
 
 def test_subj_002_preserves_structure_definition_and_separates_fer_siting() -> None:
@@ -265,9 +339,9 @@ def test_subj_002_preserves_structure_definition_and_separates_fer_siting() -> N
     ):
         assert statement in item.rationale
     assert "gli investimenti FER devono insistere" not in item.rationale
-    assert item.status.value == "DRAFT"
-    assert item.reviewed_by is None
-    assert item.decision_record_id is None
+    assert item.status.value == "APPROVED"
+    assert item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
+    assert item.decision_record_id == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
 
 
 def test_subj_006_is_narrowly_bound_to_worker_social_contributions() -> None:
@@ -294,9 +368,9 @@ def test_subj_006_is_narrowly_bound_to_worker_social_contributions() -> None:
     assert "fiscale o amministrativo" in item.rationale
     assert "resta UNKNOWN" in item.rationale
     assert "DURC" in item.rationale
-    assert item.status.value == "DRAFT"
-    assert item.reviewed_by is None
-    assert item.decision_record_id is None
+    assert item.status.value == "APPROVED"
+    assert item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
+    assert item.decision_record_id == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
 
 
 def test_inv_005_is_a_negative_guardrail_bound_to_both_legal_versions() -> None:
@@ -335,9 +409,11 @@ def test_time_001_has_one_temporal_predicate_and_two_explicit_date_routes() -> N
     assert temporal.source_refs[-1].locator == TUIR_LOCATOR
     assert temporal.title == TIME_TITLE
     assert temporal.rationale == TIME_RATIONALE
-    assert temporal.status.value == "DRAFT"
-    assert temporal.reviewed_by is None
-    assert temporal.decision_record_id is None
+    assert temporal.status.value == "APPROVED"
+    assert temporal.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
+    assert temporal.decision_record_id == EXPECTED_DECISION_RECORD_IDS[
+        temporal.interpretation_id
+    ]
     assert "intervallo inclusivo" in temporal.rationale
     assert "investimenti FER coincide con la data di fine lavori" in temporal.rationale
     assert "Interconnessione, entrata in funzione e adempimenti GSE" in (
@@ -367,7 +443,7 @@ def test_documentation_records_scope_evidence_and_handoff_boundaries() -> None:
         assert statement in architecture
 
     for statement in (
-        "12 interpretazioni di pre-ammissibilità `DRAFT`",
+        "12 interpretazioni di pre-ammissibilità `APPROVED`",
         "guardrail negativo",
         "non include interconnessione, entrata in funzione o procedura GSE",
         "regole e test vector assenti",

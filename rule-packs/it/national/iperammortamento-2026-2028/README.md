@@ -2,10 +2,12 @@
 
 Stato del pack: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`.
 
-- pack: `IT.NAT.IPERAMM2026` versione `0.2.2`;
+- pack: `IT.NAT.IPERAMM2026` versione `0.2.3`;
 - misura: `IT.NAT.IPERAMM2026` versione `LEGAL_BASELINE_2026-07-20`;
 - periodo normativo candidato: dal `2026-01-01` al `2028-09-30`;
-- 12 interpretazioni di pre-ammissibilità `DRAFT`;
+- 12 interpretazioni di pre-ammissibilità `APPROVED`;
+- reviewer automatizzato: `YEPA_RESEARCH_LLM_REVIEWER`;
+- decision record content-addressed per ciascuna interpretazione;
 - regole e test vector assenti per decisione di perimetro.
 
 `IT.NAT` è introdotta da questo pack come nuova convenzione AFOS per la
@@ -14,8 +16,11 @@ giurisdizione nazionale italiana; non implica pubblicazione o registrazione. La
 alla data indicata, non una versione definitiva o consolidata della disciplina.
 
 Questa baseline registra il fondamento documentale e la prima slice di interpretazioni
-editoriali di pre-ammissibilità. Le interpretazioni non sono approvate e non producono
-regole eseguibili. Il pack non contiene calcoli del beneficio, classificazioni tecniche
+editoriali di pre-ammissibilità. La review completa indipendente ha approvato tutte le
+12 interpretazioni e l'accountable human actor
+`YEPA_RESEARCH_GIANLUCA_LAMMINO` ne ha autorizzato l'applicazione deliberata. Le
+interpretazioni approvate non producono ancora regole eseguibili. Il pack non contiene
+calcoli del beneficio, classificazioni tecniche
 definitive, gestione post-accesso, decadenza, recupero, test vector, approval, release o
 registry entry.
 
@@ -72,18 +77,20 @@ completamento e futuri chiarimenti ufficiali MIMIT, MEF, GSE o Agenzia delle ent
 
 Fonti commerciali, portali di consulenza e Ultrasonyc non sono authority del pack.
 
-## Interpretazioni DRAFT di pre-ammissibilità
+## Interpretazioni APPROVED di pre-ammissibilità
 
-Le 12 interpretazioni del manifest sono `DRAFT / NOT_APPROVED / NOT_EXECUTABLE` e
-riguardano soltanto requisiti atomici di pre-ammissibilità. Non determinano la
+Le 12 interpretazioni del manifest sono `APPROVED / NOT_EXECUTABLE` e riguardano
+soltanto requisiti atomici di pre-ammissibilità. Non determinano la
 spettanza, non autorizzano la creazione di fatti qualificati e non sostituiscono una
 verifica fiscale, giuridica, documentale o tecnica. Una dichiarazione senza evidenza non
 può produrre un esito favorevole.
 
-La versione `0.2.2` corregge esclusivamente `SUBJ.002` e `SUBJ.006` in esito alla
-review editoriale completa del pack `0.2.1`. Tutte le interpretazioni restano `DRAFT`:
-le dieci decisioni favorevoli del packet precedente non sono applicate, perché la
-modifica del manifest invalida quel packet e richiede un nuovo packet completo.
+La versione `0.2.3` applica il nuovo packet editoriale completo del pack `0.2.2`: la
+review indipendente si è conclusa con `12 APPROVED`, `0 CHANGES_REQUESTED` e
+`0 REJECTED`. Ogni interpretazione registra `YEPA_RESEARCH_LLM_REVIEWER` e il digest
+SHA-256 content-addressed della propria decisione. L'application plan è stato applicato
+soltanto dopo l'autorizzazione esplicita dell'accountable human actor; contenuti,
+versioni, fonti e locator delle interpretazioni restano quelli del packet autorizzato.
 
 `INV.005` lega espressamente il testo originario del comma 427 alla modifica successiva:
 il requisito di produzione dei beni in UE/SEE è stato soppresso dall'articolo 7 del
@@ -145,6 +152,8 @@ I cinque confini restano distinti:
 - controlli, sostituzione dei beni, decadenza e recupero;
 - regole, test vector, compiled rule, readiness, approval, release e registry.
 
-Una futura revisione editoriale dovrà produrre decisioni indipendenti prima di poter
-promuovere le interpretazioni. Regole e test vector richiederanno PR successive e non
-potranno trasformare dichiarazioni o classificazioni non provate in esiti favorevoli.
+Il prossimo passaggio è la modellazione deterministica delle regole e dei relativi test
+vector. Richiederà una PR successiva e non potrà trasformare dichiarazioni o
+classificazioni non provate in esiti favorevoli. Fino ad allora il pack resta
+`DRAFT / UNVALIDATED / NOT_EXECUTABLE`, non pubblicabile e privo di regole, test vector
+e compiled rule.
