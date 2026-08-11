@@ -1,6 +1,6 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.NAT.IPERAMM2026
-pack_version: 0.2.1
+pack_version: 0.2.2
 measure_id: IT.NAT.IPERAMM2026
 measure_version: LEGAL_BASELINE_2026-07-20
 country: IT
@@ -100,8 +100,8 @@ interpretations:
     reviewed_by: null
     decision_record_id: null
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.002
-    interpretation_version: 0.1.0
-    title: Struttura produttiva ubicata nel territorio dello Stato
+    interpretation_version: 0.1.1
+    title: Definizione e localizzazione della struttura produttiva nel territorio dello Stato
     status: DRAFT
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
@@ -110,7 +110,10 @@ interpretations:
       - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
         source_version: MIMIT_07.05.2026_CC_778
         locator: Articolo 1, comma 1, lettera m), definizione di struttura produttiva
-    rationale: Il requisito riguarda un sito produttivo o di erogazione di servizi dotato di autonomia tecnico-funzionale e organizzativa secondo la definizione attuativa; non coincide con la sola sede legale e richiede una qualificazione documentale dell'ubicazione e dell'autonomia del sito.
+      - source_id: IT.NAT.IPERAMM2026.DI.2026-05-07
+        source_version: MIMIT_07.05.2026_CC_778
+        locator: Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva
+    rationale: La struttura produttiva ubicata nel territorio dello Stato è un sito costituito da una o più unità locali o stabilimenti insistenti sulla medesima particella catastale o su particelle contigue, finalizzato alla produzione di beni o all'erogazione di servizi e dotato di autonomia tecnico-funzionale e organizzativa. Questa definizione e la sua localizzazione restano distinte dalla localizzazione degli investimenti FER disciplinata dall'articolo 8, che ammette, alle condizioni applicabili, beni sulle particelle della struttura, su particelle differenti collegate tramite POD esistenti riconducibili alla medesima struttura oppure, per l'autoconsumo a distanza, nella medesima zona di mercato; tali alternative richiedono una valutazione separata e fail-closed.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null
     decision_record_id: null
@@ -151,14 +154,14 @@ interpretations:
     reviewed_by: null
     decision_record_id: null
   - interpretation_id: IT.NAT.IPERAMM2026.INT.SUBJ.006
-    interpretation_version: 0.1.0
-    title: Corretto adempimento degli obblighi contributivi
+    interpretation_version: 0.1.1
+    title: Corretto adempimento degli obblighi di versamento dei contributi previdenziali e assistenziali a favore dei lavoratori
     status: DRAFT
     source_refs:
       - source_id: IT.NAT.IPERAMM2026.L199.COMMI427-436
         source_version: GU_25G00212_30.12.2025_COMMI_427-436
-        locator: Articolo 1, comma 428, terzo periodo, obblighi previdenziali e assistenziali
-    rationale: Il corretto adempimento contributivo è una condizione autonoma e temporalmente qualificata; deve risultare da evidenza ufficiale idonea e la sua assenza non può essere interpretata come regolarità.
+        locator: Articolo 1, comma 428, terzo periodo, corretto adempimento degli obblighi di versamento dei contributi previdenziali e assistenziali a favore dei lavoratori
+    rationale: La spettanza è subordinata al corretto adempimento degli obblighi di versamento dei contributi previdenziali e assistenziali a favore dei lavoratori, condizione autonoma e distinta dal rispetto delle normative sulla sicurezza nei luoghi di lavoro. Il requisito non comprende genericamente ogni obbligo contributivo, fiscale o amministrativo; deve essere qualificato sulla base di evidenze pertinenti e, in loro assenza, resta UNKNOWN. DURC o documenti analoghi possono costituire evidenza operativa futura, ma non sostituiscono né ampliano il perimetro normativo.
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: null
     decision_record_id: null
