@@ -12,7 +12,10 @@ from app.models.rules import (
     Rule,
     TypedValue,
 )
-from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import (
+    canonicalize_semantic_projection,
+    evidence_policy_projection,
+)
 
 if TYPE_CHECKING:
     from app.models.release import (
@@ -54,7 +57,7 @@ def rule_projection(rule: Rule) -> dict[str, object]:
             "operator": rule.applicability.operator,
             "expected": _expected_projection(rule.applicability.expected),
         }
-    return {
+    projection: dict[str, object] = {
         "id": rule.id,
         "rule_version": rule.rule_version,
         "lifecycle_status": rule.lifecycle_status,
@@ -81,14 +84,21 @@ def rule_projection(rule: Rule) -> dict[str, object]:
             for item in rule.normative_references
         ),
         "effective_from": rule.effective_from.isoformat(),
-        "effective_to": (
-            rule.effective_to.isoformat() if rule.effective_to is not None else None
-        ),
+        "effective_to": (rule.effective_to.isoformat() if rule.effective_to is not None else None),
     }
+    if rule.requirement_evidence_policy is not None:
+        projection["requirement_evidence_policy"] = evidence_policy_projection(
+            rule.requirement_evidence_policy
+        )
+    if rule.applicability_evidence_policy is not None:
+        projection["applicability_evidence_policy"] = evidence_policy_projection(
+            rule.applicability_evidence_policy
+        )
+    return projection
 
 
 def executable_rule_record_projection(**values: object) -> dict[str, object]:
-    return {
+    projection: dict[str, object] = {
         "rule": rule_projection(values["rule"]),  # type: ignore[arg-type]
         "rule_id": values["rule_id"],
         "rule_version": values["rule_version"],
@@ -97,6 +107,7 @@ def executable_rule_record_projection(**values: object) -> dict[str, object]:
         "interpretation_id": values["interpretation_id"],
         "interpretation_version": values["interpretation_version"],
     }
+    return projection
 
 
 def executable_rule_projection(entry: ExecutableRuleEntry) -> dict[str, object]:
@@ -148,9 +159,7 @@ def executable_rule_catalog_sha256(entries: tuple[ExecutableRuleEntry, ...]) -> 
     return _digest(
         artifact_type="executable-rule-catalog",
         schema_version="afos.executable-rule-catalog/v0",
-        payload={
-            "entries": tuple(executable_rule_entry_projection(item) for item in entries)
-        },
+        payload={"entries": tuple(executable_rule_entry_projection(item) for item in entries)},
     )
 
 
@@ -197,7 +206,8 @@ def rule_pack_release_record_projection(**values: object) -> dict[str, object]:
         "measure_version": values["measure_version"],
         "executable_catalog_sha256": values["executable_catalog_sha256"],
         "transitions": tuple(
-            transition_projection(item) for item in values["transitions"]  # type: ignore[union-attr]
+            transition_projection(item)
+            for item in values["transitions"]  # type: ignore[union-attr]
         ),
     }
 

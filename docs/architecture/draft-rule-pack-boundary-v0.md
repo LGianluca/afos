@@ -77,6 +77,22 @@ applicability. La costruzione finale usa il modello `Rule` esistente. Soltanto r
 interpretazione, path relativo e digest. Il relativo `Rule.is_executable` è sempre
 false.
 
+## Policy di evidenza qualificata
+
+Il DTO editoriale accetta `applicability_evidence_policy` e
+`requirement_evidence_policy` come allowlist opzionali non vuote di coppie esatte
+`(source_type, extraction_method)`. Rifiuta coppie duplicate, enum non esatti e campi
+extra, quindi ordina le coppie canonicamente prima della conversione nel modello
+engine. Le due posizioni restano distinte; la policy di applicabilità richiede una
+applicability `predicate`.
+
+Le policy presenti fanno parte della proiezione semantica della regola e si propagano
+in candidate, promozione e release. I campi assenti sono omessi: un Rule Pack legacy
+senza policy conserva la stessa preimage e lo stesso semantic hash. Cambiare una
+coppia o spostare una policy tra applicability e requirement cambia invece il
+semantic hash. La semantica decisionale è descritta in
+[`qualified-rule-evidence-policy-v0.md`](qualified-rule-evidence-policy-v0.md).
+
 ## Hash canonici
 
 Il source SHA-256 usa i byte originali e cambia con line ending, commenti, whitespace,
