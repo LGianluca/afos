@@ -15,6 +15,7 @@ from app.models.rules import (
     IntegerValue,
     Operator,
     PredicateApplicability,
+    QualifiedEvidencePolicy,
     ReasonCode,
     Rule,
     RuleEvaluationStage,
@@ -54,13 +55,11 @@ def evaluate_rule(rule: Rule, facts: FactSet, context: EvaluationContext) -> Rul
             message=rule.messages.not_applicable,
         )
 
-    applicability_result, applicability_evidence_ids = _evaluate_applicability(
-        rule, facts, context
-    )
+    applicability_result, applicability_evidence_ids = _evaluate_applicability(rule, facts, context)
     if applicability_result is not None:
         return applicability_result
 
-    resolved = _resolve_fact(rule.fact_path, facts)
+    resolved = _resolve_fact(rule.fact_path, facts, policy=rule.requirement_evidence_policy)
     if resolved.reason_code is ReasonCode.EVIDENCE_CONFLICT:
         return _result(
             rule,
@@ -104,9 +103,7 @@ def evaluate_rule(rule: Rule, facts: FactSet, context: EvaluationContext) -> Rul
         context,
         state=RuleState.PASS if passed else RuleState.FAIL,
         reason_code=(
-            ReasonCode.PREDICATE_SATISFIED
-            if passed
-            else ReasonCode.PREDICATE_NOT_SATISFIED
+            ReasonCode.PREDICATE_SATISFIED if passed else ReasonCode.PREDICATE_NOT_SATISFIED
         ),
         evaluation_stage=RuleEvaluationStage.REQUIREMENT,
         message=rule.messages.pass_message if passed else rule.messages.fail,
@@ -194,7 +191,11 @@ def _evaluate_applicability(
         return None, ()
     assert isinstance(applicability, PredicateApplicability)
 
-    resolved = _resolve_fact(applicability.fact_path, facts)
+    resolved = _resolve_fact(
+        applicability.fact_path,
+        facts,
+        policy=rule.applicability_evidence_policy,
+    )
     if resolved.reason_code is ReasonCode.EVIDENCE_CONFLICT:
         return (
             _result(
@@ -208,6 +209,20 @@ def _evaluate_applicability(
                 conflicting_evidence_ids=resolved.conflicting_evidence_ids,
             ),
             resolved.conflicting_evidence_ids,
+        )
+    if resolved.reason_code is ReasonCode.EVIDENCE_NOT_QUALIFIED:
+        return (
+            _result(
+                rule,
+                context,
+                state=RuleState.UNKNOWN,
+                reason_code=ReasonCode.EVIDENCE_NOT_QUALIFIED,
+                evaluation_stage=RuleEvaluationStage.APPLICABILITY,
+                message=rule.messages.unknown,
+                applicability_evidence_ids=resolved.evidence_ids,
+                used_evidence_ids=resolved.evidence_ids,
+            ),
+            resolved.evidence_ids,
         )
     if resolved.reason_code is not None:
         return (
@@ -259,7 +274,12 @@ def _evaluate_applicability(
     return None, resolved.evidence_ids
 
 
-def _resolve_fact(path: str, facts: FactSet) -> _ResolvedFact:
+def _resolve_fact(
+    path: str,
+    facts: FactSet,
+    *,
+    policy: QualifiedEvidencePolicy | None = None,
+) -> _ResolvedFact:
     fact = facts.get(path)
     if fact is None or not fact.observations:
         return _ResolvedFact(None, ReasonCode.MISSING_FACT, ())
@@ -267,6 +287,14 @@ def _resolve_fact(path: str, facts: FactSet) -> _ResolvedFact:
     evidence_ids = tuple(
         sorted(observation.evidence.evidence_id for observation in fact.observations)
     )
+    if policy is not None and any(
+        not policy.allows(observation.evidence) for observation in fact.observations
+    ):
+        return _ResolvedFact(
+            None,
+            ReasonCode.EVIDENCE_NOT_QUALIFIED,
+            evidence_ids,
+        )
     values = tuple(observation.value for observation in fact.observations)
     if any(value is None for value in values):
         return _ResolvedFact(None, ReasonCode.NULL_VALUE, evidence_ids)
@@ -328,9 +356,7 @@ def _result(
 ) -> RuleResult:
     all_used_evidence_ids = tuple(
         sorted(
-            set(applicability_evidence_ids)
-            | set(used_evidence_ids)
-            | set(conflicting_evidence_ids)
+            set(applicability_evidence_ids) | set(used_evidence_ids) | set(conflicting_evidence_ids)
         )
     )
     return RuleResult(
@@ -352,9 +378,7 @@ def _result(
     )
 
 
-def _validate_aggregate_input(
-    results: tuple[RuleResult, ...], context: EvaluationContext
-) -> None:
+def _validate_aggregate_input(results: tuple[RuleResult, ...], context: EvaluationContext) -> None:
     rule_ids = [result.rule_id for result in results]
     if len(rule_ids) != len(set(rule_ids)):
         raise ValueError("aggregate input contains duplicate rule IDs")

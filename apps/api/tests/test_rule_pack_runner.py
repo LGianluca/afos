@@ -71,6 +71,35 @@ def test_rule_case_passes_and_preserves_complete_results(tmp_path: Path) -> None
     assert candidate.rules[0].rule.binding_level is BindingLevel.UNVALIDATED
 
 
+def test_runner_enforces_requirement_evidence_policy(tmp_path: Path) -> None:
+    candidate = prepared_candidate(
+        tmp_path / "pack",
+        rule_changes={
+            "requirement_evidence_policy": {
+                "allowed_qualifications": [
+                    {"source_type": "DOCUMENT", "extraction_method": "HUMAN_VERIFIED"}
+                ]
+            }
+        },
+    )
+    outcome = execute(candidate)
+    assert outcome.status is TestRunOutcomeStatus.COMPLETED
+    report = outcome.test_report
+    assert report is not None and report.status is TestRunReportStatus.FAILED
+    result = report.rule_case_results[0]
+    assert result.actual_result.state.value == "UNKNOWN"
+    assert result.actual_result.reason_code.value == "EVIDENCE_NOT_QUALIFIED"
+    assert result.actual_result.used_evidence_ids == ("ev-001",)
+
+
+def test_runner_preserves_legacy_behavior_without_policy(tmp_path: Path) -> None:
+    outcome = execute(prepared_candidate(tmp_path / "pack"))
+    assert outcome.test_report is not None
+    result = outcome.test_report.rule_case_results[0]
+    assert result.actual_result.state.value == "PASS"
+    assert result.actual_result.reason_code.value == "PREDICATE_SATISFIED"
+
+
 def test_rule_case_mismatch_is_failed_not_blocked(tmp_path: Path) -> None:
     suite = valid_rule_test_suite()
     expected = suite["cases"][0]["expected_result"]  # type: ignore[index]
