@@ -20,6 +20,12 @@ ARCHITECTURE_PATH = (
     / "architecture"
     / "iperammortamento-2026-interpretations-v0.md"
 )
+CORRECTIONS_ARCHITECTURE_PATH = (
+    REPOSITORY_ROOT
+    / "docs"
+    / "architecture"
+    / "iperammortamento-2026-editorial-review-corrections-v0.md"
+)
 
 LAW_KEY = (
     "IT.NAT.IPERAMM2026.L199.COMMI427-436",
@@ -69,9 +75,6 @@ UNCHANGED_INTERPRETATION_SHA256 = {
     "IT.NAT.IPERAMM2026.INT.SUBJ.001": (
         "09a1886862f6e09f427373ba63b4f45da7dc77e4d78a03a74b9bf5fd556e85a2"
     ),
-    "IT.NAT.IPERAMM2026.INT.SUBJ.002": (
-        "27997a680c2206ec4e91ead2a0780ba414822417cd29716aa07f8b2556287a3e"
-    ),
     "IT.NAT.IPERAMM2026.INT.SUBJ.003": (
         "626fa9e6a62ba569b26b0fc0faed5c96dfecff9a4c038d2ba4aeaef721b5797d"
     ),
@@ -80,9 +83,6 @@ UNCHANGED_INTERPRETATION_SHA256 = {
     ),
     "IT.NAT.IPERAMM2026.INT.SUBJ.005": (
         "b50de6232a9ac4c95eb789afc1b53fefa5650f3b028e624a08f30d3dde1949fd"
-    ),
-    "IT.NAT.IPERAMM2026.INT.SUBJ.006": (
-        "2192d41f546edfb104b6ef20b708c4c90075cf193d130741314b3fd81657f0b6"
     ),
     "IT.NAT.IPERAMM2026.INT.INV.001": (
         "0fa28f939bf25fe08f5f75a56f5539b152fe94baadaec4dce227a4f62ea2f9c5"
@@ -99,7 +99,41 @@ UNCHANGED_INTERPRETATION_SHA256 = {
     "IT.NAT.IPERAMM2026.INT.INV.005": (
         "f6d198ead220a9bcc7c74e6818573ec28dc2a67a3ce101d3f96722520ee40d67"
     ),
+    "IT.NAT.IPERAMM2026.INT.TIME.001": (
+        "b8516aaf1d758b675d7831a17d0dea28083b2884f9510f00a0ac92ce14065c15"
+    ),
 }
+
+SUBJ_002_TITLE = (
+    "Definizione e localizzazione della struttura produttiva nel territorio "
+    "dello Stato"
+)
+SUBJ_002_RATIONALE = (
+    "La struttura produttiva ubicata nel territorio dello Stato è un sito costituito "
+    "da una o più unità locali o stabilimenti insistenti sulla medesima particella "
+    "catastale o su particelle contigue, finalizzato alla produzione di beni o "
+    "all'erogazione di servizi e dotato di autonomia tecnico-funzionale e "
+    "organizzativa. Questa definizione e la sua localizzazione restano distinte dalla "
+    "localizzazione degli investimenti FER disciplinata dall'articolo 8, che ammette, "
+    "alle condizioni applicabili, beni sulle particelle della struttura, su particelle "
+    "differenti collegate tramite POD esistenti riconducibili alla medesima struttura "
+    "oppure, per l'autoconsumo a distanza, nella medesima zona di mercato; tali "
+    "alternative richiedono una valutazione separata e fail-closed."
+)
+SUBJ_006_TITLE = (
+    "Corretto adempimento degli obblighi di versamento dei contributi previdenziali "
+    "e assistenziali a favore dei lavoratori"
+)
+SUBJ_006_RATIONALE = (
+    "La spettanza è subordinata al corretto adempimento degli obblighi di versamento "
+    "dei contributi previdenziali e assistenziali a favore dei lavoratori, condizione "
+    "autonoma e distinta dal rispetto delle normative sulla sicurezza nei luoghi di "
+    "lavoro. Il requisito non comprende genericamente ogni obbligo contributivo, "
+    "fiscale o amministrativo; deve essere qualificato sulla base di evidenze "
+    "pertinenti e, in loro assenza, resta UNKNOWN. DURC o documenti analoghi possono "
+    "costituire evidenza operativa futura, ma non sostituiscono né ampliano il "
+    "perimetro normativo."
+)
 
 
 def _load_validation() -> DraftRulePackValidation:
@@ -114,7 +148,7 @@ def test_interpretation_registry_is_exact_draft_only_and_non_executable() -> Non
     manifest = validation.manifest
     assert manifest is not None
 
-    assert manifest.pack_version == "0.2.1"
+    assert manifest.pack_version == "0.2.2"
     assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert tuple(item.interpretation_id for item in manifest.interpretations) == tuple(
         EXPECTED_INTERPRETATIONS
@@ -130,11 +164,16 @@ def test_interpretation_registry_is_exact_draft_only_and_non_executable() -> Non
         item.interpretation_id: item.interpretation_version
         for item in manifest.interpretations
     }
-    assert versions["IT.NAT.IPERAMM2026.INT.TIME.001"] == "0.1.1"
+    corrected_versions = {
+        "IT.NAT.IPERAMM2026.INT.SUBJ.002": "0.1.1",
+        "IT.NAT.IPERAMM2026.INT.SUBJ.006": "0.1.1",
+        "IT.NAT.IPERAMM2026.INT.TIME.001": "0.1.1",
+    }
+    assert {key: versions[key] for key in corrected_versions} == corrected_versions
     assert all(
         version == "0.1.0"
         for interpretation_id, version in versions.items()
-        if interpretation_id != "IT.NAT.IPERAMM2026.INT.TIME.001"
+        if interpretation_id not in corrected_versions
     )
     assert manifest.rule_files == ()
     assert manifest.test_vector_files == ()
@@ -177,16 +216,87 @@ def test_interpretations_are_atomically_separated() -> None:
     assert "previdenziali e assistenziali" in contributions.source_refs[0].locator
 
 
-def test_other_eleven_interpretations_are_semantically_unchanged() -> None:
+def test_other_ten_interpretations_are_semantically_unchanged() -> None:
     manifest = _load_validation().manifest
     assert manifest is not None
 
     actual = {
         item.interpretation_id: semantic_sha256(item.model_dump(mode="python"))
         for item in manifest.interpretations
-        if item.interpretation_id != "IT.NAT.IPERAMM2026.INT.TIME.001"
+        if item.interpretation_id
+        not in {
+            "IT.NAT.IPERAMM2026.INT.SUBJ.002",
+            "IT.NAT.IPERAMM2026.INT.SUBJ.006",
+        }
     }
     assert actual == UNCHANGED_INTERPRETATION_SHA256
+
+
+def test_subj_002_preserves_structure_definition_and_separates_fer_siting() -> None:
+    manifest = _load_validation().manifest
+    assert manifest is not None
+    item = next(
+        item
+        for item in manifest.interpretations
+        if item.interpretation_id == "IT.NAT.IPERAMM2026.INT.SUBJ.002"
+    )
+
+    assert item.interpretation_version == "0.1.1"
+    assert item.title == SUBJ_002_TITLE
+    assert item.rationale == SUBJ_002_RATIONALE
+    assert tuple(
+        (reference.source_id, reference.source_version)
+        for reference in item.source_refs
+    ) == (LAW_KEY, DECREE_KEY, DECREE_KEY)
+    assert tuple(reference.locator for reference in item.source_refs) == (
+        "Articolo 1, comma 427, strutture produttive ubicate nel territorio dello Stato",
+        "Articolo 1, comma 1, lettera m), definizione di struttura produttiva",
+        "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER "
+        "distinte dalla definizione della struttura produttiva",
+    )
+    for statement in (
+        "un sito costituito da una o più unità locali o stabilimenti",
+        "medesima particella catastale o su particelle contigue",
+        "produzione di beni o all'erogazione di servizi",
+        "autonomia tecnico-funzionale e organizzativa",
+        "particelle differenti collegate tramite POD esistenti",
+        "medesima zona di mercato",
+        "valutazione separata e fail-closed",
+    ):
+        assert statement in item.rationale
+    assert "gli investimenti FER devono insistere" not in item.rationale
+    assert item.status.value == "DRAFT"
+    assert item.reviewed_by is None
+    assert item.decision_record_id is None
+
+
+def test_subj_006_is_narrowly_bound_to_worker_social_contributions() -> None:
+    manifest = _load_validation().manifest
+    assert manifest is not None
+    item = next(
+        item
+        for item in manifest.interpretations
+        if item.interpretation_id == "IT.NAT.IPERAMM2026.INT.SUBJ.006"
+    )
+
+    assert item.interpretation_version == "0.1.1"
+    assert item.title == SUBJ_006_TITLE
+    assert item.rationale == SUBJ_006_RATIONALE
+    assert tuple(
+        (reference.source_id, reference.source_version)
+        for reference in item.source_refs
+    ) == (LAW_KEY,)
+    assert item.source_refs[0].locator.endswith(
+        "contributi previdenziali e assistenziali a favore dei lavoratori"
+    )
+    assert "distinta dal rispetto delle normative sulla sicurezza" in item.rationale
+    assert "non comprende genericamente ogni obbligo contributivo" in item.rationale
+    assert "fiscale o amministrativo" in item.rationale
+    assert "resta UNKNOWN" in item.rationale
+    assert "DURC" in item.rationale
+    assert item.status.value == "DRAFT"
+    assert item.reviewed_by is None
+    assert item.decision_record_id is None
 
 
 def test_inv_005_is_a_negative_guardrail_bound_to_both_legal_versions() -> None:
@@ -240,6 +350,9 @@ def test_documentation_records_scope_evidence_and_handoff_boundaries() -> None:
     architecture = " ".join(
         ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
     )
+    corrections = " ".join(
+        CORRECTIONS_ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
+    )
 
     for statement in (
         "dato dichiarato dall'impresa",
@@ -260,3 +373,14 @@ def test_documentation_records_scope_evidence_and_handoff_boundaries() -> None:
         "regole e test vector assenti",
     ):
         assert statement in readme
+
+    for statement in (
+        "10 `APPROVED`, 2 `CHANGES_REQUESTED`, 0 `REJECTED`",
+        "SUBJ.002",
+        "SUBJ.006",
+        "nessuna delle dieci decisioni `APPROVED`",
+        "nuovo packet editoriale completo",
+        "Nessun application plan",
+        "fuori dal repository Git",
+    ):
+        assert statement in corrections

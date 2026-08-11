@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -180,7 +181,10 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
     },
 }
 EXPECTED_SEMANTIC_SHA256 = (
-    "794982393774ca64518390ce127b385e3894f3279c075a942c0b239ebd505ef1"
+    "863035ac53bf76c94a962514d7dbb3c9f66e25dcdc3133643748a87fe0b06dd4"
+)
+EXPECTED_MANIFEST_RAW_SHA256 = (
+    "666f66d082306576496e50d2065778736a944d568282319f2600e426ca3e8ebd"
 )
 ALLOWED_AUTHORITIES = {
     "www.gazzettaufficiale.it",
@@ -223,13 +227,18 @@ def test_manifest_loads_through_product_draft_validator() -> None:
 
     assert manifest.schema_version == "afos.rule-pack/v0"
     assert manifest.pack_id == "IT.NAT.IPERAMM2026"
-    assert manifest.pack_version == "0.2.1"
+    assert manifest.pack_version == "0.2.2"
     assert manifest.measure_id == "IT.NAT.IPERAMM2026"
     assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert manifest.lifecycle_status == "DRAFT"
     assert manifest.binding_level == "UNVALIDATED"
     assert len(manifest.interpretations) == 12
-    assert all(item.status.value == "DRAFT" for item in manifest.interpretations)
+    assert all(
+        item.status.value == "DRAFT"
+        and item.reviewed_by is None
+        and item.decision_record_id is None
+        for item in manifest.interpretations
+    )
     assert manifest.rule_files == ()
     assert manifest.test_vector_files == ()
     assert validation.compiled_rules == ()
@@ -243,6 +252,7 @@ def test_manifest_loads_through_product_draft_validator() -> None:
         "PUBLICATION_GATE_NOT_EVALUATED",
     )
     assert validation.report.pack_semantic_sha256 == EXPECTED_SEMANTIC_SHA256
+    assert hashlib.sha256(manifest_bytes).hexdigest() == EXPECTED_MANIFEST_RAW_SHA256
     assert (PACK_ROOT / "manifest.yaml").read_bytes() == manifest_bytes
 
 

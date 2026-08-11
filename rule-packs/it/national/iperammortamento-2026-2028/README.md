@@ -2,7 +2,7 @@
 
 Stato del pack: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`.
 
-- pack: `IT.NAT.IPERAMM2026` versione `0.2.1`;
+- pack: `IT.NAT.IPERAMM2026` versione `0.2.2`;
 - misura: `IT.NAT.IPERAMM2026` versione `LEGAL_BASELINE_2026-07-20`;
 - periodo normativo candidato: dal `2026-01-01` al `2028-09-30`;
 - 12 interpretazioni di pre-ammissibilità `DRAFT`;
@@ -80,6 +80,11 @@ spettanza, non autorizzano la creazione di fatti qualificati e non sostituiscono
 verifica fiscale, giuridica, documentale o tecnica. Una dichiarazione senza evidenza non
 può produrre un esito favorevole.
 
+La versione `0.2.2` corregge esclusivamente `SUBJ.002` e `SUBJ.006` in esito alla
+review editoriale completa del pack `0.2.1`. Tutte le interpretazioni restano `DRAFT`:
+le dieci decisioni favorevoli del packet precedente non sono applicate, perché la
+modifica del manifest invalida quel packet e richiede un nuovo packet completo.
+
 `INV.005` lega espressamente il testo originario del comma 427 alla modifica successiva:
 il requisito di produzione dei beni in UE/SEE è stato soppresso dall'articolo 7 del
 decreto-legge n. 38/2026, come convertito, con applicazione agli investimenti effettuati
@@ -93,11 +98,11 @@ Transizione 5.0.
 | Interpretation ID | Requisito atomico | Fonte primaria | Fatto ed evidenza richiesti | Confine della review |
 |---|---|---|---|---|
 | `SUBJ.001` | titolarità di reddito d'impresa | L199, c. 427 | qualifica fiscale ed evidenza fiscale | qualificazione umana; non inferire dalla forma giuridica |
-| `SUBJ.002` | struttura produttiva ubicata in Italia | L199, c. 427; DI, art. 1.1.m) | localizzazione, particelle e autonomia; visura/catasto | sede legale non sufficiente |
+| `SUBJ.002` | definizione e localizzazione della struttura produttiva in Italia | L199, c. 427; DI, artt. 1.1.m) e 8.1 | sito, unità o stabilimenti, particella medesima o contigue, finalità e autonomia | localizzazione della struttura distinta dalle alternative FER; valutazione fail-closed |
 | `SUBJ.003` | assenza di procedura o procedimento ostativo | L199, c. 428, primo periodo | stato giuridico ed evidenza ufficiale | tassonomia e continuità aziendale |
 | `SUBJ.004` | assenza di sanzione interdittiva ex d.lgs. n. 231/2001 | L199, c. 428, secondo periodo | esito giuridico documentato | vigenza e perimetro della sanzione |
 | `SUBJ.005` | rispetto delle norme applicabili sulla sicurezza del lavoro | L199, c. 428, terzo periodo | esito qualificato e documenti settoriali | nessuna presunzione da assenza di contestazioni |
-| `SUBJ.006` | corretto adempimento contributivo | L199, c. 428, terzo periodo | evidenza ufficiale temporalmente valida | assenza di evidenza uguale `UNKNOWN`, non regolarità |
+| `SUBJ.006` | versamento dei contributi previdenziali e assistenziali a favore dei lavoratori | L199, c. 428, terzo periodo | evidenza pertinente al perimetro normativo | distinto dalla sicurezza; assenza di evidenza uguale `UNKNOWN`; DURC non amplia il requisito |
 | `INV.001` | novità del bene | L199, c. 429; DI, art. 2 | ordine, fattura, matricola e stato del bene | demo, ricondizionato e revamping |
 | `INV.002` | strumentalità all'esercizio d'impresa | L199, cc. 427 e 429; DI, art. 2 | qualificazione contabile e funzionale | distinta da novità e classificazione tecnica |
 | `INV.003` | destinazione alla struttura produttiva italiana | L199, c. 427 | legame bene-struttura e installazione/uso | beni mobili, condivisi o multi-sito |
