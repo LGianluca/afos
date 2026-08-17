@@ -35,6 +35,9 @@ EXPECTED_MANIFEST_SHA256 = (
 EXPECTED_PACK_SEMANTIC_SHA256 = (
     "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
 )
+EXPECTED_ARTIFACT_SET_SHA256 = (
+    "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
+)
 EXPECTED_DOCUMENT_COUNT = 36
 EXPECTED_SOURCE_COUNT = 8
 EXPECTED_INTERPRETATION_COUNT = 12
@@ -176,8 +179,23 @@ def build_iperammortamento_candidate_snapshot(
         )
     except Exception:
         _raise(CandidateSnapshotInputCode.CANDIDATE_PREPARATION_BLOCKED)
-    outcome = _revalidate_outcome(supplied)
-    _validate_candidate(outcome, candidate_id, created_at, created_by)
+    outcome = validate_iperammortamento_candidate_snapshot_outcome(supplied)
+    candidate = outcome.candidate
+    if candidate is None or (
+        candidate.candidate_id,
+        candidate.created_at,
+        candidate.created_by,
+    ) != (candidate_id, created_at, created_by):
+        _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
+    return outcome
+
+
+def validate_iperammortamento_candidate_snapshot_outcome(
+    value: object,
+) -> CandidatePreparationOutcome:
+    """Revalidate an already-built governed Iperammortamento candidate outcome."""
+    outcome = _revalidate_outcome(value)
+    _validate_candidate(outcome)
     return outcome
 
 
@@ -349,9 +367,6 @@ def _revalidate_outcome(value: object) -> CandidatePreparationOutcome:
 
 def _validate_candidate(
     outcome: CandidatePreparationOutcome,
-    candidate_id: str,
-    created_at: str,
-    created_by: str,
 ) -> None:
     candidate = outcome.candidate
     if (
@@ -366,23 +381,21 @@ def _validate_candidate(
     ):
         _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
     if (
-        candidate.candidate_id,
-        candidate.created_at,
-        candidate.created_by,
         candidate.pack_id,
         candidate.pack_version,
         candidate.measure_id,
         candidate.measure_version,
         candidate.draft_pack_semantic_sha256,
     ) != (
-        candidate_id,
-        created_at,
-        created_by,
         EXPECTED_PACK_ID,
         EXPECTED_PACK_VERSION,
         EXPECTED_MEASURE_ID,
         EXPECTED_MEASURE_VERSION,
         EXPECTED_PACK_SEMANTIC_SHA256,
+    ):
+        _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
+    if not hmac.compare_digest(
+        candidate.artifact_set_sha256, EXPECTED_ARTIFACT_SET_SHA256
     ):
         _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
     artifact_counts = Counter(item.artifact_kind for item in candidate.artifacts)
