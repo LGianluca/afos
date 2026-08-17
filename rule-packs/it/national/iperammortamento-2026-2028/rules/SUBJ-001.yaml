@@ -1,0 +1,53 @@
+{
+  "schema_version": "afos.rule/v0",
+  "id": "IT.NAT.IPERAMM2026.SUBJ.001",
+  "rule_version": "0.1.0",
+  "measure_id": "IT.NAT.IPERAMM2026",
+  "interpretation_id": "IT.NAT.IPERAMM2026.INT.SUBJ.001",
+  "interpretation_version": "0.1.0",
+  "lifecycle_status": "DRAFT",
+  "binding_level": "UNVALIDATED",
+  "title": "Titolarità qualificata di reddito d'impresa",
+  "fact_path": "applicant.business_income_holder_is_qualified",
+  "operator": "equals",
+  "expected": {
+    "type": "boolean",
+    "value": true
+  },
+  "severity": "HARD",
+  "applicability": {
+    "mode": "always"
+  },
+  "requirement_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "messages": {
+    "pass_message": "Requisito soddisfatto: titolarità qualificata di reddito d'impresa.",
+    "fail": "Requisito non soddisfatto: titolarità qualificata di reddito d'impresa.",
+    "unknown": "Il fatto qualificato richiesto per «Titolarità qualificata di reddito d'impresa» non è determinabile.",
+    "not_applicable": "La regola «Titolarità qualificata di reddito d'impresa» non è applicabile al ramo normativo qualificato.",
+    "conflict": "Le evidenze qualificate per «Titolarità qualificata di reddito d'impresa» sono discordanti."
+  },
+  "normative_references": [
+    {
+      "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+      "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+      "locator": "Articolo 1, comma 427, soggetti titolari di reddito d'impresa"
+    }
+  ],
+  "effective_from": "2026-01-01",
+  "effective_to": "2028-09-30"
+}

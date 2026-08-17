@@ -1,0 +1,355 @@
+{
+  "schema_version": "afos.rule-test-suite/v0",
+  "suite_id": "IT.NAT.IPERAMM2026.SUBJ-001.SUITE",
+  "pack_id": "IT.NAT.IPERAMM2026",
+  "pack_version": "0.3.0",
+  "cases": [
+    {
+      "test_case_id": "SUBJ-001.PASS",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-001.PASS",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "applicant.business_income_holder_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-001.PASS.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-001.PASS",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+        "rule_version": "0.1.0",
+        "state": "PASS",
+        "reason_code": "PREDICATE_SATISFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Requisito soddisfatto: titolarità qualificata di reddito d'impresa.",
+        "observed": {
+          "type": "boolean",
+          "value": true
+        },
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.SUBJ-001.PASS.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, soggetti titolari di reddito d'impresa"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-001.FAIL",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-001.FAIL",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "applicant.business_income_holder_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": false
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-001.FAIL.REQ.001",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-001.FAIL",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+        "rule_version": "0.1.0",
+        "state": "FAIL",
+        "reason_code": "PREDICATE_NOT_SATISFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Requisito non soddisfatto: titolarità qualificata di reddito d'impresa.",
+        "observed": {
+          "type": "boolean",
+          "value": false
+        },
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.SUBJ-001.FAIL.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, soggetti titolari di reddito d'impresa"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-001.MISSING",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-001.MISSING",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": []
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-001.MISSING",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "MISSING_FACT",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Titolarità qualificata di reddito d'impresa» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, soggetti titolari di reddito d'impresa"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-001.UNQUALIFIED",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-001.UNQUALIFIED",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "applicant.business_income_holder_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-001.UNQUALIFIED.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-001.UNQUALIFIED.REQ.002",
+                  "source_id": "DECLARATION.TEST",
+                  "source_type": "HUMAN_DECLARATION",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_DECLARED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-001.UNQUALIFIED",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "EVIDENCE_NOT_QUALIFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Titolarità qualificata di reddito d'impresa» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.SUBJ-001.UNQUALIFIED.REQ.001",
+          "EV.SUBJ-001.UNQUALIFIED.REQ.002"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, soggetti titolari di reddito d'impresa"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-001.CONFLICT",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-001.CONFLICT",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "applicant.business_income_holder_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-001.CONFLICT.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": false
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-001.CONFLICT.REQ.002",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-001.CONFLICT",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.001",
+        "rule_version": "0.1.0",
+        "state": "CONFLICT",
+        "reason_code": "EVIDENCE_CONFLICT",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Le evidenze qualificate per «Titolarità qualificata di reddito d'impresa» sono discordanti.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.SUBJ-001.CONFLICT.REQ.001",
+          "EV.SUBJ-001.CONFLICT.REQ.002"
+        ],
+        "conflicting_evidence_ids": [
+          "EV.SUBJ-001.CONFLICT.REQ.001",
+          "EV.SUBJ-001.CONFLICT.REQ.002"
+        ],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, soggetti titolari di reddito d'impresa"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    }
+  ]
+}

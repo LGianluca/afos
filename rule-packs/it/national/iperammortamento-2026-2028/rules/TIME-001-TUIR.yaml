@@ -1,0 +1,81 @@
+{
+  "schema_version": "afos.rule/v0",
+  "id": "IT.NAT.IPERAMM2026.TIME.001.TUIR",
+  "rule_version": "0.1.0",
+  "measure_id": "IT.NAT.IPERAMM2026",
+  "interpretation_id": "IT.NAT.IPERAMM2026.INT.TIME.001",
+  "interpretation_version": "0.1.1",
+  "lifecycle_status": "DRAFT",
+  "binding_level": "UNVALIDATED",
+  "title": "Metodo temporale TUIR per beni degli Allegati IV e V",
+  "fact_path": "investment.completion_qualification_method",
+  "operator": "equals",
+  "expected": {
+    "type": "string",
+    "value": "TUIR_ARTICLE_109"
+  },
+  "severity": "HARD",
+  "applicability": {
+    "mode": "predicate",
+    "fact_path": "investment.normative_branch",
+    "operator": "in",
+    "expected": [
+      {
+        "type": "string",
+        "value": "MATERIAL_ALLEGATO_IV"
+      },
+      {
+        "type": "string",
+        "value": "IMMATERIAL_ALLEGATO_V"
+      }
+    ]
+  },
+  "requirement_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "applicability_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "messages": {
+    "pass_message": "Requisito soddisfatto: metodo temporale tuir per beni degli allegati iv e v.",
+    "fail": "Requisito non soddisfatto: metodo temporale tuir per beni degli allegati iv e v.",
+    "unknown": "Il fatto qualificato richiesto per «Metodo temporale TUIR per beni degli Allegati IV e V» non è determinabile.",
+    "not_applicable": "La regola «Metodo temporale TUIR per beni degli Allegati IV e V» non è applicabile al ramo normativo qualificato.",
+    "conflict": "Le evidenze qualificate per «Metodo temporale TUIR per beni degli Allegati IV e V» sono discordanti."
+  },
+  "normative_references": [
+    {
+      "source_id": "IT.NAT.IPERAMM2026.TUIR.ART109",
+      "source_version": "NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20",
+      "locator": "Articolo 109, comma 1 e comma 2, lettere a) e b), testo vigente al 20 luglio 2026"
+    }
+  ],
+  "effective_from": "2026-01-01",
+  "effective_to": "2028-09-30"
+}

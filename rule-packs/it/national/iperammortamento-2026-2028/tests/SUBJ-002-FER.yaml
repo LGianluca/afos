@@ -1,0 +1,779 @@
+{
+  "schema_version": "afos.rule-test-suite/v0",
+  "suite_id": "IT.NAT.IPERAMM2026.SUBJ-002-FER.SUITE",
+  "pack_id": "IT.NAT.IPERAMM2026",
+  "pack_version": "0.3.0",
+  "cases": [
+    {
+      "test_case_id": "SUBJ-002-FER.PASS",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.PASS",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.PASS.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          },
+          {
+            "path": "investment.fer_siting_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.PASS.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.PASS",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "PASS",
+        "reason_code": "PREDICATE_SATISFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Requisito soddisfatto: localizzazione qualificata dell'investimento fer.",
+        "observed": {
+          "type": "boolean",
+          "value": true
+        },
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.PASS.APP.001"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.PASS.APP.001",
+          "EV.SUBJ-002-FER.PASS.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.FAIL",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.FAIL",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.FAIL.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          },
+          {
+            "path": "investment.fer_siting_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": false
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.FAIL.REQ.001",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.FAIL",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "FAIL",
+        "reason_code": "PREDICATE_NOT_SATISFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Requisito non soddisfatto: localizzazione qualificata dell'investimento fer.",
+        "observed": {
+          "type": "boolean",
+          "value": false
+        },
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.FAIL.APP.001"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.FAIL.APP.001",
+          "EV.SUBJ-002-FER.FAIL.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.MISSING",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.MISSING",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.MISSING.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.MISSING",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "MISSING_FACT",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Localizzazione qualificata dell'investimento FER» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.MISSING.APP.001"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.MISSING.APP.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.UNQUALIFIED",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.UNQUALIFIED",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.UNQUALIFIED.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          },
+          {
+            "path": "investment.fer_siting_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.UNQUALIFIED.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.UNQUALIFIED.REQ.002",
+                  "source_id": "DECLARATION.TEST",
+                  "source_type": "HUMAN_DECLARATION",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_DECLARED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.UNQUALIFIED",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "EVIDENCE_NOT_QUALIFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Localizzazione qualificata dell'investimento FER» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.UNQUALIFIED.APP.001"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.UNQUALIFIED.APP.001",
+          "EV.SUBJ-002-FER.UNQUALIFIED.REQ.001",
+          "EV.SUBJ-002-FER.UNQUALIFIED.REQ.002"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.CONFLICT",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.CONFLICT",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.CONFLICT.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          },
+          {
+            "path": "investment.fer_siting_is_qualified",
+            "observations": [
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": true
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.CONFLICT.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "boolean",
+                  "value": false
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.CONFLICT.REQ.002",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.CONFLICT",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "CONFLICT",
+        "reason_code": "EVIDENCE_CONFLICT",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Le evidenze qualificate per «Localizzazione qualificata dell'investimento FER» sono discordanti.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.CONFLICT.APP.001"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.CONFLICT.APP.001",
+          "EV.SUBJ-002-FER.CONFLICT.REQ.001",
+          "EV.SUBJ-002-FER.CONFLICT.REQ.002"
+        ],
+        "conflicting_evidence_ids": [
+          "EV.SUBJ-002-FER.CONFLICT.REQ.001",
+          "EV.SUBJ-002-FER.CONFLICT.REQ.002"
+        ],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.NOT-APPLICABLE",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.NOT-APPLICABLE",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "MATERIAL_ALLEGATO_IV"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.NOT-APPLICABLE.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.NOT-APPLICABLE",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "NOT_APPLICABLE",
+        "reason_code": "APPLICABILITY_NOT_MET",
+        "evaluation_stage": "APPLICABILITY",
+        "severity": "HARD",
+        "message": "La regola «Localizzazione qualificata dell'investimento FER» non è applicabile al ramo normativo qualificato.",
+        "observed": {
+          "type": "string",
+          "value": "MATERIAL_ALLEGATO_IV"
+        },
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.NOT-APPLICABLE.APP.001"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.NOT-APPLICABLE.APP.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.APPLICABILITY-MISSING",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.APPLICABILITY-MISSING",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": []
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.APPLICABILITY-MISSING",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "APPLICABILITY_UNDETERMINED",
+        "evaluation_stage": "APPLICABILITY",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Localizzazione qualificata dell'investimento FER» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.APPLICABILITY-CONFLICT",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.APPLICABILITY-CONFLICT",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "string",
+                  "value": "MATERIAL_ALLEGATO_IV"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.002",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.APPLICABILITY-CONFLICT",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "CONFLICT",
+        "reason_code": "EVIDENCE_CONFLICT",
+        "evaluation_stage": "APPLICABILITY",
+        "severity": "HARD",
+        "message": "Le evidenze qualificate per «Localizzazione qualificata dell'investimento FER» sono discordanti.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.001",
+          "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.002"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.001",
+          "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.002"
+        ],
+        "conflicting_evidence_ids": [
+          "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.001",
+          "EV.SUBJ-002-FER.APPLICABILITY-CONFLICT.APP.002"
+        ],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "SUBJ-002-FER.APPLICABILITY-UNQUALIFIED",
+      "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "SUBJ-002-FER.APPLICABILITY-UNQUALIFIED",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.normative_branch",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.APPLICABILITY-UNQUALIFIED.APP.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "string",
+                  "value": "FER"
+                },
+                "evidence": {
+                  "evidence_id": "EV.SUBJ-002-FER.APPLICABILITY-UNQUALIFIED.APP.002",
+                  "source_id": "DECLARATION.TEST",
+                  "source_type": "HUMAN_DECLARATION",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_DECLARED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "SUBJ-002-FER.APPLICABILITY-UNQUALIFIED",
+        "rule_id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "EVIDENCE_NOT_QUALIFIED",
+        "evaluation_stage": "APPLICABILITY",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Localizzazione qualificata dell'investimento FER» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "boolean",
+          "value": true
+        },
+        "applicability_evidence_ids": [
+          "EV.SUBJ-002-FER.APPLICABILITY-UNQUALIFIED.APP.001",
+          "EV.SUBJ-002-FER.APPLICABILITY-UNQUALIFIED.APP.002"
+        ],
+        "used_evidence_ids": [
+          "EV.SUBJ-002-FER.APPLICABILITY-UNQUALIFIED.APP.001",
+          "EV.SUBJ-002-FER.APPLICABILITY-UNQUALIFIED.APP.002"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+            "source_version": "MIMIT_07.05.2026_CC_778",
+            "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    }
+  ]
+}

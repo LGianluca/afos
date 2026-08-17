@@ -1,6 +1,6 @@
 schema_version: afos.rule-pack/v0
 pack_id: IT.NAT.IPERAMM2026
-pack_version: 0.2.3
+pack_version: 0.3.0
 measure_id: IT.NAT.IPERAMM2026
 measure_version: LEGAL_BASELINE_2026-07-20
 country: IT
@@ -258,5 +258,109 @@ interpretations:
     authored_by: YEPA_RESEARCH_GIANLUCA_LAMMINO
     reviewed_by: YEPA_RESEARCH_LLM_REVIEWER
     decision_record_id: c1cfb2de6b2cf54f0dda4b734abc846f6de25de8ef816643aef207dbba3a11c6
-rule_files: []
-test_vector_files: []
+rule_files:
+  - path: rules/SUBJ-001.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.001
+    rule_version: 0.1.0
+    source_sha256: efd2a00409e53cbf03e952d26eb09e0f0e7386a4db20ff495bf3a1c9fb675c42
+  - path: rules/SUBJ-002-STRUCTURE.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.002.STRUCTURE
+    rule_version: 0.1.0
+    source_sha256: 6cdf7f7b59d9f086ed896965b8bc2bf4b728f682ce95d469ccd82f75b3530a02
+  - path: rules/SUBJ-002-ITALY.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.002.ITALY
+    rule_version: 0.1.0
+    source_sha256: faa505ebb406ae617fe54257adf1eaf07a867110e1c9705db5259b5a1f9b8dbd
+  - path: rules/SUBJ-002-FER.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.002.FER
+    rule_version: 0.1.0
+    source_sha256: fd6b765d2004ed60172a41e1e512a79bac5c03f71fce6e901fd0ce44a4e135ce
+  - path: rules/SUBJ-003-PROCEDURE.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.003.PROCEDURE
+    rule_version: 0.1.0
+    source_sha256: 2373ab6f58e034b4058021329a1c4b89310ebd631f25ccc753abba0c7d441ec3
+  - path: rules/SUBJ-003-PROCEEDING.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.003.PROCEEDING
+    rule_version: 0.1.0
+    source_sha256: cf4ed4176713512a048f7a047472d67fd4f915ab632c30c30120e81257ca46ee
+  - path: rules/SUBJ-004.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.004
+    rule_version: 0.1.0
+    source_sha256: 8bfa6a20a5638b8ee1071c81fb950dc175efa8055314136451aa6e279a76c6d6
+  - path: rules/SUBJ-005.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.005
+    rule_version: 0.1.0
+    source_sha256: 8e36ea8316ccf72b0dde39bfbb47a0a6273c454ca55d40b4518ad59f174c10bf
+  - path: rules/SUBJ-006.yaml
+    rule_id: IT.NAT.IPERAMM2026.SUBJ.006
+    rule_version: 0.1.0
+    source_sha256: 88255ce2db96130c380d484b16aacfe347ceca9ef6186c860e4fd8707b962314
+  - path: rules/INV-001.yaml
+    rule_id: IT.NAT.IPERAMM2026.INV.001
+    rule_version: 0.1.0
+    source_sha256: eb2790acd663799fbe7cf0425bd60b419a0b750de2bdf60aeb4e9094efea98a6
+  - path: rules/INV-002.yaml
+    rule_id: IT.NAT.IPERAMM2026.INV.002
+    rule_version: 0.1.0
+    source_sha256: aff04f83eee85203b383182a9594e3daa7a5d5c54c9c105007063d3ea362cdb1
+  - path: rules/INV-003.yaml
+    rule_id: IT.NAT.IPERAMM2026.INV.003
+    rule_version: 0.1.0
+    source_sha256: 4ba15ad6232edc686cd1ff8257a692615f30a8d46ee4b1ea3858ad26d23dab94
+  - path: rules/INV-004.yaml
+    rule_id: IT.NAT.IPERAMM2026.INV.004
+    rule_version: 0.1.0
+    source_sha256: 00ffc8ad145eaa1862ec32266f547258ce5cd43c26fee3a753f9f4e7695717d8
+  - path: rules/TIME-001-TUIR.yaml
+    rule_id: IT.NAT.IPERAMM2026.TIME.001.TUIR
+    rule_version: 0.1.0
+    source_sha256: d998c3dc91e39c41cb7f220bb60e6fced6a236ea3ece9c9ddb9635224b826d3c
+  - path: rules/TIME-001-FER.yaml
+    rule_id: IT.NAT.IPERAMM2026.TIME.001.FER
+    rule_version: 0.1.0
+    source_sha256: 05af907c78677f7738ce368735d6827a68c9c3dffa9f2e2ea3b8a462cb55a957
+  - path: rules/TIME-001-START.yaml
+    rule_id: IT.NAT.IPERAMM2026.TIME.001.START
+    rule_version: 0.1.0
+    source_sha256: ecaadef77a4be45f497f31d86e6a233d752b06c735854b58e51af4067c6d22d4
+  - path: rules/TIME-001-END.yaml
+    rule_id: IT.NAT.IPERAMM2026.TIME.001.END
+    rule_version: 0.1.0
+    source_sha256: fae607f5c78d4370fc4ba4b7cf2228b279425b85fcddffb3ece610bdfe24f63d
+test_vector_files:
+  - path: tests/AGGREGATE.yaml
+    source_sha256: 629f864529f9805e9516c17a2a863a6ab9b48ab49c7bbd07de949bc867d776be
+  - path: tests/SUBJ-001.yaml
+    source_sha256: 7048a1bfed72d062fc8d869aea864c1991461f62c83db41197e33021dca8872e
+  - path: tests/SUBJ-002-STRUCTURE.yaml
+    source_sha256: 806d43a2cb3c17007578e7bc05e2f8f30da2987e305288974503d86a7b7754e9
+  - path: tests/SUBJ-002-ITALY.yaml
+    source_sha256: 672749d78bca75f7455a9be554044f114903f5e44ca58958e0051e9ee8cef821
+  - path: tests/SUBJ-002-FER.yaml
+    source_sha256: 4f1b14391eda6998e6634b3148b28dd049a9d9a5bcbd5bc405400a988cfe13c1
+  - path: tests/SUBJ-003-PROCEDURE.yaml
+    source_sha256: 8ab8da5a00b7898699614dd10b0eb3896aade38af4ed4cbc9f9371b672cd6f4c
+  - path: tests/SUBJ-003-PROCEEDING.yaml
+    source_sha256: 857894d02d34ba10afe4e186c2aba3d13a06abc2c5c9700f5c9f1e18d778f41a
+  - path: tests/SUBJ-004.yaml
+    source_sha256: 3b19569e5bb559442c234a95e39682342a7b30a6123366e74ba9cbc74d49e955
+  - path: tests/SUBJ-005.yaml
+    source_sha256: 9624ed4e5f549a46a2e1a582a6089de9852e327015f31a53b8b1e5812633d07a
+  - path: tests/SUBJ-006.yaml
+    source_sha256: 6189fbcfebc59d20f148ec8a1c354684f7c8821c4aa31abdf7e478984f75ce3e
+  - path: tests/INV-001.yaml
+    source_sha256: a7c49a8bca0c5b59b3a3a3cc4693e2ffcabebf28b32e9d933641165217f5ae5f
+  - path: tests/INV-002.yaml
+    source_sha256: 5cff1e82c2c70c9d769c7a98748a346448c3579b6762801f2b5279b8fd0ec853
+  - path: tests/INV-003.yaml
+    source_sha256: c97d11770eaaad5a263b491676d470a61565d8b9b45d490eab876cd139496af0
+  - path: tests/INV-004.yaml
+    source_sha256: 4f7a11bd26e0742bef3b052626e2749a5500b26722678f10274e3812f41d9a54
+  - path: tests/TIME-001-TUIR.yaml
+    source_sha256: 6efdc09b99f6056f5f3f173c40d2f567963289df4283d141bdfe7093d816dc56
+  - path: tests/TIME-001-FER.yaml
+    source_sha256: 96cdb0a7a477a22675077e754bc607b629b417015fa0a2c70e7433f289a62c9d
+  - path: tests/TIME-001-START.yaml
+    source_sha256: 23c4269d916cb2afac54faa18e0e4112decbdb7ed18e4c9db9f40400ff39d0a8
+  - path: tests/TIME-001-END.yaml
+    source_sha256: 61c9f92a8a9fa564b34d7c183306f142b27515478a0099bc52b8b62b1d1831db
