@@ -1,0 +1,63 @@
+{
+  "schema_version": "afos.rule/v0",
+  "id": "IT.NAT.IPERAMM2026.INV.004",
+  "rule_version": "0.1.0",
+  "measure_id": "IT.NAT.IPERAMM2026",
+  "interpretation_id": "IT.NAT.IPERAMM2026.INT.INV.004",
+  "interpretation_version": "0.1.0",
+  "lifecycle_status": "DRAFT",
+  "binding_level": "UNVALIDATED",
+  "title": "Routing della categoria normativa dell'investimento",
+  "fact_path": "investment.normative_branch",
+  "operator": "in",
+  "expected": [
+    {
+      "type": "string",
+      "value": "MATERIAL_ALLEGATO_IV"
+    },
+    {
+      "type": "string",
+      "value": "IMMATERIAL_ALLEGATO_V"
+    },
+    {
+      "type": "string",
+      "value": "FER"
+    }
+  ],
+  "severity": "HARD",
+  "applicability": {
+    "mode": "always"
+  },
+  "requirement_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "messages": {
+    "pass_message": "Requisito soddisfatto: routing della categoria normativa dell'investimento.",
+    "fail": "Requisito non soddisfatto: routing della categoria normativa dell'investimento.",
+    "unknown": "Il fatto qualificato richiesto per «Routing della categoria normativa dell'investimento» non è determinabile.",
+    "not_applicable": "La regola «Routing della categoria normativa dell'investimento» non è applicabile al ramo normativo qualificato.",
+    "conflict": "Le evidenze qualificate per «Routing della categoria normativa dell'investimento» sono discordanti."
+  },
+  "normative_references": [
+    {
+      "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+      "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+      "locator": "Articolo 1, comma 429, lettere a) e b)"
+    }
+  ],
+  "effective_from": "2026-01-01",
+  "effective_to": "2028-09-30"
+}

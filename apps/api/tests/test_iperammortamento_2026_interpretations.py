@@ -188,12 +188,12 @@ def _load_validation() -> DraftRulePackValidation:
     return validation
 
 
-def test_interpretation_registry_is_exact_approved_and_non_executable() -> None:
+def test_interpretation_registry_is_exact_approved_and_pack_remains_non_executable() -> None:
     validation = _load_validation()
     manifest = validation.manifest
     assert manifest is not None
 
-    assert manifest.pack_version == "0.2.3"
+    assert manifest.pack_version == "0.3.0"
     assert manifest.measure_version == "LEGAL_BASELINE_2026-07-20"
     assert tuple(item.interpretation_id for item in manifest.interpretations) == tuple(
         EXPECTED_INTERPRETATIONS
@@ -224,9 +224,9 @@ def test_interpretation_registry_is_exact_approved_and_non_executable() -> None:
         for interpretation_id, version in versions.items()
         if interpretation_id not in corrected_versions
     )
-    assert manifest.rule_files == ()
-    assert manifest.test_vector_files == ()
-    assert validation.compiled_rules == ()
+    assert len(manifest.rule_files) == 17
+    assert len(manifest.test_vector_files) == 18
+    assert len(validation.compiled_rules) == 17
     assert validation.report.is_publishable is False
     assert validation.report.is_executable is False
 
@@ -289,6 +289,8 @@ def test_semantic_change_is_limited_to_authorized_application_fields() -> None:
     pre_application = manifest.model_copy(
         update={
             "pack_version": "0.2.2",
+            "rule_files": (),
+            "test_vector_files": (),
             "interpretations": tuple(
                 item.model_copy(
                     update={
@@ -302,7 +304,7 @@ def test_semantic_change_is_limited_to_authorized_application_fields() -> None:
         }
     )
     assert semantic_sha256(
-        pack_projection(pre_application, validation.compiled_rules)
+        pack_projection(pre_application, ())
     ) == "863035ac53bf76c94a962514d7dbb3c9f66e25dcdc3133643748a87fe0b06dd4"
 
 
@@ -446,7 +448,7 @@ def test_documentation_records_scope_evidence_and_handoff_boundaries() -> None:
         "12 interpretazioni di pre-ammissibilità `APPROVED`",
         "guardrail negativo",
         "non include interconnessione, entrata in funzione o procedura GSE",
-        "regole e test vector assenti",
+        "17 regole editoriali atomiche",
     ):
         assert statement in readme
 

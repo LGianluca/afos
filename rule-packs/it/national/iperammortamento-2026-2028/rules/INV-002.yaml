@@ -1,0 +1,53 @@
+{
+  "schema_version": "afos.rule/v0",
+  "id": "IT.NAT.IPERAMM2026.INV.002",
+  "rule_version": "0.1.0",
+  "measure_id": "IT.NAT.IPERAMM2026",
+  "interpretation_id": "IT.NAT.IPERAMM2026.INT.INV.002",
+  "interpretation_version": "0.1.0",
+  "lifecycle_status": "DRAFT",
+  "binding_level": "UNVALIDATED",
+  "title": "Strumentalità qualificata del bene all'impresa",
+  "fact_path": "investment.asset_is_instrumental_to_business",
+  "operator": "equals",
+  "expected": {
+    "type": "boolean",
+    "value": true
+  },
+  "severity": "HARD",
+  "applicability": {
+    "mode": "always"
+  },
+  "requirement_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "messages": {
+    "pass_message": "Requisito soddisfatto: strumentalità qualificata del bene all'impresa.",
+    "fail": "Requisito non soddisfatto: strumentalità qualificata del bene all'impresa.",
+    "unknown": "Il fatto qualificato richiesto per «Strumentalità qualificata del bene all'impresa» non è determinabile.",
+    "not_applicable": "La regola «Strumentalità qualificata del bene all'impresa» non è applicabile al ramo normativo qualificato.",
+    "conflict": "Le evidenze qualificate per «Strumentalità qualificata del bene all'impresa» sono discordanti."
+  },
+  "normative_references": [
+    {
+      "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+      "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+      "locator": "Articolo 1, commi 427 e 429, strumentalità dei beni oggetto di investimento"
+    }
+  ],
+  "effective_from": "2026-01-01",
+  "effective_to": "2028-09-30"
+}

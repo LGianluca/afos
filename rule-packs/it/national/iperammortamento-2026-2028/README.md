@@ -2,13 +2,14 @@
 
 Stato del pack: `DRAFT / UNVALIDATED / NOT_EXECUTABLE`.
 
-- pack: `IT.NAT.IPERAMM2026` versione `0.2.3`;
+- pack: `IT.NAT.IPERAMM2026` versione `0.3.0`;
 - misura: `IT.NAT.IPERAMM2026` versione `LEGAL_BASELINE_2026-07-20`;
 - periodo normativo candidato: dal `2026-01-01` al `2028-09-30`;
 - 12 interpretazioni di pre-ammissibilità `APPROVED`;
 - reviewer automatizzato: `YEPA_RESEARCH_LLM_REVIEWER`;
 - decision record content-addressed per ciascuna interpretazione;
-- regole e test vector assenti per decisione di perimetro.
+- 17 regole editoriali atomiche `DRAFT / UNVALIDATED`;
+- 17 suite dirette e una suite aggregata, tutte eseguibili soltanto nel candidate runner.
 
 `IT.NAT` è introdotta da questo pack come nuova convenzione AFOS per la
 giurisdizione nazionale italiana; non implica pubblicazione o registrazione. La
@@ -19,9 +20,10 @@ Questa baseline registra il fondamento documentale e la prima slice di interpret
 editoriali di pre-ammissibilità. La review completa indipendente ha approvato tutte le
 12 interpretazioni e l'accountable human actor
 `YEPA_RESEARCH_GIANLUCA_LAMMINO` ne ha autorizzato l'applicazione deliberata. Le
-interpretazioni approvate non producono ancora regole eseguibili. Il pack non contiene
+interpretazioni approvate alimentano ora un modello editoriale deterministico, ma le
+regole restano non eseguibili fuori dal candidate runner. Il pack non contiene
 calcoli del beneficio, classificazioni tecniche
-definitive, gestione post-accesso, decadenza, recupero, test vector, approval, release o
+definitive, gestione post-accesso, decadenza, recupero, approval, release o
 registry entry.
 
 La denominazione giuridica descrittiva è «maggiorazione del costo di acquisizione dei
@@ -91,6 +93,8 @@ review indipendente si è conclusa con `12 APPROVED`, `0 CHANGES_REQUESTED` e
 SHA-256 content-addressed della propria decisione. L'application plan è stato applicato
 soltanto dopo l'autorizzazione esplicita dell'accountable human actor; contenuti,
 versioni, fonti e locator delle interpretazioni restano quelli del packet autorizzato.
+La versione `0.3.0` non modifica quel corpus: aggiunge esclusivamente regole e test
+editoriali collegati alle interpretazioni già approvate.
 
 `INV.005` lega espressamente il testo originario del comma 427 alla modifica successiva:
 il requisito di produzione dei beni in UE/SEE è stato soppresso dall'articolo 7 del
@@ -117,9 +121,17 @@ Transizione 5.0.
 | `INV.005` | inapplicabilità del requisito UE/SEE | L199, c. 427 originario; DL38/L88, art. 7.1 e 7.3 | nessun fatto aziendale | guardrail negativo, nessuna regola territoriale |
 | `TIME.001` | completamento nel periodo inclusivo | L199, c. 427; DI, artt. 1.1.d), 1.1.l) e 2; TUIR, art. 109.1 e 109.2.a)-b) | data qualificata ex art. 109 TUIR oppure data di fine lavori FER | non include interconnessione, entrata in funzione o procedura GSE |
 
-Gli esiti futuri candidati restano `PASS`, `FAIL`, `UNKNOWN`, `CONFLICT` e, solo con
-applicabilità determinata, `NOT_APPLICABLE`. Questa PR non definisce fact path,
-evidence policy, operatori o messaggi e non crea regole o test vector.
+Gli esiti del candidate runner sono `PASS`, `FAIL`, `UNKNOWN`, `CONFLICT` e, solo con
+applicabilità determinata, `NOT_APPLICABLE`. Ogni fatto qualificato usa una allowlist
+di coppie esatte: `DOCUMENT / HUMAN_VERIFIED`, `OFFICIAL_REGISTRY /
+HUMAN_VERIFIED` e `OFFICIAL_REGISTRY / REGISTRY_IMPORTED`. Una dichiarazione umana
+non corroborata, oppure evidenza mista che includa un'osservazione non qualificata,
+produce `UNKNOWN / EVIDENCE_NOT_QUALIFIED`.
+
+`investment.normative_branch` è il fatto qualificato di routing e ammette soltanto
+`MATERIAL_ALLEGATO_IV`, `IMMATERIAL_ALLEGATO_V` o `FER`. Le regole di ramo usano lo
+stesso fatto come applicability: un ramo inattivo produce `NOT_APPLICABLE`, mentre
+assenza, evidenza non qualificata o conflitto impediscono la determinazione.
 
 ## Atomicità di TIME.001
 
@@ -135,25 +147,24 @@ resta esplicitamente distinta per ramo:
 Interconnessione, entrata in funzione, comunicazione di completamento e relativo esito
 GSE sono condizioni normative diverse, fuori da questa interpretazione e dalla slice.
 
-## Esclusioni PR33
+## Esclusioni del modello v0
 
 I cinque confini restano distinti:
 
 1. **Pre-ammissibilità**: unico dominio interpretativo incluso;
-2. **Classificazione tecnica**: fuori PR33 e soggetta a evidenza e review competente;
-3. **Calcolo quantitativo**: fuori PR33, incluse fasce, maggiorazioni e cumulo;
-4. **Procedura GSE**: fuori dalla modellazione interpretativa PR33;
-5. **Controlli post-fruizione e decadenza**: fuori PR33, incluso il recupero.
+2. **Classificazione tecnica**: fuori dal modello e soggetta a evidenza e review competente;
+3. **Calcolo quantitativo**: fuori dal modello, incluse fasce, maggiorazioni e cumulo;
+4. **Procedura GSE**: fuori dalla modellazione;
+5. **Controlli post-fruizione e decadenza**: fuori dal modello, incluso il recupero.
 
 - calcolo delle fasce di maggiorazione e del beneficio;
 - classificazione tecnica definitiva dei beni e degli impianti;
 - formule energetiche, massimali, dimensionamento e cumulo quantitativo;
 - gestione procedurale post-accesso;
 - controlli, sostituzione dei beni, decadenza e recupero;
-- regole, test vector, compiled rule, readiness, approval, release e registry.
+- candidate persistite, approval, release, registry e artifact governance reale.
 
-Il prossimo passaggio è la modellazione deterministica delle regole e dei relativi test
-vector. Richiederà una PR successiva e non potrà trasformare dichiarazioni o
-classificazioni non provate in esiti favorevoli. Fino ad allora il pack resta
-`DRAFT / UNVALIDATED / NOT_EXECUTABLE`, non pubblicabile e privo di regole, test vector
-e compiled rule.
+Il modello valuta un investimento atomico. Un progetto misto deve essere scomposto per
+investimento prima della valutazione: il pack non introduce collezioni, operatori
+specifici o routing proprietario. Il pack resta `DRAFT / UNVALIDATED /
+NOT_EXECUTABLE`, non pubblicabile e privo di candidate, approval, release e registry.

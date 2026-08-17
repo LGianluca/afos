@@ -1,0 +1,423 @@
+{
+  "schema_version": "afos.rule-test-suite/v0",
+  "suite_id": "IT.NAT.IPERAMM2026.TIME-001-START.SUITE",
+  "pack_id": "IT.NAT.IPERAMM2026",
+  "pack_version": "0.3.0",
+  "cases": [
+    {
+      "test_case_id": "TIME-001-START.PASS",
+      "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "TIME-001-START.PASS",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.qualified_completion_date",
+            "observations": [
+              {
+                "value": {
+                  "type": "date",
+                  "value": "2026-01-01"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.PASS.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "TIME-001-START.PASS",
+        "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+        "rule_version": "0.1.0",
+        "state": "PASS",
+        "reason_code": "PREDICATE_SATISFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Requisito soddisfatto: data qualificata di completamento non anteriore al 1 gennaio 2026.",
+        "observed": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "expected": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.TIME-001-START.PASS.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "TIME-001-START.FAIL",
+      "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "TIME-001-START.FAIL",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.qualified_completion_date",
+            "observations": [
+              {
+                "value": {
+                  "type": "date",
+                  "value": "2025-12-31"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.FAIL.REQ.001",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "TIME-001-START.FAIL",
+        "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+        "rule_version": "0.1.0",
+        "state": "FAIL",
+        "reason_code": "PREDICATE_NOT_SATISFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Requisito non soddisfatto: data qualificata di completamento non anteriore al 1 gennaio 2026.",
+        "observed": {
+          "type": "date",
+          "value": "2025-12-31"
+        },
+        "expected": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.TIME-001-START.FAIL.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "TIME-001-START.MISSING",
+      "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "TIME-001-START.MISSING",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": []
+      },
+      "expected_result": {
+        "evaluation_id": "TIME-001-START.MISSING",
+        "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "MISSING_FACT",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Data qualificata di completamento non anteriore al 1 gennaio 2026» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "TIME-001-START.UNQUALIFIED",
+      "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "TIME-001-START.UNQUALIFIED",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.qualified_completion_date",
+            "observations": [
+              {
+                "value": {
+                  "type": "date",
+                  "value": "2026-01-01"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.UNQUALIFIED.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "date",
+                  "value": "2026-01-01"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.UNQUALIFIED.REQ.002",
+                  "source_id": "DECLARATION.TEST",
+                  "source_type": "HUMAN_DECLARATION",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_DECLARED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "TIME-001-START.UNQUALIFIED",
+        "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "EVIDENCE_NOT_QUALIFIED",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Data qualificata di completamento non anteriore al 1 gennaio 2026» non è determinabile.",
+        "observed": null,
+        "expected": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.TIME-001-START.UNQUALIFIED.REQ.001",
+          "EV.TIME-001-START.UNQUALIFIED.REQ.002"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "TIME-001-START.CONFLICT",
+      "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "TIME-001-START.CONFLICT",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.qualified_completion_date",
+            "observations": [
+              {
+                "value": {
+                  "type": "date",
+                  "value": "2026-01-01"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.CONFLICT.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              },
+              {
+                "value": {
+                  "type": "date",
+                  "value": "2025-12-31"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.CONFLICT.REQ.002",
+                  "source_id": "REGISTRY.TEST",
+                  "source_type": "OFFICIAL_REGISTRY",
+                  "document_id": null,
+                  "document_version": null,
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "REGISTRY_IMPORTED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "TIME-001-START.CONFLICT",
+        "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+        "rule_version": "0.1.0",
+        "state": "CONFLICT",
+        "reason_code": "EVIDENCE_CONFLICT",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Le evidenze qualificate per «Data qualificata di completamento non anteriore al 1 gennaio 2026» sono discordanti.",
+        "observed": null,
+        "expected": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.TIME-001-START.CONFLICT.REQ.001",
+          "EV.TIME-001-START.CONFLICT.REQ.002"
+        ],
+        "conflicting_evidence_ids": [
+          "EV.TIME-001-START.CONFLICT.REQ.001",
+          "EV.TIME-001-START.CONFLICT.REQ.002"
+        ],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    },
+    {
+      "test_case_id": "TIME-001-START.TYPE-MISMATCH",
+      "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+      "rule_version": "0.1.0",
+      "evaluation_context": {
+        "evaluation_id": "TIME-001-START.TYPE-MISMATCH",
+        "as_of": "2026-08-11"
+      },
+      "facts": {
+        "facts": [
+          {
+            "path": "investment.qualified_completion_date",
+            "observations": [
+              {
+                "value": {
+                  "type": "string",
+                  "value": "2026-01-01"
+                },
+                "evidence": {
+                  "evidence_id": "EV.TIME-001-START.TYPE-MISMATCH.REQ.001",
+                  "source_id": "DOCUMENT.TEST",
+                  "source_type": "DOCUMENT",
+                  "document_id": "DOC.TEST",
+                  "document_version": "1",
+                  "page": null,
+                  "locator": "vettore sintetico PR41",
+                  "extraction_method": "HUMAN_VERIFIED"
+                },
+                "observed_at": "2026-08-11T10:00:00Z",
+                "effective_date": "2026-08-11",
+                "observation_version": "synthetic-v1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected_result": {
+        "evaluation_id": "TIME-001-START.TYPE-MISMATCH",
+        "rule_id": "IT.NAT.IPERAMM2026.TIME.001.START",
+        "rule_version": "0.1.0",
+        "state": "UNKNOWN",
+        "reason_code": "TYPE_MISMATCH",
+        "evaluation_stage": "REQUIREMENT",
+        "severity": "HARD",
+        "message": "Il fatto qualificato richiesto per «Data qualificata di completamento non anteriore al 1 gennaio 2026» non è determinabile.",
+        "observed": {
+          "type": "string",
+          "value": "2026-01-01"
+        },
+        "expected": {
+          "type": "date",
+          "value": "2026-01-01"
+        },
+        "applicability_evidence_ids": [],
+        "used_evidence_ids": [
+          "EV.TIME-001-START.TYPE-MISMATCH.REQ.001"
+        ],
+        "conflicting_evidence_ids": [],
+        "normative_references": [
+          {
+            "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+            "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+            "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+          }
+        ],
+        "as_of": "2026-08-11"
+      }
+    }
+  ]
+}

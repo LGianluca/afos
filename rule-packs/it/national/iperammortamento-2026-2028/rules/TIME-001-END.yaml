@@ -1,0 +1,53 @@
+{
+  "schema_version": "afos.rule/v0",
+  "id": "IT.NAT.IPERAMM2026.TIME.001.END",
+  "rule_version": "0.1.0",
+  "measure_id": "IT.NAT.IPERAMM2026",
+  "interpretation_id": "IT.NAT.IPERAMM2026.INT.TIME.001",
+  "interpretation_version": "0.1.1",
+  "lifecycle_status": "DRAFT",
+  "binding_level": "UNVALIDATED",
+  "title": "Data qualificata di completamento non successiva al 30 settembre 2028",
+  "fact_path": "investment.qualified_completion_date",
+  "operator": "lte",
+  "expected": {
+    "type": "date",
+    "value": "2028-09-30"
+  },
+  "severity": "HARD",
+  "applicability": {
+    "mode": "always"
+  },
+  "requirement_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "messages": {
+    "pass_message": "Requisito soddisfatto: data qualificata di completamento non successiva al 30 settembre 2028.",
+    "fail": "Requisito non soddisfatto: data qualificata di completamento non successiva al 30 settembre 2028.",
+    "unknown": "Il fatto qualificato richiesto per «Data qualificata di completamento non successiva al 30 settembre 2028» non è determinabile.",
+    "not_applicable": "La regola «Data qualificata di completamento non successiva al 30 settembre 2028» non è applicabile al ramo normativo qualificato.",
+    "conflict": "Le evidenze qualificate per «Data qualificata di completamento non successiva al 30 settembre 2028» sono discordanti."
+  },
+  "normative_references": [
+    {
+      "source_id": "IT.NAT.IPERAMM2026.L199.COMMI427-436",
+      "source_version": "GU_25G00212_30.12.2025_COMMI_427-436",
+      "locator": "Articolo 1, comma 427, investimenti effettuati dal 1° gennaio 2026 al 30 settembre 2028"
+    }
+  ],
+  "effective_from": "2026-01-01",
+  "effective_to": "2028-09-30"
+}
