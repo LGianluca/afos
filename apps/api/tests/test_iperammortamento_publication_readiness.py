@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import ast
 import builtins
 import hashlib
+import inspect
 import io
 import json
 import os
@@ -296,13 +298,20 @@ def test_sensitive_digests_use_constant_time_comparisons(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     real = readiness.hmac.compare_digest
+    real_guard = readiness._compare_digest_guarded
     compared: list[tuple[str, str]] = []
+    guarded: list[tuple[str, str, str, str]] = []
 
     def tracked(left: str, right: str) -> bool:
         compared.append((left, right))
         return real(left, right)
 
+    def tracked_guard(*, phase: str, guard: str, actual: str, expected: str) -> bool:
+        guarded.append((phase, guard, actual, expected))
+        return real_guard(phase=phase, guard=guard, actual=actual, expected=expected)
+
     monkeypatch.setattr(readiness.hmac, "compare_digest", tracked)
+    monkeypatch.setattr(readiness, "_compare_digest_guarded", tracked_guard)
     outcome = _build(successful_envelope)
     assert outcome.readiness_sha256 == READINESS_SHA256
     governed = {
@@ -319,16 +328,228 @@ def test_sensitive_digests_use_constant_time_comparisons(
     )
     expected = Counter(
         {
-            (CANDIDATE_SHA256, CANDIDATE_SHA256): 14,
-            (ARTIFACT_SET_SHA256, ARTIFACT_SET_SHA256): 5,
-            (REPORT_SHA256, REPORT_SHA256): 11,
-            (EXECUTION_SHA256, EXECUTION_SHA256): 2,
-            (POLICY_SHA256, POLICY_SHA256): 11,
+            # Candidate/report include their historical pre-policy evaluation and
+            # evidence bindings plus the autonomous full-outcome bindings.
+            (CANDIDATE_SHA256, CANDIDATE_SHA256): 16,
+            # Artifact/execution each have a pre-policy golden gate and an
+            # independent full-outcome golden gate.
+            (ARTIFACT_SET_SHA256, ARTIFACT_SET_SHA256): 6,
+            (REPORT_SHA256, REPORT_SHA256): 13,
+            (EXECUTION_SHA256, EXECUTION_SHA256): 3,
+            # Policy includes the full-outcome declared-policy golden binding;
+            # model validators independently recompute policy digests.
+            (POLICY_SHA256, POLICY_SHA256): 12,
             (EVALUATION_SHA256, EVALUATION_SHA256): 9,
             (READINESS_SHA256, READINESS_SHA256): 2,
         }
     )
     assert actual == expected
+
+    guard_values = {
+        ("pre_policy_anchor", "expected_candidate_sha"): CANDIDATE_SHA256,
+        ("pre_policy_anchor", "expected_report_sha"): REPORT_SHA256,
+        ("pre_policy_golden", "golden_candidate_sha"): CANDIDATE_SHA256,
+        ("pre_policy_golden", "golden_artifact_set_sha"): ARTIFACT_SET_SHA256,
+        ("pre_policy_golden", "golden_report_sha"): REPORT_SHA256,
+        ("pre_policy_golden", "golden_execution_vector_sha"): EXECUTION_SHA256,
+        ("post_policy_binding", "evaluation_candidate_binding"): CANDIDATE_SHA256,
+        ("post_policy_binding", "evidence_candidate_binding"): CANDIDATE_SHA256,
+        ("post_policy_binding", "evaluation_report_binding"): REPORT_SHA256,
+        ("post_policy_binding", "evidence_report_binding"): REPORT_SHA256,
+        ("full_validator", "full_candidate_golden"): CANDIDATE_SHA256,
+        ("full_validator", "full_artifact_set_golden"): ARTIFACT_SET_SHA256,
+        ("full_validator", "full_report_golden"): REPORT_SHA256,
+        ("full_validator", "full_execution_vector_golden"): EXECUTION_SHA256,
+        ("full_validator", "full_policy_expected"): POLICY_SHA256,
+        ("full_validator", "full_evaluation_candidate_binding"): CANDIDATE_SHA256,
+        ("full_validator", "full_evidence_candidate_binding"): CANDIDATE_SHA256,
+        ("full_validator", "full_evaluation_report_binding"): REPORT_SHA256,
+        ("full_validator", "full_evidence_report_binding"): REPORT_SHA256,
+        ("full_validator", "full_evaluation_policy_binding"): POLICY_SHA256,
+        ("full_validator", "full_evaluation_sha_binding"): EVALUATION_SHA256,
+    }
+    assert Counter((phase, guard) for phase, guard, _, _ in guarded) == Counter(
+        {key: 1 for key in guard_values}
+    )
+    assert {
+        (phase, guard): (actual_value, expected_value)
+        for phase, guard, actual_value, expected_value in guarded
+    } == {key: (value, value) for key, value in guard_values.items()}
+
+
+def test_pr44_digest_guard_map_is_exact_and_reason_aware() -> None:
+    expected = {
+        ("pre_policy_anchor", "expected_candidate_sha"): (
+            "candidate",
+            "envelope.candidate.candidate_sha256",
+            "values['expected_candidate_sha256']",
+            "CANDIDATE_SHA256_MISMATCH",
+        ),
+        ("pre_policy_anchor", "expected_report_sha"): (
+            "test-report",
+            "envelope.test_report.test_report_sha256",
+            "values['expected_test_report_sha256']",
+            "TEST_REPORT_SHA256_MISMATCH",
+        ),
+        ("pre_policy_golden", "golden_candidate_sha"): (
+            "candidate",
+            "candidate.candidate_sha256",
+            "EXPECTED_CANDIDATE_SHA256",
+            "CANDIDATE_FINGERPRINT_MISMATCH",
+        ),
+        ("pre_policy_golden", "golden_artifact_set_sha"): (
+            "artifact-set",
+            "candidate.artifact_set_sha256",
+            "EXPECTED_ARTIFACT_SET_SHA256",
+            "ARTIFACT_SET_FINGERPRINT_MISMATCH",
+        ),
+        ("pre_policy_golden", "golden_report_sha"): (
+            "test-report",
+            "report.test_report_sha256",
+            "EXPECTED_TEST_REPORT_SHA256",
+            "TEST_REPORT_FINGERPRINT_MISMATCH",
+        ),
+        ("pre_policy_golden", "golden_execution_vector_sha"): (
+            "execution-vector",
+            "execution_vector_sha256(report)",
+            "EXPECTED_EXECUTION_VECTOR_SHA256",
+            "EXECUTION_VECTOR_FINGERPRINT_MISMATCH",
+        ),
+        ("post_policy_binding", "evaluation_candidate_binding"): (
+            "candidate",
+            "evaluation.candidate_sha256",
+            "envelope.candidate.candidate_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("post_policy_binding", "evidence_candidate_binding"): (
+            "candidate",
+            "evidence.candidate_sha256",
+            "envelope.candidate.candidate_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("post_policy_binding", "evaluation_report_binding"): (
+            "test-report",
+            "evaluation.test_report_sha256",
+            "report.test_report_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("post_policy_binding", "evidence_report_binding"): (
+            "test-report",
+            "evidence.test_report_sha256",
+            "report.test_report_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_candidate_golden"): (
+            "candidate",
+            "outcome.candidate_sha256",
+            "EXPECTED_CANDIDATE_SHA256",
+            "CANDIDATE_FINGERPRINT_MISMATCH",
+        ),
+        ("full_validator", "full_artifact_set_golden"): (
+            "artifact-set",
+            "outcome.artifact_set_sha256",
+            "EXPECTED_ARTIFACT_SET_SHA256",
+            "ARTIFACT_SET_FINGERPRINT_MISMATCH",
+        ),
+        ("full_validator", "full_report_golden"): (
+            "test-report",
+            "outcome.test_report_sha256",
+            "EXPECTED_TEST_REPORT_SHA256",
+            "TEST_REPORT_FINGERPRINT_MISMATCH",
+        ),
+        ("full_validator", "full_execution_vector_golden"): (
+            "execution-vector",
+            "outcome.execution_vector_sha256",
+            "EXPECTED_EXECUTION_VECTOR_SHA256",
+            "EXECUTION_VECTOR_FINGERPRINT_MISMATCH",
+        ),
+        ("full_validator", "full_policy_expected"): (
+            "policy",
+            "outcome.policy_sha256",
+            "expected_policy.policy_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_evaluation_candidate_binding"): (
+            "candidate",
+            "evaluation.candidate_sha256",
+            "outcome.candidate_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_evidence_candidate_binding"): (
+            "candidate",
+            "evidence.candidate_sha256",
+            "outcome.candidate_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_evaluation_report_binding"): (
+            "test-report",
+            "evaluation.test_report_sha256",
+            "outcome.test_report_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_evidence_report_binding"): (
+            "test-report",
+            "evidence.test_report_sha256",
+            "outcome.test_report_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_evaluation_policy_binding"): (
+            "policy",
+            "evaluation.policy_sha256",
+            "outcome.policy_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+        ("full_validator", "full_evaluation_sha_binding"): (
+            "evaluation",
+            "evaluation.policy_evaluation_sha256",
+            "outcome.policy_evaluation_sha256",
+            "PUBLICATION_POLICY_BINDING_MISMATCH",
+        ),
+    }
+    tree = ast.parse(inspect.getsource(readiness))
+    actual: dict[tuple[str, str], tuple[str, str, str]] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.If) or not isinstance(node.test, ast.UnaryOp):
+            continue
+        call = node.test.operand
+        if not isinstance(call, ast.Call) or ast.unparse(call.func) != "_compare_digest_guarded":
+            continue
+        keywords = {item.arg: item.value for item in call.keywords if item.arg is not None}
+        phase = ast.literal_eval(keywords["phase"])
+        guard = ast.literal_eval(keywords["guard"])
+        reason = ast.unparse(node.body[0]).rsplit(".", 1)[-1].rstrip(")")
+        actual[(phase, guard)] = (
+            ast.unparse(keywords["actual"]),
+            ast.unparse(keywords["expected"]),
+            reason,
+        )
+    assert len(actual) == len(expected)
+    assert actual == {
+        key: (actual_expression, expected_expression, reason)
+        for key, (_, actual_expression, expected_expression, reason) in expected.items()
+    }
+    assert Counter(kind for kind, *_ in expected.values()) == Counter(
+        {
+            "candidate": 7,
+            "artifact-set": 2,
+            "test-report": 7,
+            "execution-vector": 2,
+            "policy": 2,
+            "evaluation": 1,
+        }
+    )
+    parameters = inspect.signature(readiness._compare_digest_guarded).parameters
+    assert tuple(parameters) == ("phase", "guard", "actual", "expected")
+    assert all(
+        parameter.kind is inspect.Parameter.KEYWORD_ONLY for parameter in parameters.values()
+    )
+    assert all(parameter.default is inspect.Parameter.empty for parameter in parameters.values())
+    helper_tree = ast.parse(inspect.getsource(readiness._compare_digest_guarded))
+    assert [
+        ast.unparse(node.func)
+        for node in ast.walk(helper_tree)
+        if isinstance(node, ast.Call)
+    ] == ["hmac.compare_digest"]
 
 
 @pytest.mark.parametrize(
