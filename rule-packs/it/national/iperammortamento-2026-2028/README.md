@@ -167,4 +167,22 @@ I cinque confini restano distinti:
 Il modello valuta un investimento atomico. Un progetto misto deve essere scomposto per
 investimento prima della valutazione: il pack non introduce collezioni, operatori
 specifici o routing proprietario. Il pack resta `DRAFT / UNVALIDATED /
-NOT_EXECUTABLE`, non pubblicabile e privo di candidate, approval, release e registry.
+NOT_EXECUTABLE`, non pubblicabile e privo di candidate persistite, approvate o
+pubblicate, nonché di release e registry.
+
+## Candidate snapshot governato
+
+Il candidate misura-specifico può essere prodotto senza persistenza con:
+
+```powershell
+python -m app.rule_packs.iperammortamento_candidate_snapshot_cli `
+  --pack-root rule-packs/it/national/iperammortamento-2026-2028 `
+  --candidate-id IT.NAT.IPERAMM2026.CANDIDATE.001 `
+  --created-at 2026-08-17T10:00:00Z `
+  --created-by OPERATOR.ID
+```
+
+I tre metadata sono esempi espliciti, non default. Il comando emette soltanto un
+`CandidatePreparationOutcome` JSON UTF-8 su stdout. Un esito `READY_FOR_TEST` attesta
+la coerenza della snapshot candidate; non esegue il runner e non costituisce approval,
+publication o release. Il comando non crea né sovrascrive file.
