@@ -8,6 +8,8 @@ from typing import ClassVar, NoReturn
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from app.models.candidate import (
+    CandidateArtifactKind,
+    CandidateBoundaryStatus,
     CandidatePreparationOutcome,
     CandidateSuiteKind,
     PublicationCandidate,
@@ -40,6 +42,17 @@ EXPECTED_RULE_CASE_COUNT = 102
 EXPECTED_AGGREGATE_CASE_COUNT = 26
 EXPECTED_CASE_COUNT = 128
 EXPECTED_COVERAGE_BASIS_POINTS = 10_000
+EXPECTED_PACK_ID = "IT.NAT.IPERAMM2026"
+EXPECTED_PACK_VERSION = "0.3.0"
+EXPECTED_MEASURE_ID = "IT.NAT.IPERAMM2026"
+EXPECTED_MEASURE_VERSION = "LEGAL_BASELINE_2026-07-20"
+EXPECTED_CANDIDATE_ID = "IT.NAT.IPERAMM2026.CANDIDATE.001"
+EXPECTED_CANDIDATE_SHA256 = (
+    "f7b0cc2b05db6ebff3609e723d2ab0d6ceccdc423db139125c5ea6caf46c3232"
+)
+EXPECTED_ARTIFACT_SET_SHA256 = (
+    "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
+)
 EXECUTION_VECTOR_SCHEMA_VERSION = "afos.iperammortamento-execution-vector/v0"
 EXECUTION_VECTOR_ARTIFACT_TYPE = "iperammortamento-governed-execution-vector"
 EXPECTED_EXECUTION_VECTOR_SHA256 = (
@@ -63,6 +76,9 @@ class IperammortamentoRunnerReasonCode(StrEnum):
     CANDIDATE_REPORT_BINDING_MISMATCH = "CANDIDATE_REPORT_BINDING_MISMATCH"
     EXPECTED_RESULT_BINDING_MISMATCH = "EXPECTED_RESULT_BINDING_MISMATCH"
     EXECUTION_VECTOR_MISMATCH = "EXECUTION_VECTOR_MISMATCH"
+    CANDIDATE_GOLDEN_MISMATCH = "CANDIDATE_GOLDEN_MISMATCH"
+    ARTIFACT_SET_MISMATCH = "ARTIFACT_SET_MISMATCH"
+    TEST_REPORT_SHA256_MISMATCH = "TEST_REPORT_SHA256_MISMATCH"
 
 
 RUNNER_MESSAGES = {
@@ -104,6 +120,15 @@ RUNNER_MESSAGES = {
     ),
     IperammortamentoRunnerReasonCode.EXECUTION_VECTOR_MISMATCH: (
         "test report execution vector does not match the governed baseline"
+    ),
+    IperammortamentoRunnerReasonCode.CANDIDATE_GOLDEN_MISMATCH: (
+        "candidate does not match the governed baseline"
+    ),
+    IperammortamentoRunnerReasonCode.ARTIFACT_SET_MISMATCH: (
+        "candidate artifact set does not match the governed baseline"
+    ),
+    IperammortamentoRunnerReasonCode.TEST_REPORT_SHA256_MISMATCH: (
+        "test report digest is incoherent"
     ),
 }
 
@@ -199,11 +224,124 @@ def run_iperammortamento_candidate_snapshot(
         _raise(IperammortamentoRunnerReasonCode.RUN_OUTCOME_INCOHERENT)
     try:
         envelope = IperammortamentoRunnerEnvelope(candidate=candidate, test_report=report)
-        return IperammortamentoRunnerEnvelope.model_validate_json(
-            envelope.model_dump_json(warnings="error")
+        return validate_iperammortamento_runner_envelope(
+            envelope,
+            expected_run_id=run_id,
+            expected_executed_at=executed_at,
+            expected_executed_by=executed_by,
         )
     except (TypeError, ValueError, ValidationError):
         _raise(IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH)
+
+
+def validate_iperammortamento_runner_envelope(
+    value: object,
+    *,
+    expected_run_id: object,
+    expected_executed_at: object,
+    expected_executed_by: object,
+) -> IperammortamentoRunnerEnvelope:
+    """Strictly revalidate a governed PR43 envelope without executing anything."""
+    if (
+        type(expected_run_id) is not str
+        or IDENTIFIER_RE.fullmatch(expected_run_id) is None
+        or type(expected_executed_by) is not str
+        or IDENTIFIER_RE.fullmatch(expected_executed_by) is None
+    ):
+        _raise(IperammortamentoRunnerReasonCode.RUN_METADATA_INVALID)
+    try:
+        canonical_executed_at = validate_utc_timestamp(expected_executed_at)
+    except (TypeError, ValueError):
+        _raise(IperammortamentoRunnerReasonCode.RUN_METADATA_INVALID)
+    if type(value) is not IperammortamentoRunnerEnvelope:
+        _raise(IperammortamentoRunnerReasonCode.RUN_OUTCOME_INCOHERENT)
+    try:
+        envelope = IperammortamentoRunnerEnvelope.model_validate_json(
+            value.model_dump_json(warnings="error")
+        )
+    except Exception:
+        _raise(IperammortamentoRunnerReasonCode.RUN_OUTCOME_INCOHERENT)
+    # Schema/serialization stability only. Authoritative digest checks below use
+    # hmac.compare_digest and do not rely on this structural model equality.
+    if envelope != value:
+        _raise(IperammortamentoRunnerReasonCode.RUN_OUTCOME_INCOHERENT)
+
+    candidate = envelope.candidate
+    report = envelope.test_report
+    rule_cases = sum(
+        len(item.test_cases)
+        for item in candidate.test_suites
+        if item.kind is CandidateSuiteKind.RULE
+    )
+    aggregate_cases = sum(
+        len(item.test_cases)
+        for item in candidate.test_suites
+        if item.kind is CandidateSuiteKind.AGGREGATE
+    )
+    artifact_counts = {
+        kind: sum(item.artifact_kind is kind for item in candidate.artifacts)
+        for kind in CandidateArtifactKind
+    }
+    if (
+        candidate.status is not CandidateBoundaryStatus.READY_FOR_TEST
+        or (
+            candidate.pack_id,
+            candidate.pack_version,
+            candidate.measure_id,
+            candidate.measure_version,
+            candidate.candidate_id,
+        )
+        != (
+            EXPECTED_PACK_ID,
+            EXPECTED_PACK_VERSION,
+            EXPECTED_MEASURE_ID,
+            EXPECTED_MEASURE_VERSION,
+            EXPECTED_CANDIDATE_ID,
+        )
+        or (
+            len(candidate.artifacts),
+            len(candidate.rules),
+            len(candidate.test_suites),
+            rule_cases,
+            aggregate_cases,
+        )
+        != (36, 17, 18, 102, 26)
+        or artifact_counts
+        != {
+            CandidateArtifactKind.MANIFEST: 1,
+            CandidateArtifactKind.RULE: 17,
+            CandidateArtifactKind.RULE_TEST_SUITE: 17,
+            CandidateArtifactKind.AGGREGATE_TEST_SUITE: 1,
+        }
+    ):
+        _raise(IperammortamentoRunnerReasonCode.CANDIDATE_GOLDEN_MISMATCH)
+    if not hmac.compare_digest(
+        candidate.artifact_set_sha256, EXPECTED_ARTIFACT_SET_SHA256
+    ):
+        _raise(IperammortamentoRunnerReasonCode.ARTIFACT_SET_MISMATCH)
+    if not hmac.compare_digest(candidate.candidate_sha256, EXPECTED_CANDIDATE_SHA256):
+        _raise(IperammortamentoRunnerReasonCode.CANDIDATE_GOLDEN_MISMATCH)
+    if report.status is not TestRunReportStatus.PASSED:
+        _raise(IperammortamentoRunnerReasonCode.REPORT_NOT_PASSED)
+    if not _golden_report_metrics(report):
+        _raise(IperammortamentoRunnerReasonCode.REPORT_GOLDEN_MISMATCH)
+    if not _candidate_report_identity_bound(candidate, report):
+        _raise(IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH)
+    if (report.run_id, report.executed_at, report.executed_by) != (
+        expected_run_id,
+        canonical_executed_at,
+        expected_executed_by,
+    ):
+        _raise(IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH)
+    if not _candidate_report_expected_results_bound(candidate, report):
+        _raise(IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH)
+    if not hmac.compare_digest(
+        execution_vector_sha256(report), EXPECTED_EXECUTION_VECTOR_SHA256
+    ):
+        _raise(IperammortamentoRunnerReasonCode.EXECUTION_VECTOR_MISMATCH)
+    if not hmac.compare_digest(test_report_sha256(report), report.test_report_sha256):
+        _raise(IperammortamentoRunnerReasonCode.TEST_REPORT_SHA256_MISMATCH)
+    return envelope
 
 
 def _validate_explicit_inputs(
@@ -299,21 +437,28 @@ def _candidate_report_identity_bound(
 ) -> bool:
     identity_bound = (
         candidate.candidate_id,
-        candidate.candidate_sha256,
         candidate.pack_id,
         candidate.pack_version,
         candidate.measure_id,
         candidate.measure_version,
     ) == (
         report.candidate_id,
-        report.candidate_sha256,
         report.pack_id,
         report.pack_version,
         report.measure_id,
         report.measure_version,
     )
+    digest_bound = hmac.compare_digest(
+        report.candidate_sha256,
+        candidate.candidate_sha256,
+    )
     rules, suites = _candidate_catalog(candidate)
-    return identity_bound and report.candidate_rules == rules and report.candidate_suites == suites
+    return (
+        identity_bound
+        and digest_bound
+        and report.candidate_rules == rules
+        and report.candidate_suites == suites
+    )
 
 
 def _candidate_report_expected_results_bound(
