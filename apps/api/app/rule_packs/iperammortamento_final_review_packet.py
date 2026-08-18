@@ -43,6 +43,7 @@ EXPECTED_EXECUTION_VECTOR_SHA256 = (
 EXPECTED_POLICY_SHA256 = "cdce8988e76b00b55555fbbe98057db22d5c0e7a68e509d9ff3b50a396ad30df"
 EXPECTED_EVALUATION_SHA256 = "dfc6d9d5f8f697c131782edf341352e9fc7702b93fcdc68b9f6f350370d600e1"
 EXPECTED_READINESS_SHA256 = "95601bef009d9852c68661985effcde24e3c099c1a7aa2e7fcfb73cbbeee0326"
+EXPECTED_PACKET_SHA256 = "551cf91c952f33524e80bd7e46e39b17b90c3cab17f236bcd51e991c5134d9b4"
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -59,6 +60,19 @@ def _compare_digest_guarded(
     return hmac.compare_digest(actual, expected)
 
 
+def _compare_public_packet_digest_guarded(
+    *,
+    phase: str,
+    guard: str,
+    digest_kind: str,
+    actual: str,
+    expected: str,
+    reason_code: object,
+) -> bool:
+    del phase, guard, digest_kind, reason_code
+    return hmac.compare_digest(actual, expected)
+
+
 class IperammortamentoFinalReviewReasonCode(StrEnum):
     INPUT_OUTCOME_INCOHERENT = "INPUT_OUTCOME_INCOHERENT"
     EXPECTED_FINGERPRINT_INVALID = "EXPECTED_FINGERPRINT_INVALID"
@@ -72,6 +86,7 @@ class IperammortamentoFinalReviewReasonCode(StrEnum):
     PACKET_METADATA_INVALID = "PACKET_METADATA_INVALID"
     GOVERNANCE_BINDING_MISMATCH = "GOVERNANCE_BINDING_MISMATCH"
     PACKET_BUILD_FAILED = "PACKET_BUILD_FAILED"
+    PACKET_FINGERPRINT_MISMATCH = "PACKET_FINGERPRINT_MISMATCH"
 
 
 class IperammortamentoFinalReviewPacketError(ValueError):
@@ -243,6 +258,97 @@ def packet_record_sha256(**values: object) -> str:
 
 def packet_sha256(packet: IperammortamentoFinalReviewPacketV0) -> str:
     return packet_record_sha256(**packet.model_dump(mode="python", exclude={"packet_sha256"}))
+
+
+def validate_iperammortamento_final_review_packet(
+    value: object,
+) -> IperammortamentoFinalReviewPacketV0:
+    """Strictly revalidate the exact governed PR45 packet without replaying upstream."""
+    if type(value) is not IperammortamentoFinalReviewPacketV0:
+        _raise(IperammortamentoFinalReviewReasonCode.INPUT_OUTCOME_INCOHERENT)
+    try:
+        packet = IperammortamentoFinalReviewPacketV0.model_validate_json(
+            value.model_dump_json(warnings="error")
+        )
+    except Exception:
+        _raise(IperammortamentoFinalReviewReasonCode.INPUT_OUTCOME_INCOHERENT)
+    try:
+        validate_iperammortamento_publication_readiness_outcome(packet.readiness_outcome)
+    except Exception:
+        _raise(IperammortamentoFinalReviewReasonCode.INPUT_OUTCOME_INCOHERENT)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="candidate_sha256_golden",
+        digest_kind="candidate",
+        actual=packet.candidate_sha256,
+        expected=EXPECTED_CANDIDATE_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="artifact_set_sha256_golden",
+        digest_kind="artifact_set",
+        actual=packet.artifact_set_sha256,
+        expected=EXPECTED_ARTIFACT_SET_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="test_report_sha256_golden",
+        digest_kind="test_report",
+        actual=packet.test_report_sha256,
+        expected=EXPECTED_TEST_REPORT_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="execution_vector_sha256_golden",
+        digest_kind="execution_vector",
+        actual=packet.execution_vector_sha256,
+        expected=EXPECTED_EXECUTION_VECTOR_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="policy_sha256_golden",
+        digest_kind="policy",
+        actual=packet.policy_sha256,
+        expected=EXPECTED_POLICY_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="policy_evaluation_sha256_golden",
+        digest_kind="policy_evaluation",
+        actual=packet.policy_evaluation_sha256,
+        expected=EXPECTED_EVALUATION_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="readiness_sha256_golden",
+        digest_kind="readiness",
+        actual=packet.readiness_sha256,
+        expected=EXPECTED_READINESS_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    if not _compare_public_packet_digest_guarded(
+        phase="public_packet_golden",
+        guard="packet_sha256_golden",
+        digest_kind="packet",
+        actual=packet.packet_sha256,
+        expected=EXPECTED_PACKET_SHA256,
+        reason_code=IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH,
+    ):
+        _raise(IperammortamentoFinalReviewReasonCode.PACKET_FINGERPRINT_MISMATCH)
+    return packet
 
 
 def build_iperammortamento_final_review_packet(
