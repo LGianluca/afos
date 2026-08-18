@@ -193,6 +193,96 @@ def build_iperammortamento_publication_release(
     return released
 
 
+def validate_iperammortamento_publication_release_outcome(
+    approval_outcome: IperammortamentoPublicationApprovalOutcomeV1,
+    publication_release_outcome: PublicationReleaseOutcomeV1,
+    *,
+    expected_release_sha256: str,
+    expected_executable_catalog_sha256: str,
+    expected_executable_rule_pack_sha256: str,
+) -> tuple[ApprovalRecordV1, RulePackReleaseV1, ExecutableRulePackV1]:
+    """Validate integrity without replaying PR47 or granting publication authority.
+
+    Expected digests must come from an authorizing boundary trusted to select them.
+    """
+    outcome = _revalidate_approval_outcome(approval_outcome)
+    for value in (
+        expected_release_sha256,
+        expected_executable_catalog_sha256,
+        expected_executable_rule_pack_sha256,
+    ):
+        if type(value) is not str or SHA256_RE.fullmatch(value) is None:
+            _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_METADATA_INVALID)
+    released = _revalidate_release_outcome(publication_release_outcome)
+    governed = outcome.approval_governance_outcome
+    record = governed.approval_record
+    if (
+        governed.status is not ApprovalGovernanceOutcomeStatus.COMPLETED
+        or governed.blocking_findings
+        or record is None
+        or type(record) is not ApprovalRecordV1
+        or record.status is not ApprovalRecordV1Status.APPROVED
+        or released.status is not PublicationReleaseOutcomeStatus.RELEASED
+        or released.release_violations
+        or released.blocking_findings
+        or released.rule_pack_release is None
+        or released.executable_rule_pack is None
+    ):
+        _raise(IperammortamentoPublicationReleaseReasonCode.UNAUTHORIZED_RELEASE)
+    release = _revalidate_release(released.rule_pack_release)
+    pack = _revalidate_pack(released.executable_rule_pack)
+    anchor_checks = (
+        (
+            "release_sha256_expected",
+            "release",
+            release.release_sha256,
+            expected_release_sha256,
+            IperammortamentoPublicationReleaseReasonCode.RELEASE_ARTIFACT_BINDING_MISMATCH,
+        ),
+        (
+            "executable_catalog_sha256_expected",
+            "executable_catalog",
+            pack.executable_catalog_sha256,
+            expected_executable_catalog_sha256,
+            IperammortamentoPublicationReleaseReasonCode.RELEASE_CATALOG_MISMATCH,
+        ),
+        (
+            "executable_rule_pack_sha256_expected",
+            "executable_rule_pack",
+            pack.executable_rule_pack_sha256,
+            expected_executable_rule_pack_sha256,
+            IperammortamentoPublicationReleaseReasonCode.RELEASE_CATALOG_MISMATCH,
+        ),
+    )
+    for guard, digest_kind, actual, expected, reason_code in anchor_checks:
+        if not _compare_digest_guarded(
+            phase="release_validation_anchor",
+            guard=guard,
+            digest_kind=digest_kind,
+            actual=actual,
+            expected=expected,
+            reason_code=reason_code,
+        ):
+            _raise(reason_code)
+    if release.released_at < record.recorded_at:
+        _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_METADATA_INVALID)
+    _validate_release_digest_binding(outcome=outcome, record=record, release=release)
+    _validate_entry_digest_binding(outcome=outcome, pack=pack)
+    _validate_release_metadata_binding(
+        outcome=outcome,
+        record=record,
+        release=release,
+        pack=pack,
+        release_id=release.release_id,
+        released_at=release.released_at,
+        released_by=release.released_by,
+        decision_record_id=release.decision_record_id,
+    )
+    _validate_catalog(outcome, release, pack)
+    _validate_transitions(release)
+    return record, release, pack
+
+
 def _revalidate_approval_outcome(
     value: object,
 ) -> IperammortamentoPublicationApprovalOutcomeV1:
@@ -202,6 +292,8 @@ def _revalidate_approval_outcome(
         return IperammortamentoPublicationApprovalOutcomeV1.model_validate_json(
             value.model_dump_json(warnings="error")
         )
+    except (KeyboardInterrupt, SystemExit, MemoryError):
+        raise
     except Exception:
         _raise(IperammortamentoPublicationReleaseReasonCode.INPUT_OUTCOME_INCOHERENT)
 
@@ -236,6 +328,8 @@ def _revalidate_release_outcome(value: object) -> PublicationReleaseOutcomeV1:
         rebuilt = PublicationReleaseOutcomeV1.model_validate_json(
             value.model_dump_json(warnings="error")
         )
+    except (KeyboardInterrupt, SystemExit, MemoryError):
+        raise
     except Exception:
         _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_OUTCOME_INCOHERENT)
     if rebuilt != value:
@@ -248,6 +342,8 @@ def _revalidate_release(value: object) -> RulePackReleaseV1:
         _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_OUTCOME_INCOHERENT)
     try:
         return RulePackReleaseV1.model_validate_json(value.model_dump_json(warnings="error"))
+    except (KeyboardInterrupt, SystemExit, MemoryError):
+        raise
     except Exception:
         _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_OUTCOME_INCOHERENT)
 
@@ -257,6 +353,8 @@ def _revalidate_pack(value: object) -> ExecutableRulePackV1:
         _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_OUTCOME_INCOHERENT)
     try:
         return ExecutableRulePackV1.model_validate_json(value.model_dump_json(warnings="error"))
+    except (KeyboardInterrupt, SystemExit, MemoryError):
+        raise
     except Exception:
         _raise(IperammortamentoPublicationReleaseReasonCode.RELEASE_OUTCOME_INCOHERENT)
 
