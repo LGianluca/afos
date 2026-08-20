@@ -62,7 +62,11 @@ def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
     except Exception:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
-    return create_app(registry=registry, governed_registry=governed_registry)
+    return create_app(
+        registry=registry,
+        governed_registry=governed_registry,
+        database_environ=environ,
+    )
 
 
 app = create_app()
