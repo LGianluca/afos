@@ -7,10 +7,8 @@ from fastapi.testclient import TestClient
 from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry as governed_registry
 
-from app.api.v2.pre_eligibility import (
-    StaticGovernedRegistryProvider,
-    create_pre_eligibility_v2_router,
-)
+from app.api.v2.dependencies import StaticGovernedRegistryProvider
+from app.api.v2.pre_eligibility import create_pre_eligibility_v2_router
 from app.main import create_app
 
 
@@ -137,10 +135,8 @@ def test_v2_absent_provider_returns_503_before_body_processing(body, monkeypatch
         calls.append("downstream")
         raise AssertionError("request processing must not start")
 
-    monkeypatch.setattr(route, "_has_supported_content_type", downstream)
-    monkeypatch.setattr(route, "_bounded_body", downstream)
-    monkeypatch.setattr(route, "load_server_controlled_governed_registry", downstream)
-    monkeypatch.setattr(route, "execute_governed_pre_eligibility_workflow", downstream)
+    monkeypatch.setattr(route, "parse_restricted_json_object", downstream)
+    monkeypatch.setattr(route, "execute_governed_pre_eligibility", downstream)
     response = TestClient(create_app()).post(
         "/v2/pre-eligibility/dossiers",
         content=body,
@@ -164,14 +160,9 @@ def test_v2_absent_provider_precedes_headers_and_request_protocols(monkeypatch) 
     def downstream(*_args, **_kwargs):
         raise AssertionError(marker)
 
-    monkeypatch.setattr(route, "_has_supported_content_type", downstream)
-    monkeypatch.setattr(route, "_bounded_body", downstream)
-    monkeypatch.setattr(
-        route.GovernedPreEligibilityApiRequest, "model_validate_json", downstream
-    )
-    monkeypatch.setattr(route.GovernedPreEligibilityOutcome, "model_validate_json", downstream)
-    monkeypatch.setattr(route, "load_server_controlled_governed_registry", downstream)
-    monkeypatch.setattr(route, "execute_governed_pre_eligibility_workflow", downstream)
+    monkeypatch.setattr(route, "parse_restricted_json_object", downstream)
+    monkeypatch.setattr(route.GovernedPreEligibilityApiRequest, "model_validate_json", downstream)
+    monkeypatch.setattr(route, "execute_governed_pre_eligibility", downstream)
     first = asyncio.run(route._create(ExplosiveBoundary(), ExplosiveBoundary(), None))
     second = asyncio.run(route._create(ExplosiveBoundary(), ExplosiveBoundary(), None))
     assert first.status_code == second.status_code == 503
@@ -230,7 +221,7 @@ def test_v2_hostile_configured_provider_remains_static_500(tmp_path, monkeypatch
 def test_v2_sensitive_resolver_workflow_and_serializer_failures_are_sanitized(
     tmp_path, monkeypatch
 ) -> None:
-    import app.api.v2.pre_eligibility as route
+    import app.application.pre_eligibility as service
     import app.workflows.governed_pre_eligibility as workflow
 
     registry_root = tmp_path / "registry"
@@ -250,7 +241,7 @@ def test_v2_sensitive_resolver_workflow_and_serializer_failures_are_sanitized(
         raise RuntimeError(marker)
 
     original_resolver = workflow.resolve_executable_rule_pack_v1
-    original_workflow = route.execute_governed_pre_eligibility_workflow
+    original_workflow = service.execute_governed_pre_eligibility_workflow
     monkeypatch.setattr(workflow, "resolve_executable_rule_pack_v1", explode)
     resolution_blocked = client.post("/v2/pre-eligibility/dossiers", json=request)
     assert resolution_blocked.status_code == 200
@@ -260,17 +251,15 @@ def test_v2_sensitive_resolver_workflow_and_serializer_failures_are_sanitized(
     assert marker not in str(resolution_blocked.headers)
 
     monkeypatch.setattr(workflow, "resolve_executable_rule_pack_v1", original_resolver)
-    monkeypatch.setattr(route, "execute_governed_pre_eligibility_workflow", explode)
+    monkeypatch.setattr(service, "execute_governed_pre_eligibility_workflow", explode)
     workflow_failed = client.post("/v2/pre-eligibility/dossiers", json=request)
     assert workflow_failed.status_code == 500
     assert workflow_failed.json()["code"] == "INTERNAL_ERROR"
     assert marker not in workflow_failed.text
     assert marker not in str(workflow_failed.headers)
 
-    monkeypatch.setattr(
-        route, "execute_governed_pre_eligibility_workflow", original_workflow
-    )
-    monkeypatch.setattr(route.GovernedPreEligibilityOutcome, "model_validate_json", explode)
+    monkeypatch.setattr(service, "execute_governed_pre_eligibility_workflow", original_workflow)
+    monkeypatch.setattr(service.GovernedPreEligibilityOutcome, "model_validate_json", explode)
     serialization_failed = client.post("/v2/pre-eligibility/dossiers", json=request)
     assert serialization_failed.status_code == 500
     assert serialization_failed.json()["code"] == "INTERNAL_ERROR"

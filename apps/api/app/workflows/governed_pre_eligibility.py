@@ -28,13 +28,6 @@ from app.rule_packs.release_registry_governance import (
 )
 
 
-class GovernedPreEligibilityApiRequest(ApplicationModel):
-    schema_version: Literal["afos.pre-eligibility-api-request/v1"] = (
-        "afos.pre-eligibility-api-request/v1"
-    )
-    snapshot: PreEligibilityCaseSnapshot
-
-
 class GovernedPreEligibilityOutcome(ApplicationModel):
     schema_version: Literal["afos.registry-backed-pre-eligibility-outcome/v1"] = (
         "afos.registry-backed-pre-eligibility-outcome/v1"

@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel
 
+from app.api.shared.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
+from app.api.v2.schemas import GovernedPreEligibilityApiRequest
 from app.models.approval_governance import AssuranceLevel
 from app.models.case_intake import (
     CasePreparationStatus,
@@ -41,12 +43,8 @@ from app.rule_packs.runtime_evaluation_governance import (
     runtime_evaluation_report_v1_sha256,
 )
 from app.rule_packs.validator import validate_draft_rule_pack
-from app.schemas.pre_eligibility import API_ERROR_MESSAGES, ApiError, ApiErrorCode
 from app.schemas.system import HealthResponse
-from app.workflows.governed_pre_eligibility import (
-    GovernedPreEligibilityApiRequest,
-    GovernedPreEligibilityOutcome,
-)
+from app.workflows.governed_pre_eligibility import GovernedPreEligibilityOutcome
 
 MAX_ARGV_ITEMS = 18
 MAX_ARGUMENT_CHARS = 2_048
@@ -485,8 +483,7 @@ def _verify_outcome(
             != pre_eligibility_evaluation_v1_sha256(evaluation)
             or evaluation.runtime_evaluation_report.runtime_evaluation_report_sha256
             != runtime_evaluation_report_v1_sha256(evaluation.runtime_evaluation_report)
-            or dossier.pre_eligibility_dossier_sha256
-            != pre_eligibility_dossier_v1_sha256(dossier)
+            or dossier.pre_eligibility_dossier_sha256 != pre_eligibility_dossier_v1_sha256(dossier)
             or snapshot.case_snapshot_sha256 != case_snapshot_sha256(snapshot)
         ):
             raise ValueError
@@ -601,10 +598,9 @@ def _verify_outcome(
         ):
             raise ValueError
         encoded_markdown = markdown.encode("utf-8", errors="strict")
-        if (
-            len(encoded_markdown) > MAX_MARKDOWN_BYTES
-            or markdown != render_pre_eligibility_dossier_markdown_v1(dossier)
-        ):
+        if len(
+            encoded_markdown
+        ) > MAX_MARKDOWN_BYTES or markdown != render_pre_eligibility_dossier_markdown_v1(dossier):
             raise ValueError
     except Exception:
         raise _ContractFailure from None
