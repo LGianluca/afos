@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from logging.config import fileConfig
 
-import app.models.password_credential  # noqa: F401
-import app.models.user  # noqa: F401
+import app.db.models.password_credential  # noqa: F401
+import app.db.models.user  # noqa: F401
 from alembic import context
 from app.db.base import Base
 from app.db.session import create_engine_from_url, database_url_from_env

@@ -1,4 +1,4 @@
-"""Approved SQLAlchemy user identity model for the persistence foundation."""
+"""Approved SQLAlchemy user identity record for the persistence foundation."""
 
 from __future__ import annotations
 
@@ -22,12 +22,12 @@ from app.core.identity import normalize_email
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.models.password_credential import PasswordCredential
+    from app.db.models.password_credential import PasswordCredential
 
 
 def _password_credential_model() -> type[PasswordCredential]:
     """Resolve the peer model without making module import order significant."""
-    from app.models.password_credential import PasswordCredential
+    from app.db.models.password_credential import PasswordCredential
 
     return PasswordCredential
 

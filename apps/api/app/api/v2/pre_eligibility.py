@@ -6,13 +6,23 @@ from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.v1.pre_eligibility import (
+from app.api.pre_eligibility_http import (
     MAX_API_REQUEST_BYTES,
-    _bounded_body,
-    _error,
-    _has_supported_content_type,
-    _reject_constant,
-    _unique_object,
+)
+from app.api.pre_eligibility_http import (
+    bounded_body as _bounded_body,
+)
+from app.api.pre_eligibility_http import (
+    error_response as _error,
+)
+from app.api.pre_eligibility_http import (
+    has_supported_content_type as _has_supported_content_type,
+)
+from app.api.pre_eligibility_http import (
+    reject_constant as _reject_constant,
+)
+from app.api.pre_eligibility_http import (
+    unique_object as _unique_object,
 )
 from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
@@ -69,9 +79,7 @@ async def _create(
     if not text or text.startswith("\ufeff"):
         return _error(400, ApiErrorCode.INVALID_JSON)
     try:
-        parsed = json.loads(
-            text, object_pairs_hook=_unique_object, parse_constant=_reject_constant
-        )
+        parsed = json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
     except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError, TypeError):
         return _error(400, ApiErrorCode.INVALID_JSON)
     except Exception:

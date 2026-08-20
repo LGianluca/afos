@@ -1,11 +1,29 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
+from app.api.pre_eligibility_http import (
+    MAX_API_REQUEST_BYTES,
+    SECURITY_HEADERS,
+)
+from app.api.pre_eligibility_http import (
+    bounded_body as _bounded_body,
+)
+from app.api.pre_eligibility_http import (
+    error_response as _error,
+)
+from app.api.pre_eligibility_http import (
+    has_supported_content_type as _has_supported_content_type,
+)
+from app.api.pre_eligibility_http import (
+    reject_constant as _reject_constant,
+)
+from app.api.pre_eligibility_http import (
+    unique_object as _unique_object,
+)
 from app.api.v1.registry_provider import (
     RegistryProvider,
     load_server_controlled_registry,
@@ -13,70 +31,10 @@ from app.api.v1.registry_provider import (
 from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityOutcome,
 )
-from app.schemas.pre_eligibility import (
-    API_ERROR_MESSAGES,
-    ApiError,
-    ApiErrorCode,
-    PreEligibilityApiRequest,
-)
+from app.schemas.pre_eligibility import ApiError, ApiErrorCode, PreEligibilityApiRequest
 from app.workflows.registry_backed_pre_eligibility import (
     execute_registry_backed_pre_eligibility_workflow,
 )
-
-MAX_API_REQUEST_BYTES = 1_048_576
-_SECURITY_HEADERS = {
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-}
-
-
-class _DuplicateKeyError(ValueError):
-    pass
-
-
-def _unique_object(pairs: Iterable[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise _DuplicateKeyError
-        result[key] = value
-    return result
-
-
-def _reject_constant(_value: str) -> object:
-    raise ValueError("non-finite number")
-
-
-def _has_supported_content_type(value: str | None) -> bool:
-    if value is None:
-        return False
-    parts = [part.strip() for part in value.split(";")]
-    if parts[0].lower() != "application/json":
-        return False
-    if len(parts) == 1:
-        return True
-    if len(parts) != 2 or "=" not in parts[1]:
-        return False
-    name, charset = (part.strip().lower() for part in parts[1].split("=", 1))
-    return name == "charset" and charset.strip('"') == "utf-8"
-
-
-def _error(status_code: int, code: ApiErrorCode) -> JSONResponse:
-    payload = ApiError(code=code, message=API_ERROR_MESSAGES[code])
-    return JSONResponse(
-        status_code=status_code,
-        content=payload.model_dump(mode="json"),
-        headers=_SECURITY_HEADERS,
-    )
-
-
-async def _bounded_body(request: Request) -> bytes | None:
-    body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_API_REQUEST_BYTES:
-            return None
-        body.extend(chunk)
-    return bytes(body)
 
 
 async def _create_pre_eligibility_dossier(
@@ -135,7 +93,7 @@ async def _create_pre_eligibility_dossier(
         )
     except Exception:
         return _error(500, ApiErrorCode.INTERNAL_ERROR)
-    response.headers.update(_SECURITY_HEADERS)
+    response.headers.update(SECURITY_HEADERS)
     return outcome
 
 
