@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -1357,13 +1358,86 @@ def test_cli_output_failures_never_retry(
     assert captured.err == (cli.STATIC_BLOCKED_ERROR + "\n").encode()
 
 
+def _filtered_path_list(value: str | None, repository_root: Path) -> str | None:
+    if value is None:
+        return None
+    resolved_repository_root = repository_root.resolve(strict=False)
+    repository_marker = str(resolved_repository_root).casefold()
+    safe_segments: list[str] = []
+    for segment in value.split(os.pathsep):
+        if not segment:
+            continue
+        raw_path = Path(segment)
+        if not raw_path.is_absolute():
+            continue
+        resolved_path = raw_path.resolve(strict=False)
+        if repository_marker in str(raw_path).casefold():
+            continue
+        if repository_marker in str(resolved_path).casefold():
+            continue
+        safe_segments.append(segment)
+    return os.pathsep.join(safe_segments) or None
+
+
+def test_filtered_path_list_absent_is_not_propagated(tmp_path) -> None:
+    assert _filtered_path_list(None, tmp_path / "repository") is None
+
+
+def test_filtered_path_list_preserves_safe_absolute_path(tmp_path) -> None:
+    safe_path = tmp_path / "runtime" / "lib"
+    assert _filtered_path_list(str(safe_path), tmp_path / "repository") == str(safe_path)
+
+
+def test_filtered_path_list_preserves_safe_order_and_platform_separator(tmp_path) -> None:
+    safe_paths = (tmp_path / "runtime-a" / "lib", tmp_path / "runtime-b" / "lib")
+    value = os.pathsep.join(map(str, safe_paths))
+    assert _filtered_path_list(value, tmp_path / "repository") == value
+    assert _filtered_path_list(value, tmp_path / "repository").split(os.pathsep) == list(
+        map(str, safe_paths)
+    )
+
+
+def test_filtered_path_list_excludes_repository_and_descendants(tmp_path) -> None:
+    repository_root = tmp_path / "repository"
+    safe_path = tmp_path / "runtime" / "lib"
+    value = os.pathsep.join((str(repository_root), str(repository_root / "nested"), str(safe_path)))
+    assert _filtered_path_list(value, repository_root) == str(safe_path)
+
+
+def test_filtered_path_list_excludes_resolved_symlink_into_repository(tmp_path) -> None:
+    repository_root = tmp_path / "repository"
+    repository_root.mkdir()
+    target = repository_root / "loader"
+    target.mkdir()
+    link = tmp_path / "runtime-link"
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except (NotImplementedError, OSError) as error:
+        pytest.skip(f"directory symlink capability unavailable: {error}")
+    assert _filtered_path_list(str(link), repository_root) is None
+
+
+def test_filtered_path_list_excludes_empty_and_relative_segments(tmp_path) -> None:
+    safe_path = tmp_path / "runtime" / "lib"
+    value = os.pathsep.join(("", str(safe_path), "relative", ""))
+    assert _filtered_path_list(value, tmp_path / "repository") == str(safe_path)
+
+
+def test_filtered_path_list_returns_none_when_all_segments_are_unsafe(tmp_path) -> None:
+    repository_root = tmp_path / "repository"
+    value = os.pathsep.join(("", "relative", str(repository_root / "nested"), ""))
+    assert _filtered_path_list(value, repository_root) is None
+
+
 def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) -> None:
     chain = release_tests.chain.__wrapped__()
     approval_input = approval_tests._wrapper(chain)
     real_api_root = Path(__file__).resolve().parents[1]
     repository_root = real_api_root.parents[1]
-    venv_python = repository_root / ".venv" / "Scripts" / "python.exe"
-    assert venv_python.is_file(), "the verified repository .venv interpreter is required"
+    repository_marker = str(repository_root).casefold()
+    runtime_python = Path(sys.executable).resolve(strict=True)
+    assert runtime_python.is_file(), "the active pytest interpreter must be a real file"
+    assert runtime_python.name == Path(runtime_python.name).name
     controlled_root = tmp_path / "controlled"
     controlled_api_root = controlled_root / "apps" / "api"
     shutil.copytree(
@@ -1392,23 +1466,27 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
             )
         else:
             shutil.copy2(source, dependency_root / source.name)
+    synthetic_runtime_root = controlled_root / "runtime"
+    synthetic_runtime_root.mkdir()
+    synthetic_executable = synthetic_runtime_root / runtime_python.name
     bootstrap = controlled_root / "isolated_cli_bootstrap.py"
     bootstrap.write_text(
         "\n".join(
             (
+                "import os",
                 "import runpy",
                 "import sys",
                 "from pathlib import Path",
                 "module = sys.argv[1]",
                 "logical_argv = sys.argv[2:]",
-                "forbidden = str(Path(sys.executable).resolve().parents[2]).casefold()",
+                f"forbidden = {json.dumps(repository_marker)}",
                 (
                     "clean_path = [value for value in sys.path "
                     "if forbidden not in str(value).casefold()]"
                 ),
-                f"sys.executable = {json.dumps(str(controlled_root / 'runtime' / 'python.exe'))}",
+                f"sys.executable = {json.dumps(str(synthetic_executable))}",
                 "sys._base_executable = sys.executable",
-                f"sys.prefix = {json.dumps(str(controlled_root / 'runtime'))}",
+                f"sys.prefix = {json.dumps(str(synthetic_runtime_root))}",
                 "sys.base_prefix = sys.prefix",
                 (
                     f"sys.path = [{json.dumps(str(controlled_api_root))}, "
@@ -1416,13 +1494,30 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
                 ),
                 "sys.argv = [module, *logical_argv]",
                 "sys.orig_argv = ['python', '-m', module, *logical_argv]",
+                "loader_path = os.environ.get('LD_LIBRARY_PATH')",
+                (
+                    "loader_segments = loader_path.split(os.pathsep) "
+                    "if loader_path is not None else ()"
+                ),
+                (
+                    "if loader_path is not None and any(not segment or "
+                    "not Path(segment).is_absolute() for segment in loader_segments):"
+                ),
+                "    raise RuntimeError('unsafe LD_LIBRARY_PATH segment')",
+                (
+                    "if any(forbidden in segment.casefold() or forbidden in "
+                    "str(Path(segment).resolve(strict=False)).casefold() "
+                    "for segment in loader_segments):"
+                ),
+                "    raise RuntimeError('repository path remains in LD_LIBRARY_PATH')",
                 (
                     "observed = (sys.executable, sys._base_executable, sys.prefix, "
-                    "sys.base_prefix, *sys.path, *sys.orig_argv, __file__)"
+                    "sys.base_prefix, *sys.path, *sys.argv, *sys.orig_argv, "
+                    "os.getcwd(), *os.environ.items(), __file__)"
                 ),
                 "if any(forbidden in str(value).casefold() for value in observed):",
                 "    raise RuntimeError('repository path remains observable')",
-                "del forbidden, clean_path, observed, logical_argv",
+                ("del forbidden, clean_path, observed, logical_argv, loader_path, loader_segments"),
                 "runpy.run_module(module, run_name='__main__', alter_sys=False)",
                 "",
             )
@@ -1432,23 +1527,40 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
     )
     cwd = controlled_root / "run" / "pr50"
     cwd.mkdir(parents=True)
+    preserved_environment_keys = (
+        "SystemRoot",
+        "WINDIR",
+        "COMSPEC",
+        "TEMP",
+        "TMP",
+        "PATHEXT",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+    )
     environment = {
-        key: os.environ[key]
-        for key in ("SystemRoot", "WINDIR", "COMSPEC", "TEMP", "TMP", "PATHEXT")
-        if key in os.environ
+        key: value
+        for key in preserved_environment_keys
+        if (value := os.environ.get(key)) is not None and repository_marker not in value.casefold()
     }
     environment["PATH"] = os.pathsep.join(
         item
         for item in os.environ.get("PATH", "").split(os.pathsep)
-        if str(repository_root).casefold() not in item.casefold()
+        if item and repository_marker not in item.casefold()
     )
+    filtered_loader_path = _filtered_path_list(os.environ.get("LD_LIBRARY_PATH"), repository_root)
+    if filtered_loader_path is not None:
+        environment["LD_LIBRARY_PATH"] = filtered_loader_path
     environment.update(PYTHONPATH=str(controlled_api_root), PYTHONDONTWRITEBYTECODE="1")
+    assert "PYTHONHOME" not in environment
+    assert not any(key.startswith("AFOS") for key in environment)
+    assert not any(repository_marker in str(value).casefold() for value in environment.values())
     assert not (controlled_root / "rule-packs").exists()
 
     def run_step(name, module, argv, payload, model):
         process = subprocess.run(
             ("python", "-S", str(bootstrap), module, *argv),
-            executable=venv_python,
+            executable=runtime_python,
             cwd=cwd,
             env=environment,
             input=payload,

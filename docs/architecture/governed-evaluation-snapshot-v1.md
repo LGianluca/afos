@@ -204,11 +204,19 @@ RuleResult, aggregate, eligibility e completeness, mentre il golden SHA-256
 dell'intero stdout fissa integralmente il payload. Evidence, FactSet, exclusions,
 RuleResult, aggregate, completeness, identity e snapshot hash restano verificati.
 
-L'interprete `.venv` verificato usa cwd isolata, `PYTHONPATH` controllato e Rule Pack
-operativo assente. Un bootstrap temporaneo eseguito con `-S` espone alla CLI solo la
-copia temporanea di `app`, le dipendenze indispensabili e lo standard library path:
-executable, base executable, prefix, base prefix, sys.path, orig_argv, argv, cwd,
-environment, `PYTHONPATH`, `PATH` e `__file__` sono controllati come privi della root
-repository. La CLI prova separatamente observed/verified successivi ad `as_of` come
+Il processo usa l'interprete verificato dell'ambiente pytest corrente: la `.venv`
+locale su Windows o l'interprete di `actions/setup-python` nel runner CI. Il test
+acquisisce il `sys.executable` reale prima della sanitizzazione; `repository_root` è
+derivata da `Path(__file__)`, indipendentemente dall'interprete selezionato. Il
+bootstrap eseguito con `-S` usa l'interprete soltanto per creare il processo, poi
+espone alla CLI un'identità executable e prefix sintetica sotto la root controllata.
+Cwd isolata, `PYTHONPATH` controllato, copia temporanea di `app`, sole dipendenze
+indispensabili e Rule Pack operativo assente completano il boundary: executable,
+base executable, prefix, base prefix, sys.path, orig_argv, argv, cwd, environment,
+`PYTHONPATH`, `PATH` e `__file__` sono controllati come privi della root repository.
+`LD_LIBRARY_PATH`, quando presente, è conservato soltanto dopo un filtro
+segment-by-segment che esclude riferimenti alla repository; l'identità
+dell'interprete viene neutralizzata prima di eseguire le CLI. La CLI prova separatamente
+observed/verified successivi ad `as_of` come
 outcome completati con exit `0`, oltre al limite esatto ammesso, con una sola chiamata
 boundary, una write, una flush e nessun retry.

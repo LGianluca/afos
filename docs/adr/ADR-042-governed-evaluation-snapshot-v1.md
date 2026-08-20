@@ -149,11 +149,18 @@ senza projection production. RuleResult e aggregate non sono costruiti nello smo
 con `evaluate_rule` o `aggregate_results`: la loro coerenza è imposta dal validator
 autonomo dello snapshot e l'intero payload è fissato dal golden stdout.
 
-Su Windows lo smoke avvia la `.venv` con `-S`, copia in una directory temporanea
-soltanto `app` e le dipendenze Python indispensabili e usa un bootstrap temporaneo
-che, prima di `runpy`, sostituisce executable, base executable, prefix, base prefix,
-sys.path, argv e orig_argv. Cwd, environment, PATH, PYTHONPATH e `__file__` sono
-verificati come privi della root repository; il Rule Pack operativo resta assente.
+Lo smoke avvia con `-S` l'interprete verificato che esegue pytest: la `.venv` locale
+su Windows oppure l'interprete predisposto da `actions/setup-python` nel runner CI.
+Il test acquisisce `sys.executable` prima della sanitizzazione; `repository_root` è
+derivata da `Path(__file__)`, indipendentemente dall'interprete selezionato. Copia in
+una directory temporanea soltanto `app` e le dipendenze Python indispensabili e usa
+un bootstrap temporaneo che, prima di `runpy`, sostituisce l'identità osservabile di
+executable, base executable, prefix e base prefix con valori sintetici sotto la root
+controllata. Sys.path, argv, orig_argv, cwd, environment, PATH, PYTHONPATH e
+`__file__` sono verificati come privi della root repository; anche
+`LD_LIBRARY_PATH`, quando presente, è conservato soltanto dopo un filtro
+segment-by-segment che esclude riferimenti alla repository. Il Rule Pack operativo
+resta assente.
 
 La CLI esercita inoltre evidence osservata dopo `as_of`, evidence verificata dopo
 `as_of` e il limite esatto di entrambi i timestamp. I primi due sono outcome di
