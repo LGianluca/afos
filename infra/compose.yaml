@@ -1,7 +1,7 @@
 name: afos
 
 x-api-image: &api-image
-  image: afos-api:pr53
+  image: afos-api:pr57
   build:
     context: ..
     dockerfile: infra/Dockerfile
