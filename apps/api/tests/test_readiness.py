@@ -3,11 +3,10 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import sys
-import warnings
 from pathlib import Path
 
 import pytest
-from starlette.exceptions import StarletteDeprecationWarning
+from fastapi.testclient import TestClient
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -19,19 +18,6 @@ from app.api.composition import (
 )
 from app.application.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
-
-warnings.filterwarnings(
-    "ignore",
-    message=(
-        r"^Using `httpx` with `starlette\.testclient` is deprecated; "
-        r"install `httpx2` instead\.$"
-    ),
-    category=StarletteDeprecationWarning,
-    module=r"^fastapi\.testclient$",
-    append=False,
-)
-
-from fastapi.testclient import TestClient  # noqa: E402
 
 API_ROOT = Path(__file__).parents[1]
 DATABASE_URL = "postgresql+psycopg://user:password@database/afos"
@@ -284,7 +270,7 @@ def test_project_runtime_is_per_app_optional_and_does_not_change_readiness() -> 
     assert getattr(application.state, PROJECT_RUNTIME_STATE_KEY, None) is None
 
 
-def test_composed_project_router_is_503_until_pr57_supplies_its_service() -> None:
+def test_composed_project_router_has_a_service_and_requires_authentication() -> None:
     runtime = FakeRuntime(ready=True)
     application = create_app(
         database_runtime_factory=lambda: runtime,
@@ -299,12 +285,12 @@ def test_composed_project_router_is_503_until_pr57_supplies_its_service() -> Non
         response = client.get(path)
         project_runtime = getattr(application.state, PROJECT_RUNTIME_STATE_KEY)
         assert project_runtime.authentication_service is not None
-        assert project_runtime.service is None
-    assert response.status_code == 503
+        assert project_runtime.service is not None
+    assert response.status_code == 401
     assert response.json() == {
-        "schema_version": "afos.project-api-error/v1",
-        "code": "SERVICE_UNAVAILABLE",
-        "message": "project service is unavailable",
+        "schema_version": "afos.auth-api-error/v1",
+        "code": "AUTHENTICATION_REQUIRED",
+        "message": "authentication required",
     }
 
 

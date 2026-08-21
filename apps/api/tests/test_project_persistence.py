@@ -8,13 +8,13 @@ from unittest.mock import MagicMock
 from uuid import UUID
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import delete, select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from alembic import command
 from app.application.projects import (
     ProjectConflictError,
     ProjectRecord,

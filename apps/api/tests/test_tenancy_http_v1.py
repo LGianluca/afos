@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import warnings
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,8 +10,8 @@ from uuid import UUID
 import pytest
 from alembic.config import Config
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from sqlalchemy import select
-from starlette.exceptions import StarletteDeprecationWarning
 
 from alembic import command
 from app.api.composition import create_app
@@ -49,19 +48,6 @@ from app.db.models.user import User, UserStatus
 from app.db.models.user_session import UserSession
 from app.db.session import create_engine_from_url, create_session_factory
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
-
-warnings.filterwarnings(
-    "ignore",
-    message=(
-        r"^Using `httpx` with `starlette\.testclient` is deprecated; "
-        r"install `httpx2` instead\.$"
-    ),
-    category=StarletteDeprecationWarning,
-    module=r"^fastapi\.testclient$",
-    append=False,
-)
-
-from fastapi.testclient import TestClient  # noqa: E402
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 USER = UUID("11111111-1111-4111-8111-111111111111")

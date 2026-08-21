@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import warnings
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -8,7 +7,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
-from starlette.exceptions import StarletteDeprecationWarning
+from fastapi.testclient import TestClient
 
 from app.api.v1.auth import SESSION_COOKIE_NAME
 from app.api.v1.project_errors import ProjectApiErrorCode, project_error_spec
@@ -29,19 +28,6 @@ from app.application.projects import (
 )
 from app.application.tenancy import Actor
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
-
-warnings.filterwarnings(
-    "ignore",
-    message=(
-        r"^Using `httpx` with `starlette\.testclient` is deprecated; "
-        r"install `httpx2` instead\.$"
-    ),
-    category=StarletteDeprecationWarning,
-    module=r"^fastapi\.testclient$",
-    append=False,
-)
-
-from fastapi.testclient import TestClient  # noqa: E402
 
 NOW = datetime(2026, 8, 21, 12, tzinfo=UTC)
 USER = UUID("11111111-1111-4111-8111-111111111111")

@@ -16,10 +16,13 @@ from app.application.projects import (
     ProjectNotFoundError,
     ProjectRecord,
     ProjectService,
+)
+from app.application.projects import (
     ProjectStatus as ApplicationProjectStatus,
 )
 from app.application.tenancy import WorkspaceAccess, WorkspaceRecord
-from app.db.models.projects import Project, ProjectStatus as DatabaseProjectStatus
+from app.db.models.projects import Project
+from app.db.models.projects import ProjectStatus as DatabaseProjectStatus
 from app.db.models.tenancy import (
     Organization,
     OrganizationMembership,

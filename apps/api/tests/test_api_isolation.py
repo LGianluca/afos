@@ -203,7 +203,7 @@ def test_tenancy_boundary_direction_is_enforced() -> None:
     )
 
 
-def test_project_boundary_direction_and_pr57_reservation_are_enforced() -> None:
+def test_project_boundary_direction_is_enforced() -> None:
     application = APP / "application" / "projects.py"
     application_imports = _imports(application)
     assert not any(
@@ -216,9 +216,14 @@ def test_project_boundary_direction_and_pr57_reservation_are_enforced() -> None:
         name.startswith(("sqlalchemy", "psycopg", "app.db")) for name in _imports(router)
     )
 
-    assert not (APP / "db" / "projects.py").exists()
-    assert not (APP / "db" / "models" / "project.py").exists()
-    assert not any("0005" in path.name for path in (APP.parents[0] / "alembic").rglob("*.py"))
+    adapter = APP / "db" / "projects.py"
+    assert adapter.exists()
+    assert not any(
+        name.startswith(("fastapi", "starlette", "app.api")) for name in _imports(adapter)
+    )
+
+    assert (APP / "db" / "models" / "projects.py").exists()
+    assert any("0005" in path.name for path in (APP.parents[0] / "alembic").rglob("*.py"))
 
     tree = ast.parse(application.read_text(encoding="utf-8"), filename=str(application))
     assert not any(

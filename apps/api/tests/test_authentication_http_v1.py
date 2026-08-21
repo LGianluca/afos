@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
-from starlette.exceptions import StarletteDeprecationWarning
+from fastapi.testclient import TestClient
 
 from app.api.auth_config import (
     AuthenticationConfigurationError,
@@ -23,19 +22,6 @@ from app.application.authentication import (
     LoginResult,
 )
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
-
-warnings.filterwarnings(
-    "ignore",
-    message=(
-        r"^Using `httpx` with `starlette\.testclient` is deprecated; "
-        r"install `httpx2` instead\.$"
-    ),
-    category=StarletteDeprecationWarning,
-    module=r"^fastapi\.testclient$",
-    append=False,
-)
-
-from fastapi.testclient import TestClient  # noqa: E402
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 TOKEN = "secure-session-token-value-with-more-than-256-bits"
