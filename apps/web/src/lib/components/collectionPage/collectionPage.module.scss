@@ -126,26 +126,6 @@
   font-size: 0.61rem;
 }
 
-.empty {
-  margin-top: 1.6rem;
-  border: 1px dashed var(--line);
-  border-radius: var.$surfaceRadiusCard;
-  padding: 1.5rem;
-  color: var(--muted);
-}
-
-.empty h2 {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.95rem;
-}
-
-.empty p {
-  max-width: var.$ledeWidth;
-  margin: 0.5rem 0 0;
-  line-height: 1.6;
-}
-
 @media (width <= 700px) {
   .page {
     padding: 2.5rem var.$mobileGutterWide;

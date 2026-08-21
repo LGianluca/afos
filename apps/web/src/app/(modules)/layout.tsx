@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ModuleShell } from "@/lib/components/moduleShell/moduleShell";
+import { getAfosRepository } from "@/lib/data";
 import { getRepositoryConfig } from "@/lib/data/repositoryConfig";
+import { AppShell } from "@/lib/components/appShell/appShell";
 
 type ModulesLayoutProps = { children: ReactNode };
 
@@ -13,5 +14,7 @@ export default async function ModulesLayout({ children }: ModulesLayoutProps) {
     redirect("/landing");
   }
 
-  return <ModuleShell bootstrapSession={apiMode}>{children}</ModuleShell>;
+  const shellData = await getAfosRepository().getShellData();
+
+  return <AppShell data={shellData}>{children}</AppShell>;
 }

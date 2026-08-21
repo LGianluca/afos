@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useContextPanel } from "@/lib/components/appShell/appShell";
 import type { Artifact } from "@/lib/types/mock.types";
 import type { WorkspaceContextData } from "@/lib/data";
 import { ArtifactDialog } from "@/lib/ui/artifactDialog/artifactDialog";
@@ -29,13 +30,8 @@ const tabClass = `${styles.tab} pt-1 px-0 pb-0 br-none bg-none`;
 const tabId = (tab: ContextPanelTab) => `context-panel-tab-${tab}`;
 const panelId = (tab: ContextPanelTab) => `context-panel-${tab}`;
 
-export function ContextPanel({
-  data,
-  onClose,
-}: {
-  data: WorkspaceContextData;
-  onClose: () => void;
-}) {
+export function ContextPanel({ data }: { data: WorkspaceContextData }) {
+  const { toggle: toggleContext } = useContextPanel();
   const [tab, setTab] = useState<ContextPanelTab>("agents");
   const [openArtifact, setOpenArtifact] = useState<Artifact | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -78,10 +74,10 @@ export function ContextPanel({
         className={backdropClass}
         type="button"
         aria-label={copy.chat.closeContextPanel}
-        onClick={onClose}
+        onClick={toggleContext}
       />
       <aside className={railClass} aria-label={copy.contextPanel.ariaLabel}>
-        <ContextPanelHeader onClose={onClose} />
+        <ContextPanelHeader onClose={toggleContext} />
         <div
           ref={tabsRef}
           className={tabsClass}

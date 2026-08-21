@@ -16,7 +16,6 @@ export function CollectionPage({
   title,
   lede,
   items,
-  empty,
 }: CollectionPageProps) {
   return (
     <div className={pageClass} id="main-content">
@@ -24,30 +23,26 @@ export function CollectionPage({
         <p className={eyebrowClass}>{eyebrow}</p>
         <h1>{title}</h1>
         <p className={ledeClass}>{lede}</p>
-        {items.length ? (
-          <ul className={gridClass}>
-            {items.map((item) => (
-              <li key={item.id}>
-                <Link href={item.href} className={cardClass}>
-                  <div className={cardHeadClass}>
-                    <h2>{item.title}</h2>
-                    {item.label ? (
-                      <span className={statusClass}>{item.label}</span>
-                    ) : null}
-                  </div>
-                  <p>{item.description}</p>
-                  {item.detail ? <strong>{item.detail}</strong> : null}
-                  {item.metadata ? <small>{item.metadata}</small> : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : empty ? (
-          <section className={styles.empty} aria-live="polite">
-            <h2>{empty.title}</h2>
-            <p>{empty.description}</p>
-          </section>
-        ) : null}
+        <ul className={gridClass}>
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                href={item.href}
+                className={cardClass}
+              >
+                <div className={cardHeadClass}>
+                  <h2>{item.title}</h2>
+                  {item.label ? (
+                    <span className={statusClass}>{item.label}</span>
+                  ) : null}
+                </div>
+                <p>{item.description}</p>
+                {item.detail ? <strong>{item.detail}</strong> : null}
+                {item.metadata ? <small>{item.metadata}</small> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

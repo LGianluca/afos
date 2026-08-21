@@ -34,15 +34,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `AFOS — Finanza agevolata`,
+  title: "AFOS | Workspace per la finanza agevolata",
   description: "Workspace dimostrativo per la finanza agevolata.",
 };
-
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="it" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
-      <head>AFOS | Workspace per la finanza agevolata</head>
       <body>{children}</body>
     </html>
   );

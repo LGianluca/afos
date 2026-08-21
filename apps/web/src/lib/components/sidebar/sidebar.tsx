@@ -1,43 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { MessageSquarePlus, Settings } from "lucide-react";
+import { ThemeSwitcher } from "@/ui/themeSwitcher/themeSwitcher";
+import { copy } from "@/lib/i18n";
 import { Brand } from "@/lib/ui/brand/brand";
-import { Navbar, type NavigationSection } from "@/lib/components/navbar/navbar";
-import styles from "./sidebar.module.scss";
+import type { SidebarProps } from "@/lib/types/ui.types";
+import { navClass } from "@/utils/functions.utils";
 
-type SidebarProps = {
-  open: boolean;
-  brand: Parameters<typeof Brand>[0];
-  sections: readonly NavigationSection[];
-  newRequest?: { href: string; label: string; icon?: ReactNode };
-  footer?: ReactNode;
-  onNavigate?: () => void;
-};
+import styles from "./sidebar.module.scss";
+import { Navbar } from "../navbar/navbar";
 
 export function Sidebar({
   open,
-  brand,
-  sections,
-  newRequest,
-  footer,
   onNavigate,
+  chats,
+  projects,
 }: SidebarProps) {
-  const sidebarClass = `${styles.sidebar}${open ? ` ${styles.open}` : ""} f-column j-between px-5 py-6`;
-  const newRequestClass = `${styles.newRequest} f-row a-center g-4 my-5 py-4 px-5`;
-  const footerClass = `${styles.bottom} pt-3`;
+  const pathname = usePathname();
+
+  const sidebarClass = `${styles.sidebar} ${open ? ` ${styles.open}` : ""} f-column j-between px-5 py-6`;
+  const newChatClass = `${styles.newChat} f-row a-center g-4 my-5 py-4 px-5`;
+  const settingsWrapperClass = `${styles.bottom} pt-3`;
 
   return (
-    <aside className={sidebarClass}>
-      <Brand {...brand} onNavigate={onNavigate} />
-      {newRequest ? (
-        <Link href={newRequest.href} className={newRequestClass} onClick={onNavigate}>
-          {newRequest.icon}
-          {newRequest.label}
+    <aside className={sidebarClass} aria-label={copy.navigation.ariaLabel}>
+      <Brand onNavigate={onNavigate} />
+      <Link href="/" className={newChatClass} onClick={onNavigate}>
+        <MessageSquarePlus aria-hidden="true" />
+        {copy.navigation.newConversation}
+      </Link>
+      <Navbar
+        onNavigate={onNavigate}
+        chats={chats}
+        projects={projects}
+      />
+
+      <div className={settingsWrapperClass}>
+        <Link
+          href="/settings"
+          className={`${navClass(pathname === "/settings")} mb-5`}
+          aria-current={pathname === "/settings" ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          <Settings aria-hidden="true" />
+          {copy.navigation.settings}
         </Link>
-      ) : null}
-      <Navbar sections={sections} onNavigate={onNavigate} />
-      {footer ? <div className={footerClass}>{footer}</div> : null}
+        <ThemeSwitcher />
+      </div>
     </aside>
   );
 }
