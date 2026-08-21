@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import Protocol
 
 from fastapi import FastAPI, Request
@@ -11,9 +12,21 @@ from fastapi.openapi.utils import get_openapi
 from pydantic.json_schema import models_json_schema
 from starlette.responses import JSONResponse
 
+from app.api.v1.auth import create_authentication_router
+from app.api.v1.auth_schemas import LoginRequest, RegistrationRequest
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
+from app.api.v1.project_schemas import CreateProjectRequest, UpdateProjectRequest
+from app.api.v1.projects import create_project_router
 from app.api.v1.registry_provider import StaticRegistryProvider
 from app.api.v1.schemas import PreEligibilityApiRequest
+from app.api.v1.tenancy import create_tenancy_router
+from app.api.v1.tenancy_schemas import (
+    AddOrganizationMemberRequest,
+    ChangeOrganizationRoleRequest,
+    CreateOrganizationRequest,
+    CreateWorkspaceRequest,
+    PutWorkspaceMemberRequest,
+)
 from app.api.v2.dependencies import StaticGovernedRegistryProvider
 from app.api.v2.pre_eligibility import create_pre_eligibility_v2_router
 from app.api.v2.schemas import GovernedPreEligibilityApiRequest
@@ -22,6 +35,9 @@ from app.rule_packs.release_registry_governance import RulePackReleaseRegistryV1
 from app.schemas.system import HealthResponse
 
 DATABASE_RUNTIME_STATE_KEY = "afos_database_runtime"
+AUTHENTICATION_RUNTIME_STATE_KEY = "afos_authentication_runtime"
+TENANCY_RUNTIME_STATE_KEY = "afos_tenancy_runtime"
+PROJECT_RUNTIME_STATE_KEY = "afos_project_runtime"
 READINESS_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -38,6 +54,24 @@ class ApplicationDatabaseRuntime(Protocol):
     def dispose(self) -> None: ...
 
 
+@dataclass(frozen=True, slots=True)
+class ApplicationAuthenticationRuntime:
+    service: object | None
+    cookie_secure: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ApplicationTenancyRuntime:
+    authentication_service: object | None
+    service: object | None
+
+
+@dataclass(frozen=True, slots=True)
+class ApplicationProjectRuntime:
+    authentication_service: object | None
+    service: object | None
+
+
 def _openapi_schema(application: FastAPI) -> dict[str, object]:
     if application.openapi_schema is not None:
         return application.openapi_schema
@@ -51,6 +85,15 @@ def _openapi_schema(application: FastAPI) -> dict[str, object]:
         [
             (PreEligibilityApiRequest, "validation"),
             (GovernedPreEligibilityApiRequest, "validation"),
+            (RegistrationRequest, "validation"),
+            (LoginRequest, "validation"),
+            (CreateOrganizationRequest, "validation"),
+            (AddOrganizationMemberRequest, "validation"),
+            (ChangeOrganizationRoleRequest, "validation"),
+            (CreateWorkspaceRequest, "validation"),
+            (PutWorkspaceMemberRequest, "validation"),
+            (CreateProjectRequest, "validation"),
+            (UpdateProjectRequest, "validation"),
         ],
         ref_template="#/components/schemas/{model}",
     )
@@ -59,6 +102,14 @@ def _openapi_schema(application: FastAPI) -> dict[str, object]:
         raise RuntimeError("request schema generation failed")
     components = schema.setdefault("components", {}).setdefault("schemas", {})
     components.update(request_schemas)
+    for path, operations in schema.get("paths", {}).items():
+        if not path.startswith("/v1/organizations"):
+            continue
+        for operation in operations.values():
+            if isinstance(operation, dict):
+                responses = operation.get("responses")
+                if isinstance(responses, dict):
+                    responses.pop("422", None)
     application.openapi_schema = schema
     return schema
 
@@ -68,7 +119,9 @@ def create_app(
     governed_registry: RulePackReleaseRegistryV1 | None = None,
     *,
     database_environ: Mapping[str, str] | None = None,
+    authentication_environ: Mapping[str, str] | None = None,
     database_runtime_factory: Callable[[], ApplicationDatabaseRuntime] | None = None,
+    project_service_factory: Callable[[object], object] | None = None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -82,9 +135,78 @@ def create_app(
             raise RuntimeError("AFOS database runtime is already active")
         runtime = database_runtime_factory()
         setattr(application.state, DATABASE_RUNTIME_STATE_KEY, runtime)
+        authentication_runtime = None
+        tenancy_runtime = None
+        project_runtime = ApplicationProjectRuntime(
+            authentication_service=None,
+            service=None,
+        )
         try:
             try:
                 runtime.initialize(database_environ)
+                from app.api.auth_config import authentication_settings_from_env
+
+                try:
+                    settings = authentication_settings_from_env(
+                        database_environ
+                        if authentication_environ is None
+                        else authentication_environ
+                    )
+                except Exception:
+                    authentication_runtime = None
+                else:
+                    service = None
+                    session_factory = getattr(runtime, "session_factory", None)
+                    if callable(session_factory):
+                        try:
+                            from app.application.authentication import AuthenticationService
+                            from app.db.auth import create_authentication_transaction_factory
+
+                            service = AuthenticationService(
+                                create_authentication_transaction_factory(session_factory)
+                            )
+                        except Exception:
+                            service = None
+                    authentication_runtime = ApplicationAuthenticationRuntime(
+                        service=service,
+                        cookie_secure=settings.cookie_secure,
+                    )
+                    tenancy_service = None
+                    if service is not None and callable(session_factory):
+                        try:
+                            from app.application.tenancy import TenancyService
+                            from app.db.tenancy import create_tenancy_transaction_factory
+
+                            tenancy_service = TenancyService(
+                                create_tenancy_transaction_factory(session_factory)
+                            )
+                        except Exception:
+                            tenancy_service = None
+                    tenancy_runtime = ApplicationTenancyRuntime(
+                        authentication_service=service,
+                        service=tenancy_service,
+                    )
+                    project_service = None
+                    if (
+                        service is not None
+                        and callable(session_factory)
+                        and project_service_factory is not None
+                    ):
+                        try:
+                            project_service = project_service_factory(session_factory)
+                        except Exception:
+                            project_service = None
+                    project_runtime = ApplicationProjectRuntime(
+                        authentication_service=service,
+                        service=project_service,
+                    )
+                setattr(
+                    application.state,
+                    AUTHENTICATION_RUNTIME_STATE_KEY,
+                    authentication_runtime,
+                )
+                setattr(application.state, TENANCY_RUNTIME_STATE_KEY, tenancy_runtime)
+                setattr(application.state, PROJECT_RUNTIME_STATE_KEY, project_runtime)
                 yield
             except BaseException as error:
                 try:
@@ -97,6 +219,12 @@ def create_app(
         finally:
             if getattr(application.state, DATABASE_RUNTIME_STATE_KEY, None) is runtime:
                 delattr(application.state, DATABASE_RUNTIME_STATE_KEY)
+            if hasattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY):
+                delattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY)
+            if hasattr(application.state, TENANCY_RUNTIME_STATE_KEY):
+                delattr(application.state, TENANCY_RUNTIME_STATE_KEY)
+            if hasattr(application.state, PROJECT_RUNTIME_STATE_KEY):
+                delattr(application.state, PROJECT_RUNTIME_STATE_KEY)
 
     legacy_provider = None if registry is None else StaticRegistryProvider(registry)
     governed_provider = (
@@ -111,6 +239,21 @@ def create_app(
     application.include_router(create_pre_eligibility_router(legacy_provider))
     application.include_router(create_pre_eligibility_v2_router(governed_provider))
 
+    def authentication_runtime_provider(request: Request):
+        return getattr(request.app.state, AUTHENTICATION_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_authentication_router(authentication_runtime_provider))
+
+    def tenancy_runtime_provider(request: Request):
+        return getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_tenancy_router(tenancy_runtime_provider))
+
+    def project_runtime_provider(request: Request):
+        return getattr(request.app.state, PROJECT_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_project_router(project_runtime_provider))
+
     def application_openapi() -> dict[str, object]:
         return _openapi_schema(application)
 
@@ -124,7 +267,16 @@ def create_app(
     def readiness(request: Request) -> JSONResponse:
         runtime = getattr(request.app.state, DATABASE_RUNTIME_STATE_KEY, None)
         try:
-            ready = runtime is not None and runtime.is_ready() is True
+            auth_runtime = getattr(request.app.state, AUTHENTICATION_RUNTIME_STATE_KEY, None)
+            tenancy_runtime = getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
+            ready = (
+                runtime is not None
+                and runtime.is_ready() is True
+                and auth_runtime is not None
+                and auth_runtime.service is not None
+                and tenancy_runtime is not None
+                and tenancy_runtime.service is not None
+            )
         except Exception:
             ready = False
         return JSONResponse(

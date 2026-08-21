@@ -3,15 +3,35 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from starlette.exceptions import StarletteDeprecationWarning
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from app.api.composition import DATABASE_RUNTIME_STATE_KEY, create_app
+from app.api.composition import (
+    AUTHENTICATION_RUNTIME_STATE_KEY,
+    DATABASE_RUNTIME_STATE_KEY,
+    PROJECT_RUNTIME_STATE_KEY,
+    create_app,
+)
+from app.application.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
+
+warnings.filterwarnings(
+    "ignore",
+    message=(
+        r"^Using `httpx` with `starlette\.testclient` is deprecated; "
+        r"install `httpx2` instead\.$"
+    ),
+    category=StarletteDeprecationWarning,
+    module=r"^fastapi\.testclient$",
+    append=False,
+)
+
+from fastapi.testclient import TestClient  # noqa: E402
 
 API_ROOT = Path(__file__).parents[1]
 DATABASE_URL = "postgresql+psycopg://user:password@database/afos"
@@ -35,6 +55,7 @@ class FakeRuntime:
         self.initialize_calls = 0
         self.probe_calls = 0
         self.dispose_calls = 0
+        self.session_factory = lambda: object()
 
     def initialize(self, _environ=None) -> None:
         self.initialize_calls += 1
@@ -210,12 +231,106 @@ def test_health_is_identical_without_configuration_or_with_database_failure() ->
     assert initialization_calls == 1
 
 
+def test_invalid_authentication_configuration_only_disables_readiness() -> None:
+    runtime = FakeRuntime(ready=True)
+    application = create_app(
+        database_runtime_factory=lambda: runtime,
+        authentication_environ={"AFOS_SESSION_COOKIE_SECURE": "TRUE"},
+    )
+    with TestClient(application) as client:
+        _assert_readiness(client.get("/ready"), status_code=503, status="not_ready")
+        assert client.get("/health").content == (
+            b'{"status":"ok","service":"afos-api","version":"0.1.0"}'
+        )
+        auth = client.get("/v1/auth/me")
+    assert auth.status_code == 503
+    assert auth.json()["code"] == "AUTHENTICATION_UNAVAILABLE"
+    assert "TRUE" not in auth.text
+
+
+def test_authentication_runtime_is_per_app_and_uses_injected_cookie_policy() -> None:
+    runtime = FakeRuntime(ready=True)
+    application = create_app(
+        database_runtime_factory=lambda: runtime,
+        authentication_environ={"AFOS_SESSION_COOKIE_SECURE": "false"},
+    )
+    with TestClient(application):
+        auth_runtime = getattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY)
+        assert isinstance(auth_runtime.service, AuthenticationService)
+        assert auth_runtime.cookie_secure is False
+    assert getattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY, None) is None
+
+
+def test_project_runtime_is_per_app_optional_and_does_not_change_readiness() -> None:
+    runtime = FakeRuntime(ready=True)
+    project_service = object()
+    factory_calls: list[object] = []
+
+    def project_service_factory(session_factory):
+        factory_calls.append(session_factory)
+        return project_service
+
+    application = create_app(
+        database_runtime_factory=lambda: runtime,
+        authentication_environ={"AFOS_SESSION_COOKIE_SECURE": "false"},
+        project_service_factory=project_service_factory,
+    )
+    with TestClient(application) as client:
+        project_runtime = getattr(application.state, PROJECT_RUNTIME_STATE_KEY)
+        assert project_runtime.authentication_service is not None
+        assert project_runtime.service is project_service
+        _assert_readiness(client.get("/ready"), status_code=200, status="ready")
+    assert factory_calls == [runtime.session_factory]
+    assert getattr(application.state, PROJECT_RUNTIME_STATE_KEY, None) is None
+
+
+def test_composed_project_router_is_503_until_pr57_supplies_its_service() -> None:
+    runtime = FakeRuntime(ready=True)
+    application = create_app(
+        database_runtime_factory=lambda: runtime,
+        authentication_environ={"AFOS_SESSION_COOKIE_SECURE": "false"},
+    )
+    path = (
+        "/v1/organizations/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/"
+        "workspaces/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/projects"
+    )
+    with TestClient(application) as client:
+        _assert_readiness(client.get("/ready"), status_code=200, status="ready")
+        response = client.get(path)
+        project_runtime = getattr(application.state, PROJECT_RUNTIME_STATE_KEY)
+        assert project_runtime.authentication_service is not None
+        assert project_runtime.service is None
+    assert response.status_code == 503
+    assert response.json() == {
+        "schema_version": "afos.project-api-error/v1",
+        "code": "SERVICE_UNAVAILABLE",
+        "message": "project service is unavailable",
+    }
+
+
 def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None:
     schema = create_app().openapi()
     assert "/ready" not in schema["paths"]
     assert schema["paths"]["/health"]["get"]["operationId"] == "health_health_get"
-    assert len(schema["paths"]) == 3
-    assert len(schema["components"]["schemas"]) == 61
+    assert len(schema["paths"]) == 17
+    assert {
+        "/health",
+        "/v1/pre-eligibility/dossiers",
+        "/v2/pre-eligibility/dossiers",
+        "/v1/auth/register",
+        "/v1/auth/login",
+        "/v1/auth/logout",
+        "/v1/auth/me",
+    } <= set(schema["paths"])
+    assert len(schema["components"]["schemas"]) == 93
+    assert {
+        "AuthApiError",
+        "LoginRequest",
+        "LoginResponse",
+        "RegistrationRequest",
+        "UserRead",
+        "HealthResponse",
+    } <= set(schema["components"]["schemas"])
 
 
 @pytest.mark.parametrize("signal", [KeyboardInterrupt(), SystemExit()])
@@ -318,12 +433,13 @@ def test_composition_preserves_readiness_control_exception(signal: BaseException
 def test_imported_application_never_reads_database_environment_or_creates_engine() -> None:
     script = """
 import os
+import secrets
 import sqlalchemy
 
 class HostileEnvironment:
     def get(self, key, default=None):
-        if key == "AFOS_DATABASE_URL":
-            raise AssertionError("database environment accessed during import")
+        if key in {"AFOS_DATABASE_URL", "AFOS_SESSION_COOKIE_SECURE"}:
+            raise AssertionError("runtime environment accessed during import")
         return default
 
 def forbidden_engine(*args, **kwargs):
@@ -331,6 +447,9 @@ def forbidden_engine(*args, **kwargs):
 
 os.environ = HostileEnvironment()
 sqlalchemy.create_engine = forbidden_engine
+secrets.token_urlsafe = lambda *args, **kwargs: (_ for _ in ()).throw(
+    AssertionError("session token generated during import")
+)
 import app.main
 assert app.main.app is not None
 """
