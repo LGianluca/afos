@@ -1,0 +1,143 @@
+@use "../../../lib/styles/variables.scss" as var;
+@use "../../../lib/styles/primitives.scss" as prim;
+
+.page {
+  @include prim.route-page;
+}
+
+.inner {
+  @include prim.route-inner($width: compact);
+}
+
+.eyebrow {
+  @include prim.eyebrow($tone: accent, $font: sans);
+}
+
+.page h1 {
+  font-weight: 600;
+}
+
+.lede {
+  max-width: var.$ledeWidth;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.card {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var.$surfaceRadiusCompact;
+  padding: 1.2rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 1px 2px rgb(5 12 26 / 0.07);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  box-shadow: 0 16px 38px -30px rgb(5 12 26 / 0.68);
+  transform: translateY(-1px);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.card dl {
+  margin: 1rem 0 0;
+}
+
+.card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0;
+  font-size: 0.82rem;
+}
+
+.card dl div:last-child {
+  border: 0;
+}
+
+.card dt {
+  color: var(--muted);
+}
+
+.card dd {
+  margin: 0;
+}
+
+.card ul {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  border-radius: 0.45rem;
+  padding: 0.42rem 0.5rem;
+  transition:
+    background-color 0.18s,
+    transform 0.18s;
+}
+
+.card li:hover {
+  background: var(--surface-alt);
+  transform: translateX(2px);
+}
+
+.card li strong {
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.card li span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.attribution {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.04em;
+}
+
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (width <= 700px) {
+  .page {
+    padding: 2.5rem var.$mobileGutterWide;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner,
+  .card {
+    animation: none;
+    transition: none;
+  }
+}

@@ -24,7 +24,10 @@ const navigationSections = [
   {
     id: "projects",
     label: copy.navigation.projects,
-    items: [{ href: "/projects", label: copy.navigation.projects }],
+    items: [
+      { href: "/projects", label: copy.navigation.projects },
+      { href: "/settings", label: copy.navigation.settings },
+    ],
   },
 ] as const;
 
