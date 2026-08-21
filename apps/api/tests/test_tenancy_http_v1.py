@@ -779,7 +779,42 @@ def test_real_postgresql_composition_authentication_tenancy_idor_matrix(
                         assert attacker is not None
                         attacker.status = UserStatus.DISABLED
                     else:
-                        attacker_session.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+                        expired_session_id = attacker_session.session_id
+                        expired_session_digest = attacker_session.token_digest
+                        expired_session_created_at = attacker_session.created_at
+                        expired_session_expires_at = expired_session_created_at + timedelta(
+                            seconds=1
+                        )
+                        evaluation_time = expired_session_created_at + timedelta(seconds=2)
+                        assert (
+                            expired_session_created_at
+                            < expired_session_expires_at
+                            < evaluation_time
+                        )
+                        attacker_session.expires_at = expired_session_expires_at
+                        tenancy_runtime = getattr(application.state, "afos_tenancy_runtime", None)
+                        assert tenancy_runtime is not None
+                        authentication_service = tenancy_runtime.authentication_service
+                        assert authentication_service is not None
+                        monkeypatch.setattr(
+                            authentication_service,
+                            "_clock",
+                            lambda evaluation_time=evaluation_time: evaluation_time,
+                        )
+                if invalidation == "expired":
+                    with session_factory() as session:
+                        expired_session = session.get(UserSession, expired_session_id)
+                        assert expired_session is not None
+                        assert (
+                            expired_session.created_at
+                            < expired_session.expires_at
+                            < evaluation_time
+                        )
+                        expired_session_state = (
+                            expired_session.created_at,
+                            expired_session.expires_at,
+                            expired_session.revoked_at,
+                        )
                 state_before_request = _tenancy_state(session_factory)
                 response = client.post(
                     f"/v1/organizations/{ORG}/workspaces",
@@ -793,5 +828,22 @@ def test_real_postgresql_composition_authentication_tenancy_idor_matrix(
                 }
                 assert "set-cookie" not in response.headers
                 assert _tenancy_state(session_factory) == state_before_request
+                if invalidation == "expired":
+                    assert not any(
+                        value.lower() in response.text.lower()
+                        for value in (
+                            str(expired_session_id),
+                            expired_session_digest,
+                            client.cookies[SESSION_COOKIE_NAME],
+                        )
+                    )
+                    with session_factory() as session:
+                        expired_session = session.get(UserSession, expired_session_id)
+                        assert expired_session is not None
+                        assert (
+                            expired_session.created_at,
+                            expired_session.expires_at,
+                            expired_session.revoked_at,
+                        ) == expired_session_state
     finally:
         engine.dispose()
