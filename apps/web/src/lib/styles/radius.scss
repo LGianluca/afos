@@ -1,0 +1,37 @@
+/**
+* Default classes for margin & padding property.
+*
+* "m-{SIZE}" ---> All Side Margins.
+* "m{AXIS}-{SIZE}" ---> Axis Specific Margins.
+* "m{SIDE}-{SIZE}" ---> Side Specific Margins.
+*
+* "p-{SIZE}" ---> All Side Paddings.
+* "p{AXIS}-{SIZE}" ---> Axis Specific Paddings.
+* "p{SIDE}-{SIZE}" ---> Side Specific Paddings.
+
+* "g-{SIZE}" ---> All Side Gaps.
+* "g{AXIS}-{SIZE}" ---> Axis Specific Paddings.
+*/
+
+@use "./variables.scss" as var;
+
+/** Margins All side */
+.br-1 {
+    border-radius: var.$spaceXXS
+}
+
+.br-2 {
+    border-radius: var.$spaceXS;
+}
+
+.br-3 {
+    border-radius: var.$spaceS;
+}
+
+.br-4 {
+    border-radius: var.$spaceM
+}
+
+.br-5 {
+    border-radius: var.$radiusMAX
+}

@@ -2,6 +2,27 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import "@/styles/accessibility.scss";
+import "@/styles/colors.scss";
+import "@/styles/core.scss";
+import "@/styles/display.scss";
+import "@/styles/flex.scss";
+import "@/styles/globals.scss";
+import "@/styles/height.scss";
+import "@/styles/interactions.scss";
+import "@/styles/max-height.scss";
+import "@/styles/max-width.scss";
+import "@/styles/min-height.scss";
+import "@/styles/min-width.scss";
+import "@/styles/overflow.scss";
+import "@/styles/placement.scss";
+import "@/styles/position.scss";
+import "@/styles/spacing.scss";
+import "@/styles/text.scss";
+import "@/styles/variables.scss";
+import "@/styles/width.scss";
+import "@/styles/radius.scss";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
