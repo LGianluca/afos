@@ -40,6 +40,59 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
         ("/v1/auth/logout", "POST", "logoutAuthenticationV1"),
         ("/v1/auth/me", "GET", "readCurrentAuthenticationV1"),
         ("/v1/auth/register", "POST", "registerAuthenticationV1"),
+        ("/v1/organizations", "GET", "listOrganizationsV1"),
+        ("/v1/organizations", "POST", "createOrganizationV1"),
+        ("/v1/organizations/{organization_id}", "GET", "readOrganizationV1"),
+        (
+            "/v1/organizations/{organization_id}/members",
+            "GET",
+            "listOrganizationMembersV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/members",
+            "POST",
+            "addOrganizationMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/members/{user_id}",
+            "DELETE",
+            "removeOrganizationMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/members/{user_id}",
+            "PATCH",
+            "changeOrganizationRoleV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces",
+            "GET",
+            "listWorkspacesV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces",
+            "POST",
+            "createWorkspaceV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}",
+            "GET",
+            "readWorkspaceV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
+            "GET",
+            "listWorkspaceMembersV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
+            "DELETE",
+            "removeWorkspaceMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
+            "PUT",
+            "putWorkspaceMemberV1",
+        ),
         (
             "/v1/pre-eligibility/dossiers",
             "POST",
@@ -70,6 +123,14 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         "/v1/auth/logout",
         "/v1/auth/me",
         "/v1/auth/register",
+        "/v1/organizations",
+        "/v1/organizations/{organization_id}",
+        "/v1/organizations/{organization_id}/members",
+        "/v1/organizations/{organization_id}/members/{user_id}",
+        "/v1/organizations/{organization_id}/workspaces",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
         "/v1/pre-eligibility/dossiers",
         "/v2/pre-eligibility/dossiers",
     }
@@ -81,11 +142,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 7
-    assert len(schema["components"]["schemas"]) == 67
-    assert len(canonical) == 67_388
+    assert len(schema["paths"]) == 15
+    assert len(schema["components"]["schemas"]) == 86
+    assert len(canonical) == 117_594
     assert hashlib.sha256(canonical).hexdigest() == (
-        "f353069a856a516143108fa68ca964c96fe521d1fed78335bfe6188e8b30adbc"
+        "9f92fbd38f0ba05392d76133606ed24718c5fee2d262b69fb44fbf4c0edbe81c"
     )
 
 

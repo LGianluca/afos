@@ -57,6 +57,14 @@ class AuthenticatedUser:
 
 
 @dataclass(frozen=True, slots=True, repr=False)
+class AuthenticatedPrincipal:
+    """Internal user/session binding; never serialized by the HTTP boundary."""
+
+    user: AuthenticatedUser
+    session_id: UUID
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class LoginAccount:
     user: AuthenticatedUser
     password_hash: str = field(repr=False)
@@ -98,6 +106,10 @@ class AuthenticationTransaction(UnitOfWork, Protocol):
     ) -> None: ...
 
     def resolve_session(self, token_digest: str, now: datetime) -> AuthenticatedUser | None: ...
+
+    def resolve_principal(
+        self, token_digest: str, now: datetime
+    ) -> AuthenticatedPrincipal | None: ...
 
     def revoke_session(self, token_digest: str, now: datetime) -> None: ...
 
@@ -214,6 +226,19 @@ class AuthenticationService:
             raise AuthenticationRequiredError("authentication required")
         return user
 
+    def resolve_current_principal(self, token: object) -> AuthenticatedPrincipal:
+        """Resolve the private session binding used by transactional authorization."""
+        try:
+            digest = session_token_digest(token)
+        except ValueError:
+            raise AuthenticationRequiredError("authentication required") from None
+        now = self._now()
+        with unit_of_work_scope(self._transaction_factory) as transaction:
+            principal = transaction.resolve_principal(digest, now)
+        if principal is None:
+            raise AuthenticationRequiredError("authentication required")
+        return principal
+
     def logout(self, token: object) -> None:
         try:
             digest = session_token_digest(token)
@@ -231,6 +256,7 @@ class AuthenticationService:
 
 
 __all__ = [
+    "AuthenticatedPrincipal",
     "AuthenticatedUser",
     "AuthenticationError",
     "AuthenticationFailedError",

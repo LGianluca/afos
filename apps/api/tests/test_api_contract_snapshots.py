@@ -18,6 +18,11 @@ def _snapshot(name: str) -> dict[str, object]:
     return json.loads(target.read_text(encoding="utf-8"))
 
 
+def _assert_contract_matches(actual: dict[str, object], approved: dict[str, object]) -> None:
+    """Authoritative in-memory comparator used by all snapshot validations."""
+    assert actual == approved
+
+
 @pytest.mark.parametrize("name", ["full", "v1", "v2"])
 def test_snapshot_bytes_use_the_governed_serialization(name: str) -> None:
     target = SNAPSHOT_DIRECTORY / f"{name}_openapi_contract.json"
@@ -26,15 +31,15 @@ def test_snapshot_bytes_use_the_governed_serialization(name: str) -> None:
 
 
 def test_full_openapi_contract_matches_approved_snapshot() -> None:
-    assert full_contract() == _snapshot("full")
+    _assert_contract_matches(full_contract(), _snapshot("full"))
 
 
 def test_v1_openapi_contract_matches_approved_snapshot() -> None:
-    assert version_contract("v1") == _snapshot("v1")
+    _assert_contract_matches(version_contract("v1"), _snapshot("v1"))
 
 
 def test_v2_openapi_contract_matches_approved_snapshot() -> None:
-    assert version_contract("v2") == _snapshot("v2")
+    _assert_contract_matches(version_contract("v2"), _snapshot("v2"))
 
 
 def _mutated_full_contract(case: str) -> dict[str, object]:
@@ -73,7 +78,8 @@ def _mutated_full_contract(case: str) -> dict[str, object]:
     ],
 )
 def test_full_snapshot_detects_global_contract_mutations(case: str) -> None:
-    assert _mutated_full_contract(case) != _snapshot("full")
+    with pytest.raises(AssertionError):
+        _assert_contract_matches(_mutated_full_contract(case), _snapshot("full"))
 
 
 @pytest.mark.parametrize("version", ["v1", "v2"])
@@ -81,14 +87,16 @@ def test_version_snapshot_detects_its_operation_and_response_mutations(version: 
     contract = deepcopy(_snapshot(version))
     operation = next(iter(next(iter(contract["paths"].values())).values()))
     operation["operationId"] += "_mutated"
-    assert contract != _snapshot(version)
+    with pytest.raises(AssertionError):
+        _assert_contract_matches(contract, _snapshot(version))
 
     contract = deepcopy(_snapshot(version))
     operation = next(iter(next(iter(contract["paths"].values())).values()))
     responses = operation["responses"]
     status = next(iter(responses))
     responses[f"{int(status) + 1}"] = responses.pop(status)
-    assert contract != _snapshot(version)
+    with pytest.raises(AssertionError):
+        _assert_contract_matches(contract, _snapshot(version))
 
 
 @pytest.mark.parametrize("version", ["v1", "v2"])
@@ -96,7 +104,8 @@ def test_version_snapshot_detects_reachable_schema_mutation(version: str) -> Non
     contract = deepcopy(_snapshot(version))
     schema = contract["schemas"][next(iter(contract["schemas"]))]
     schema["description"] = "mutation"
-    assert contract != _snapshot(version)
+    with pytest.raises(AssertionError):
+        _assert_contract_matches(contract, _snapshot(version))
 
 
 def test_full_and_version_snapshots_have_complementary_scope() -> None:
@@ -168,4 +177,64 @@ def test_v1_snapshot_detects_authentication_contract_mutations(case: str) -> Non
             paths["/v1/auth/unexpected"] = deepcopy(login_path)
         elif case == "reachable-auth-component":
             schemas["LoginRequest"]["additionalProperties"] = True
-        assert contract != approved
+        with pytest.raises(AssertionError):
+            _assert_contract_matches(contract, approved)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "method",
+        "endpoint-removal",
+        "operation-id",
+        "organization-role-enum",
+        "workspace-role-enum",
+        "error-code-enum",
+        "status",
+        "request-ref",
+        "response-ref",
+        "cursor-schema",
+        "unexpected-path",
+        "reachable-tenancy-component",
+    ],
+)
+def test_v1_snapshot_detects_tenancy_contract_mutations(case: str) -> None:
+    for snapshot_name in ("full", "v1"):
+        approved = _snapshot(snapshot_name)
+        contract = deepcopy(approved)
+        paths = contract["paths"]
+        schemas = (
+            contract["components"]["schemas"] if snapshot_name == "full" else contract["schemas"]
+        )
+        organization_path = paths["/v1/organizations"]
+        create = organization_path["post"]
+        if case == "method":
+            organization_path["put"] = organization_path.pop("post")
+        elif case == "endpoint-removal":
+            paths.pop("/v1/organizations/{organization_id}/workspaces/{workspace_id}")
+        elif case == "operation-id":
+            create["operationId"] += "Mutated"
+        elif case == "organization-role-enum":
+            schemas["OrganizationRoleValue"]["enum"].append("SUPERADMIN")
+        elif case == "workspace-role-enum":
+            schemas["WorkspaceRoleValue"]["enum"].append("EDITOR")
+        elif case == "error-code-enum":
+            schemas["TenancyApiErrorCode"]["enum"].append("MUTATED")
+        elif case == "status":
+            create["responses"]["202"] = create["responses"].pop("201")
+        elif case == "request-ref":
+            create["requestBody"]["content"]["application/json"]["schema"] = {
+                "$ref": "#/components/schemas/CreateWorkspaceRequest"
+            }
+        elif case == "response-ref":
+            create["responses"]["201"]["content"]["application/json"]["schema"] = {
+                "$ref": "#/components/schemas/WorkspaceRead"
+            }
+        elif case == "cursor-schema":
+            paths["/v1/organizations"]["get"]["parameters"][0]["schema"] = {"type": "integer"}
+        elif case == "unexpected-path":
+            paths["/v1/organizations/unexpected"] = deepcopy(organization_path)
+        elif case == "reachable-tenancy-component":
+            schemas["OrganizationRead"]["additionalProperties"] = True
+        with pytest.raises(AssertionError):
+            _assert_contract_matches(contract, approved)

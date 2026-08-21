@@ -3,6 +3,7 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 import app.db.models.password_credential  # noqa: F401
+import app.db.models.tenancy  # noqa: F401
 import app.db.models.user  # noqa: F401
 import app.db.models.user_session  # noqa: F401
 from alembic import context

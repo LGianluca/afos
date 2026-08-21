@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.application.authentication import AuthenticatedUser, LoginAccount
+from app.application.authentication import AuthenticatedPrincipal, AuthenticatedUser, LoginAccount
 from app.db.models.password_credential import PasswordCredential
 from app.db.models.user import User, UserStatus
 from app.db.models.user_session import UserSession
@@ -171,21 +171,51 @@ class SQLAlchemyAuthenticationTransaction:
             raise PersistenceOperationError(_OPERATION_FAILED) from None
         return None if user is None else _principal(user)
 
-    def revoke_session(self, token_digest: str, now: datetime) -> None:
+    def resolve_principal(self, token_digest: str, now: datetime) -> AuthenticatedPrincipal | None:
         statement = (
-            select(UserSession)
-            .join(User, User.user_id == UserSession.user_id)
+            select(User, UserSession)
+            .join(UserSession, UserSession.user_id == User.user_id)
             .where(
                 UserSession.token_digest == token_digest,
                 UserSession.revoked_at.is_(None),
                 UserSession.expires_at > now,
                 User.status == UserStatus.ACTIVE,
             )
-            .with_for_update(of=UserSession)
         )
         try:
-            session = self._session.scalar(statement)
-            if session is not None:
+            row = self._session.execute(statement).one_or_none()
+        except SQLAlchemyError:
+            raise PersistenceOperationError(_OPERATION_FAILED) from None
+        if row is None:
+            return None
+        user, user_session = row
+        return AuthenticatedPrincipal(user=_principal(user), session_id=user_session.session_id)
+
+    def revoke_session(self, token_digest: str, now: datetime) -> None:
+        try:
+            probe = self._session.scalar(
+                select(UserSession).where(UserSession.token_digest == token_digest)
+            )
+            user = None
+            if probe is not None:
+                user = self._session.scalar(
+                    select(User).where(User.user_id == probe.user_id).with_for_update(of=User)
+                )
+            session = self._session.scalar(
+                select(UserSession)
+                .where(
+                    UserSession.token_digest == token_digest,
+                    UserSession.user_id == (None if probe is None else probe.user_id),
+                )
+                .with_for_update(of=UserSession)
+            )
+            if (
+                user is not None
+                and user.status is UserStatus.ACTIVE
+                and session is not None
+                and session.revoked_at is None
+                and session.expires_at > now
+            ):
                 session.revoked_at = now
         except SQLAlchemyError:
             raise PersistenceOperationError(_OPERATION_FAILED) from None

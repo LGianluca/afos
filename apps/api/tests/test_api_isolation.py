@@ -183,3 +183,32 @@ def test_version_modules_do_not_import_the_composition_root() -> None:
             imports = _imports(path)
             assert "app.main" not in imports
             assert "app.api.composition" not in imports
+
+
+def test_tenancy_boundary_direction_is_enforced() -> None:
+    application = APP / "application" / "tenancy.py"
+    application_imports = _imports(application)
+    assert not any(
+        name.startswith(("fastapi", "starlette", "sqlalchemy", "psycopg", "app.db", "app.api"))
+        for name in application_imports
+    )
+
+    router = APP / "api" / "v1" / "tenancy.py"
+    router_imports = _imports(router)
+    assert not any(name.startswith(("sqlalchemy", "psycopg", "app.db")) for name in router_imports)
+
+    adapter = APP / "db" / "tenancy.py"
+    assert not any(
+        name.startswith(("fastapi", "starlette", "app.api")) for name in _imports(adapter)
+    )
+
+
+def test_deterministic_modules_never_import_tenancy_orm() -> None:
+    files = (
+        *_python_files("models"),
+        *_python_files("rules"),
+        *_python_files("rule_packs"),
+        *_python_files("workflows"),
+    )
+    for path in files:
+        assert not any(name.startswith("app.db.models.tenancy") for name in _imports(path)), path

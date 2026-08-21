@@ -16,6 +16,7 @@ from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspec
 from sqlalchemy.exc import InvalidRequestError
 
 import app.db.models.password_credential  # noqa: F401
+import app.db.models.tenancy  # noqa: F401
 import app.db.models.user  # noqa: F401
 from alembic import command
 from app.db.base import NAMING_CONVENTION, Base
@@ -30,7 +31,7 @@ from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260821_0003"
+REVISION = "20260821_0004"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -353,11 +354,15 @@ def test_alembic_configuration_and_authentication_metadata_are_exact() -> None:
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision == "20260810_0002"
+    assert script.down_revision == "20260821_0003"
     assert set(Base.metadata.tables) == {
         "users",
         "password_credentials",
         "user_sessions",
+        "organizations",
+        "organization_memberships",
+        "workspaces",
+        "workspace_memberships",
     }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
@@ -478,6 +483,10 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "user_sessions",
             "users",
             "password_credentials",
+            "organizations",
+            "organization_memberships",
+            "workspaces",
+            "workspace_memberships",
         }
         assert _current_revision(engine) == REVISION
 
@@ -491,6 +500,10 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "user_sessions",
             "users",
             "password_credentials",
+            "organizations",
+            "organization_memberships",
+            "workspaces",
+            "workspace_memberships",
         }
         assert _current_revision(engine) == REVISION
     finally:

@@ -163,7 +163,7 @@ def test_models_are_independently_importable_and_constructible(script: str) -> N
 
 
 def test_metadata_has_only_named_minimal_constraints_without_redundant_indexes() -> None:
-    assert set(Base.metadata.tables) == {
+    assert set(Base.metadata.tables) >= {
         "users",
         "password_credentials",
         "user_sessions",

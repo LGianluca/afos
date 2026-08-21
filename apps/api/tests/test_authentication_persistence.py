@@ -37,6 +37,7 @@ from app.persistence.errors import PersistenceOperationError, PersistenceUnavail
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 USER_ID = UUID("11111111-1111-4111-8111-111111111111")
+SESSION_ID = UUID("55555555-5555-4555-8555-555555555555")
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
 
@@ -148,6 +149,68 @@ def test_session_acquisition_failure_is_unavailable_and_not_retried() -> None:
     with pytest.raises(PersistenceUnavailableError, match="PostgreSQL session acquisition failed"):
         transaction_factory()
     factory.assert_called_once_with()
+
+
+def test_private_principal_resolution_binds_internal_session_id_without_secret_fields() -> None:
+    user = User(
+        user_id=USER_ID,
+        email_normalized="principal@example.com",
+        display_name="Principal",
+        status=UserStatus.ACTIVE,
+        created_at=NOW,
+        updated_at=NOW,
+    )
+    user_session = UserSession(
+        session_id=SESSION_ID,
+        user_id=USER_ID,
+        token_digest=session_token_digest("A" * 43),
+        created_at=NOW,
+        expires_at=NOW + timedelta(days=1),
+    )
+    result = MagicMock()
+    result.one_or_none.return_value = (user, user_session)
+    session = MagicMock(spec=Session)
+    session.execute.return_value = result
+    principal = SQLAlchemyAuthenticationTransaction(session).resolve_principal(
+        user_session.token_digest, NOW
+    )
+    assert principal is not None
+    assert principal.user.user_id == USER_ID
+    assert principal.session_id == SESSION_ID
+    assert user_session.token_digest not in repr(principal)
+    statement = session.execute.call_args.args[0]
+    compiled = " ".join(str(statement.compile(dialect=postgresql.dialect())).split())
+    assert "user_sessions.token_digest" in compiled
+    assert "user_sessions.revoked_at IS NULL" in compiled
+    assert "user_sessions.expires_at >" in compiled
+    assert "users.status" in compiled
+
+
+def test_logout_lock_order_is_user_then_specific_session() -> None:
+    user = User(
+        user_id=USER_ID,
+        email_normalized="logout-order@example.com",
+        display_name="Logout Order",
+        status=UserStatus.ACTIVE,
+    )
+    user_session = UserSession(
+        session_id=SESSION_ID,
+        user_id=USER_ID,
+        token_digest=session_token_digest("B" * 43),
+        created_at=NOW,
+        expires_at=NOW + timedelta(days=1),
+    )
+    session = MagicMock(spec=Session)
+    session.scalar.side_effect = [user_session, user, user_session]
+    SQLAlchemyAuthenticationTransaction(session).revoke_session(user_session.token_digest, NOW)
+    statements = [
+        " ".join(str(call.args[0].compile(dialect=postgresql.dialect())).split())
+        for call in session.scalar.call_args_list
+    ]
+    assert "FOR UPDATE" not in statements[0]
+    assert statements[1].endswith("FOR UPDATE OF users")
+    assert statements[2].endswith("FOR UPDATE OF user_sessions")
+    assert user_session.revoked_at == NOW
 
 
 def test_auth_application_boundary_has_no_http_or_orm_imports() -> None:

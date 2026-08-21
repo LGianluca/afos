@@ -8,6 +8,7 @@ from argon2 import PasswordHasher
 from argon2.low_level import Type
 
 from app.application.authentication import (
+    AuthenticatedPrincipal,
     AuthenticatedUser,
     AuthenticationError,
     AuthenticationFailedError,
@@ -19,6 +20,7 @@ from app.core.security import hash_password, session_token_digest
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 USER_ID = UUID("11111111-1111-4111-8111-111111111111")
+SESSION_ID = UUID("55555555-5555-4555-8555-555555555555")
 
 
 def _user(status: str = "ACTIVE") -> AuthenticatedUser:
@@ -45,6 +47,7 @@ class FakeTransaction:
         self.success_digest: str | None = None
         self.replacement_hash: str | None = None
         self.session_user: AuthenticatedUser | None = None
+        self.session_principal: AuthenticatedPrincipal | None = None
         self.commit_error = commit_error
         self.revoked_digests: list[str] = []
 
@@ -88,6 +91,11 @@ class FakeTransaction:
         self.calls.append("resolve")
         assert now == NOW
         return self.session_user
+
+    def resolve_principal(self, token_digest: str, now: datetime):
+        self.calls.append("resolve-principal")
+        assert now == NOW
+        return self.session_principal
 
     def revoke_session(self, token_digest: str, now: datetime) -> None:
         self.calls.append("revoke")
@@ -161,6 +169,17 @@ def test_session_resolution_and_idempotent_invalid_logout() -> None:
     with pytest.raises(AuthenticationRequiredError, match="^authentication required$"):
         _service(missing).resolve_current_session("A" * 43)
     assert missing.calls == ["resolve", "commit", "close"]
+
+
+def test_private_principal_binds_session_without_exposing_token_or_digest() -> None:
+    transaction = FakeTransaction()
+    transaction.session_principal = AuthenticatedPrincipal(_user(), SESSION_ID)
+    principal = _service(transaction).resolve_current_principal("A" * 43)
+    assert principal.user == _user()
+    assert principal.session_id == SESSION_ID
+    assert "A" * 43 not in repr(principal)
+    assert session_token_digest("A" * 43) not in repr(principal)
+    assert transaction.calls == ["resolve-principal", "commit", "close"]
 
 
 def test_legacy_hash_is_rehashed_in_the_session_creation_transaction() -> None:

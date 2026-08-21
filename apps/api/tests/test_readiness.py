@@ -250,8 +250,25 @@ def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None
     schema = create_app().openapi()
     assert "/ready" not in schema["paths"]
     assert schema["paths"]["/health"]["get"]["operationId"] == "health_health_get"
-    assert len(schema["paths"]) == 7
-    assert len(schema["components"]["schemas"]) == 67
+    assert len(schema["paths"]) == 15
+    assert {
+        "/health",
+        "/v1/pre-eligibility/dossiers",
+        "/v2/pre-eligibility/dossiers",
+        "/v1/auth/register",
+        "/v1/auth/login",
+        "/v1/auth/logout",
+        "/v1/auth/me",
+    } <= set(schema["paths"])
+    assert len(schema["components"]["schemas"]) == 86
+    assert {
+        "AuthApiError",
+        "LoginRequest",
+        "LoginResponse",
+        "RegistrationRequest",
+        "UserRead",
+        "HealthResponse",
+    } <= set(schema["components"]["schemas"])
 
 
 @pytest.mark.parametrize("signal", [KeyboardInterrupt(), SystemExit()])

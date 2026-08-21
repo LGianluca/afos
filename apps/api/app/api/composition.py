@@ -17,6 +17,14 @@ from app.api.v1.auth_schemas import LoginRequest, RegistrationRequest
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
 from app.api.v1.registry_provider import StaticRegistryProvider
 from app.api.v1.schemas import PreEligibilityApiRequest
+from app.api.v1.tenancy import create_tenancy_router
+from app.api.v1.tenancy_schemas import (
+    AddOrganizationMemberRequest,
+    ChangeOrganizationRoleRequest,
+    CreateOrganizationRequest,
+    CreateWorkspaceRequest,
+    PutWorkspaceMemberRequest,
+)
 from app.api.v2.dependencies import StaticGovernedRegistryProvider
 from app.api.v2.pre_eligibility import create_pre_eligibility_v2_router
 from app.api.v2.schemas import GovernedPreEligibilityApiRequest
@@ -26,6 +34,7 @@ from app.schemas.system import HealthResponse
 
 DATABASE_RUNTIME_STATE_KEY = "afos_database_runtime"
 AUTHENTICATION_RUNTIME_STATE_KEY = "afos_authentication_runtime"
+TENANCY_RUNTIME_STATE_KEY = "afos_tenancy_runtime"
 READINESS_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -48,6 +57,12 @@ class ApplicationAuthenticationRuntime:
     cookie_secure: bool
 
 
+@dataclass(frozen=True, slots=True)
+class ApplicationTenancyRuntime:
+    authentication_service: object | None
+    service: object | None
+
+
 def _openapi_schema(application: FastAPI) -> dict[str, object]:
     if application.openapi_schema is not None:
         return application.openapi_schema
@@ -63,6 +78,11 @@ def _openapi_schema(application: FastAPI) -> dict[str, object]:
             (GovernedPreEligibilityApiRequest, "validation"),
             (RegistrationRequest, "validation"),
             (LoginRequest, "validation"),
+            (CreateOrganizationRequest, "validation"),
+            (AddOrganizationMemberRequest, "validation"),
+            (ChangeOrganizationRoleRequest, "validation"),
+            (CreateWorkspaceRequest, "validation"),
+            (PutWorkspaceMemberRequest, "validation"),
         ],
         ref_template="#/components/schemas/{model}",
     )
@@ -71,6 +91,14 @@ def _openapi_schema(application: FastAPI) -> dict[str, object]:
         raise RuntimeError("request schema generation failed")
     components = schema.setdefault("components", {}).setdefault("schemas", {})
     components.update(request_schemas)
+    for path, operations in schema.get("paths", {}).items():
+        if not path.startswith("/v1/organizations"):
+            continue
+        for operation in operations.values():
+            if isinstance(operation, dict):
+                responses = operation.get("responses")
+                if isinstance(responses, dict):
+                    responses.pop("422", None)
     application.openapi_schema = schema
     return schema
 
@@ -96,6 +124,7 @@ def create_app(
         runtime = database_runtime_factory()
         setattr(application.state, DATABASE_RUNTIME_STATE_KEY, runtime)
         authentication_runtime = None
+        tenancy_runtime = None
         try:
             try:
                 runtime.initialize(database_environ)
@@ -126,11 +155,27 @@ def create_app(
                         service=service,
                         cookie_secure=settings.cookie_secure,
                     )
+                    tenancy_service = None
+                    if service is not None and callable(session_factory):
+                        try:
+                            from app.application.tenancy import TenancyService
+                            from app.db.tenancy import create_tenancy_transaction_factory
+
+                            tenancy_service = TenancyService(
+                                create_tenancy_transaction_factory(session_factory)
+                            )
+                        except Exception:
+                            tenancy_service = None
+                    tenancy_runtime = ApplicationTenancyRuntime(
+                        authentication_service=service,
+                        service=tenancy_service,
+                    )
                 setattr(
                     application.state,
                     AUTHENTICATION_RUNTIME_STATE_KEY,
                     authentication_runtime,
                 )
+                setattr(application.state, TENANCY_RUNTIME_STATE_KEY, tenancy_runtime)
                 yield
             except BaseException as error:
                 try:
@@ -145,6 +190,8 @@ def create_app(
                 delattr(application.state, DATABASE_RUNTIME_STATE_KEY)
             if hasattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY):
                 delattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY)
+            if hasattr(application.state, TENANCY_RUNTIME_STATE_KEY):
+                delattr(application.state, TENANCY_RUNTIME_STATE_KEY)
 
     legacy_provider = None if registry is None else StaticRegistryProvider(registry)
     governed_provider = (
@@ -164,6 +211,11 @@ def create_app(
 
     application.include_router(create_authentication_router(authentication_runtime_provider))
 
+    def tenancy_runtime_provider(request: Request):
+        return getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_tenancy_router(tenancy_runtime_provider))
+
     def application_openapi() -> dict[str, object]:
         return _openapi_schema(application)
 
@@ -178,11 +230,14 @@ def create_app(
         runtime = getattr(request.app.state, DATABASE_RUNTIME_STATE_KEY, None)
         try:
             auth_runtime = getattr(request.app.state, AUTHENTICATION_RUNTIME_STATE_KEY, None)
+            tenancy_runtime = getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
             ready = (
                 runtime is not None
                 and runtime.is_ready() is True
                 and auth_runtime is not None
                 and auth_runtime.service is not None
+                and tenancy_runtime is not None
+                and tenancy_runtime.service is not None
             )
         except Exception:
             ready = False
