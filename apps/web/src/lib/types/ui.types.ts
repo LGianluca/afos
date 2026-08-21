@@ -139,4 +139,5 @@ export interface CollectionPageProps {
   title: string;
   lede: string;
   items: readonly CollectionPageItem[];
+  empty?: { title: string; description: string };
 };
