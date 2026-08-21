@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { NavbarSection } from "@/lib/ui/navbarSection/navbarSection";
+import { navClass } from "@/utils/functions.utils";
 import styles from "./navbar.module.scss";
 
 export type NavigationItem = {
@@ -25,10 +26,6 @@ type NavbarProps = {
 
 const navbarClass = `${styles.navbar} f-1 oy-scroll ox-hidden g-4 px-2`;
 
-function navigationLinkClass(active: boolean) {
-  return `nav-link${active ? " active" : ""} f-row a-center g-4 py-3 px-4`;
-}
-
 export function Navbar({ sections, onNavigate }: NavbarProps) {
   const pathname = usePathname();
 
@@ -42,7 +39,7 @@ export function Navbar({ sections, onNavigate }: NavbarProps) {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={navigationLinkClass(active)}
+                  className={navClass(active)}
                   aria-current={active ? "page" : undefined}
                   onClick={onNavigate}
                 >
