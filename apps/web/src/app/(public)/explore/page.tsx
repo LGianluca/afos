@@ -2,6 +2,7 @@ import Link from "next/link";
 import styles from "./explore.module.scss";
 import { APP_CONFIG, EXPLORE } from "@/utils/const.utils";
 import { copy } from "@/lib/i18n";
+import { AgentOrgChart } from "@/components/agents/agentOrgChart/agentOrgChart";
 
 
 function Brand() {
@@ -25,6 +26,7 @@ export default function ExplorePage() {
           {EXPLORE.title}
         </h1>
         <p>{EXPLORE.subtitle}</p>
+        <AgentOrgChart />
         <Link className={styles.landingParityPrimary} href="/">
           {copy.landing.accessDemo}
         </Link>
