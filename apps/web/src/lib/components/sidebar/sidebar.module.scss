@@ -1,0 +1,66 @@
+@use "@/styles/primitives.scss" as prim;
+
+.sidebar {
+  position: sticky;
+  border-right: 1px solid var(--line);
+  background: var(--sidebar-bg);
+}
+
+.newRequest {
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(13 21 38 / 0.12);
+  font-size: 0.78rem;
+  @include prim.interactive-transition;
+}
+
+.newRequest:hover {
+  border-color: var(--accent);
+  background: var(--sidebar-hover);
+  box-shadow:
+    0 12px 28px -22px
+    color-mix(in srgb, var(--accent) 62%, transparent);
+  transform: translateY(-1px);
+}
+
+.newRequest svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: var(--muted);
+  stroke-width: 1.7;
+}
+
+.newRequest:hover svg {
+  color: var(--accent);
+}
+
+.bottom {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    position: fixed;
+    z-index: 10;
+    width: min(285px, 88vw);
+    transform: translateX(-105%);
+    transition: transform 0.18s;
+    box-shadow: 18px 0 40px rgb(0 0 0 / 0.14);
+  }
+
+  .open {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newRequest,
+  .sidebar {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
