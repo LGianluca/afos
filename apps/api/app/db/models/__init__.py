@@ -1,6 +1,7 @@
-"""SQLAlchemy persistence records; public domain artifacts never live here."""
+"""Canonical registry for every SQLAlchemy persistence model."""
 
 from app.db.models.password_credential import PasswordCredential
+from app.db.models.projects import Project, ProjectStatus
 from app.db.models.tenancy import (
     Organization,
     OrganizationMembership,
@@ -14,6 +15,8 @@ __all__ = [
     "Organization",
     "OrganizationMembership",
     "PasswordCredential",
+    "Project",
+    "ProjectStatus",
     "User",
     "UserSession",
     "UserStatus",

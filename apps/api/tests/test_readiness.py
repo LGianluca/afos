@@ -284,7 +284,7 @@ def test_project_runtime_is_per_app_optional_and_does_not_change_readiness() -> 
     assert getattr(application.state, PROJECT_RUNTIME_STATE_KEY, None) is None
 
 
-def test_composed_project_router_is_503_until_pr57_supplies_its_service() -> None:
+def test_composed_project_router_has_a_service_and_requires_authentication() -> None:
     runtime = FakeRuntime(ready=True)
     application = create_app(
         database_runtime_factory=lambda: runtime,
@@ -299,12 +299,12 @@ def test_composed_project_router_is_503_until_pr57_supplies_its_service() -> Non
         response = client.get(path)
         project_runtime = getattr(application.state, PROJECT_RUNTIME_STATE_KEY)
         assert project_runtime.authentication_service is not None
-        assert project_runtime.service is None
-    assert response.status_code == 503
+        assert project_runtime.service is not None
+    assert response.status_code == 401
     assert response.json() == {
-        "schema_version": "afos.project-api-error/v1",
-        "code": "SERVICE_UNAVAILABLE",
-        "message": "project service is unavailable",
+        "schema_version": "afos.auth-api-error/v1",
+        "code": "AUTHENTICATION_REQUIRED",
+        "message": "authentication required",
     }
 
 

@@ -129,6 +129,11 @@ def create_app(
 
         database_runtime_factory = DatabaseRuntime
 
+    if project_service_factory is None:
+        from app.db.projects import create_project_service
+
+        project_service_factory = create_project_service
+
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         if getattr(application.state, DATABASE_RUNTIME_STATE_KEY, None) is not None:
@@ -269,6 +274,7 @@ def create_app(
         try:
             auth_runtime = getattr(request.app.state, AUTHENTICATION_RUNTIME_STATE_KEY, None)
             tenancy_runtime = getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
+            project_runtime = getattr(request.app.state, PROJECT_RUNTIME_STATE_KEY, None)
             ready = (
                 runtime is not None
                 and runtime.is_ready() is True
@@ -276,6 +282,9 @@ def create_app(
                 and auth_runtime.service is not None
                 and tenancy_runtime is not None
                 and tenancy_runtime.service is not None
+                and project_runtime is not None
+                and project_runtime.authentication_service is not None
+                and project_runtime.service is not None
             )
         except Exception:
             ready = False
