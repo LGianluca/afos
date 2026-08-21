@@ -3,12 +3,35 @@
 .env.*
 !.env.example
 
-# JavaScript
-node_modules/
-dist/
-.vite/
-coverage/
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# typescript
 *.tsbuildinfo
+next-env.d.ts
 
 # Python
 __pycache__/
@@ -32,6 +55,5 @@ quarantine/
 artifacts/
 *.log
 
-# Supabase local state
-supabase/.branches/
-supabase/.temp/
+# misc
+*.pem
