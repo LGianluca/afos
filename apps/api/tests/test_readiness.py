@@ -3,10 +3,11 @@ from __future__ import annotations
 import asyncio
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from starlette.exceptions import StarletteDeprecationWarning
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -18,6 +19,19 @@ from app.api.composition import (
 )
 from app.application.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
+
+warnings.filterwarnings(
+    "ignore",
+    message=(
+        r"^Using `httpx` with `starlette\.testclient` is deprecated; "
+        r"install `httpx2` instead\.$"
+    ),
+    category=StarletteDeprecationWarning,
+    module=r"^fastapi\.testclient$",
+    append=False,
+)
+
+from fastapi.testclient import TestClient  # noqa: E402
 
 API_ROOT = Path(__file__).parents[1]
 DATABASE_URL = "postgresql+psycopg://user:password@database/afos"
