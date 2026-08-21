@@ -1,0 +1,32 @@
+FROM python:3.13.7-slim-bookworm AS builder
+
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /build
+COPY apps/api/pyproject.toml ./pyproject.toml
+COPY apps/api/requirements-runtime.lock ./requirements-runtime.lock
+COPY apps/api/app ./app
+RUN python -m pip wheel --constraint requirements-runtime.lock --wheel-dir /wheels .
+
+FROM python:3.13.7-slim-bookworm AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PATH=/usr/local/bin
+
+RUN groupadd --system --gid 10001 afos \
+    && useradd --system --uid 10001 --gid afos --home-dir /nonexistent afos
+
+WORKDIR /srv/afos
+COPY --from=builder /wheels /wheels
+RUN python -m pip install --no-cache-dir --no-index --find-links=/wheels afos-api==0.1.0 \
+    && rm -rf /wheels
+COPY --chown=afos:afos apps/api/alembic.ini ./alembic.ini
+COPY --chown=afos:afos apps/api/alembic ./alembic
+
+USER 10001:10001
+EXPOSE 8000
+
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

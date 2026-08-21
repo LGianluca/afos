@@ -1,3 +1,5 @@
+"""Approved SQLAlchemy password credential persistence record."""
+
 from datetime import datetime
 from uuid import UUID
 
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.security import validate_password_hash
 from app.db.base import Base
-from app.models.user import User
+from app.db.models.user import User
 
 
 class PasswordCredential(Base):

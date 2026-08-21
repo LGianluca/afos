@@ -20,7 +20,7 @@ from app.adapters.release_registry_json_file import (
     load_governed_release_registry_json_file,
     load_release_registry_json_file,
 )
-from app.api.v2.pre_eligibility import StaticGovernedRegistryProvider
+from app.api.v2.dependencies import StaticGovernedRegistryProvider
 from app.main import create_app
 from app.models.approval_governance import (
     ApprovalRecordV1Status,
@@ -92,8 +92,7 @@ def _canonical(value: object) -> bytes:
 
 def _manifest(root: Path, artifacts: tuple[str, ...]) -> None:
     content = "".join(
-        f"{hashlib.sha256((root / name).read_bytes()).hexdigest()}  {name}\n"
-        for name in artifacts
+        f"{hashlib.sha256((root / name).read_bytes()).hexdigest()}  {name}\n" for name in artifacts
     )
     (root / "SHA256SUMS.txt").write_bytes(content.encode("ascii"))
 
@@ -574,9 +573,7 @@ def test_schema_cross_version_and_tampering_are_rejected(
     assert error == cli.STATIC_ERROR + "\n"
 
 
-def test_hash_coherent_approval_tampering_is_rejected(
-    governed_inputs, monkeypatch, capsys
-) -> None:
+def test_hash_coherent_approval_tampering_is_rejected(governed_inputs, monkeypatch, capsys) -> None:
     approval, release, _ = governed_inputs
     persisted = json.loads((approval / "10-approval-outcome.json").read_bytes())
     record = release_fixture.ApprovalGovernanceOutcome.model_validate_json(
@@ -748,9 +745,7 @@ def test_inherited_approval_json_accepts_only_canonical_crlf_termination(
     approval, _, _ = governed_inputs
     content = (approval / "01-publication-candidate.json").read_bytes()
     crlf = content[:-1] + b"\r\n"
-    value = cli._model(
-        cli.PublicationCandidate, crlf, "afos.publication-candidate/v0"
-    )
+    value = cli._model(cli.PublicationCandidate, crlf, "afos.publication-candidate/v0")
     assert cli._canonical_json(value) == content
     with pytest.raises(cli._InputError):
         cli._model(
@@ -827,9 +822,10 @@ def test_descriptor_closed_single_open_and_race_rejected(governed_inputs, monkey
         "fstat",
         lambda descriptor: SimpleNamespace(
             **{
-                **{name: getattr(original_fstat(descriptor), name) for name in (
-                    "st_mode", "st_dev", "st_nlink", "st_size", "st_mtime", "st_ctime"
-                )},
+                **{
+                    name: getattr(original_fstat(descriptor), name)
+                    for name in ("st_mode", "st_dev", "st_nlink", "st_size", "st_mtime", "st_ctime")
+                },
                 "st_ino": original_fstat(descriptor).st_ino + 1,
             }
         ),

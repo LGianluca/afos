@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from enum import StrEnum
 from pathlib import Path
 
-from app.api.v1.registry_provider import load_server_controlled_registry
+from app.application.pre_eligibility import load_server_controlled_legacy_registry
 from app.models.release_registry import RulePackReleaseRegistryV0
 from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
@@ -35,30 +35,20 @@ REGISTRY_ADAPTER_ERROR_MESSAGES = {
     RegistryAdapterErrorCode.CONFIGURATION_MISSING: (
         "server-controlled registry configuration is missing"
     ),
-    RegistryAdapterErrorCode.PATH_INVALID: (
-        "server-controlled registry path is invalid"
-    ),
-    RegistryAdapterErrorCode.FILE_UNAVAILABLE: (
-        "server-controlled registry file is unavailable"
-    ),
-    RegistryAdapterErrorCode.FILE_UNSAFE: (
-        "server-controlled registry file is unsafe"
-    ),
+    RegistryAdapterErrorCode.PATH_INVALID: ("server-controlled registry path is invalid"),
+    RegistryAdapterErrorCode.FILE_UNAVAILABLE: ("server-controlled registry file is unavailable"),
+    RegistryAdapterErrorCode.FILE_UNSAFE: ("server-controlled registry file is unsafe"),
     RegistryAdapterErrorCode.FILE_TOO_LARGE: (
         "server-controlled registry file exceeds the size limit"
     ),
-    RegistryAdapterErrorCode.UTF8_INVALID: (
-        "server-controlled registry file is not valid UTF-8"
-    ),
+    RegistryAdapterErrorCode.UTF8_INVALID: ("server-controlled registry file is not valid UTF-8"),
     RegistryAdapterErrorCode.UTF8_BOM_FORBIDDEN: (
         "server-controlled registry file must not contain a UTF-8 BOM"
     ),
     RegistryAdapterErrorCode.JSON_INVALID: (
         "server-controlled registry file is not valid restricted JSON"
     ),
-    RegistryAdapterErrorCode.REGISTRY_INCOHERENT: (
-        "server-controlled registry is incoherent"
-    ),
+    RegistryAdapterErrorCode.REGISTRY_INCOHERENT: ("server-controlled registry is incoherent"),
 }
 
 
@@ -246,7 +236,7 @@ def load_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV0:
     _require_schema(parsed, "afos.rule-pack-release-registry/v0")
     try:
         registry = RulePackReleaseRegistryV0.model_validate_json(text, strict=True)
-        return load_server_controlled_registry(lambda: registry)
+        return load_server_controlled_legacy_registry(lambda: registry)
     except Exception:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
 

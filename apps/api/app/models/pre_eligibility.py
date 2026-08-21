@@ -5,7 +5,6 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     PreEligibilityDossier,
@@ -15,9 +14,7 @@ from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
 
-PRE_ELIGIBILITY_API_REQUEST_VERSION = "afos.pre-eligibility-api-request/v0"
 PRE_ELIGIBILITY_WORKFLOW_OUTCOME_VERSION = "afos.pre-eligibility-workflow-outcome/v0"
-API_ERROR_VERSION = "afos.api-error/v0"
 MAX_WORKFLOW_FINDINGS = 5
 
 
@@ -26,13 +23,6 @@ class ApplicationModel(BaseModel):
         extra="forbid", frozen=True, strict=True, revalidate_instances="always"
     )
     __test__: ClassVar[bool] = False
-
-
-class PreEligibilityApiRequest(ApplicationModel):
-    schema_version: Literal["afos.pre-eligibility-api-request/v0"] = (
-        PRE_ELIGIBILITY_API_REQUEST_VERSION
-    )
-    snapshot: PreEligibilityCaseSnapshot
 
 
 class PreEligibilityWorkflowStatus(StrEnum):
@@ -134,35 +124,4 @@ class PreEligibilityWorkflowOutcome(ApplicationModel):
             or not self.blocking_findings
         ):
             raise ValueError("blocked workflow requires findings and no artifacts")
-        return self
-
-
-class ApiErrorCode(StrEnum):
-    INVALID_JSON = "INVALID_JSON"
-    INVALID_REQUEST = "INVALID_REQUEST"
-    REQUEST_TOO_LARGE = "REQUEST_TOO_LARGE"
-    UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
-    SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"
-    INTERNAL_ERROR = "INTERNAL_ERROR"
-
-
-API_ERROR_MESSAGES = {
-    ApiErrorCode.INVALID_JSON: "request body is not valid JSON",
-    ApiErrorCode.INVALID_REQUEST: "request does not match the API contract",
-    ApiErrorCode.REQUEST_TOO_LARGE: "request body exceeds the size limit",
-    ApiErrorCode.UNSUPPORTED_MEDIA_TYPE: "content type must be application/json",
-    ApiErrorCode.SERVICE_UNAVAILABLE: "pre-eligibility service is unavailable",
-    ApiErrorCode.INTERNAL_ERROR: "pre-eligibility request processing did not complete",
-}
-
-
-class ApiError(ApplicationModel):
-    schema_version: Literal["afos.api-error/v0"] = API_ERROR_VERSION
-    code: ApiErrorCode
-    message: str = Field(min_length=1, max_length=200)
-
-    @model_validator(mode="after")
-    def validate_static_message(self) -> ApiError:
-        if self.message != API_ERROR_MESSAGES[self.code]:
-            raise ValueError("API error message must be static")
         return self

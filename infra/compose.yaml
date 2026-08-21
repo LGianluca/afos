@@ -1,0 +1,76 @@
+name: afos
+
+x-api-image: &api-image
+  image: afos-api:pr53
+  build:
+    context: ..
+    dockerfile: infra/Dockerfile
+
+x-database-url: &database-url
+  AFOS_DATABASE_URL: ${AFOS_DATABASE_URL:?AFOS_DATABASE_URL is required}
+
+x-restricted-runtime: &restricted-runtime
+  init: true
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=16m
+
+services:
+  postgres:
+    image: postgres:16.14-alpine3.22
+    environment:
+      POSTGRES_DB: ${AFOS_POSTGRES_DB:?AFOS_POSTGRES_DB is required}
+      POSTGRES_USER: ${AFOS_POSTGRES_USER:?AFOS_POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${AFOS_POSTGRES_PASSWORD:?AFOS_POSTGRES_PASSWORD is required}
+    ports:
+      - "127.0.0.1:${AFOS_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - afos-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  migrations:
+    <<: [*api-image, *restricted-runtime]
+    environment: *database-url
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: [*api-image, *restricted-runtime]
+    environment: *database-url
+    ports:
+      - "127.0.0.1:${AFOS_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2).close()
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+volumes:
+  afos-postgres-data:

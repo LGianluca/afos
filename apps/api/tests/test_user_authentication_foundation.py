@@ -37,9 +37,9 @@ from app.core.security import (
     verify_password,
 )
 from app.db.base import Base
+from app.db.models.password_credential import PasswordCredential
+from app.db.models.user import User, UserStatus
 from app.db.session import create_engine_from_url, create_session_factory
-from app.models.password_credential import PasswordCredential
-from app.models.user import User, UserStatus
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
@@ -138,9 +138,9 @@ def test_user_model_applies_email_policy_and_has_minimal_fields() -> None:
 @pytest.mark.parametrize(
     "script",
     [
-        "from app.models.user import User, UserStatus; "
+        "from app.db.models.user import User, UserStatus; "
         "User(email_normalized='user@example.com', status=UserStatus.ACTIVE)",
-        "from app.models.password_credential import PasswordCredential; "
+        "from app.db.models.password_credential import PasswordCredential; "
         "from app.core.security import hash_password; "
         "PasswordCredential(password_hash=hash_password('a sufficiently long password'))",
     ],
@@ -426,8 +426,11 @@ def test_real_postgresql_identity_uniqueness_one_to_one_and_cascade(
         with session_factory.begin() as session:
             session.execute(delete(User).where(User.user_id == user_id))
         with session_factory() as session:
-            assert session.scalar(select(PasswordCredential).where(
-                PasswordCredential.user_id == user_id
-            )) is None
+            assert (
+                session.scalar(
+                    select(PasswordCredential).where(PasswordCredential.user_id == user_id)
+                )
+                is None
+            )
     finally:
         engine.dispose()

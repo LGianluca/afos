@@ -14,8 +14,8 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
 from sqlalchemy.exc import InvalidRequestError
 
-import app.models.password_credential  # noqa: F401
-import app.models.user  # noqa: F401
+import app.db.models.password_credential  # noqa: F401
+import app.db.models.user  # noqa: F401
 from alembic import command
 from app.db.base import NAMING_CONVENTION, Base
 from app.db.session import (
@@ -25,6 +25,7 @@ from app.db.session import (
     database_url_from_env,
     session_scope,
 )
+from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
@@ -129,9 +130,7 @@ def test_database_url_reads_exactly_once_and_never_falls_back() -> None:
     assert environment.reads == 1
 
     with pytest.raises(DatabaseConfigurationError):
-        database_url_from_env(
-            {"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"}
-        )
+        database_url_from_env({"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"})
 
 
 def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
@@ -150,7 +149,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
     def hostile_parser(value: str) -> object:
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.db.session.make_url", hostile_parser)
+    monkeypatch.setattr("app.db.config.make_url", hostile_parser)
     with pytest.raises(DatabaseConfigurationError) as parser_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(parser_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -160,7 +159,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def drivername(self) -> str:
             raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileUrl())
+    monkeypatch.setattr("app.db.config.make_url", lambda value: HostileUrl())
     with pytest.raises(DatabaseConfigurationError) as object_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(object_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -173,7 +172,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def render_as_string(self, *, hide_password: bool) -> object:
             return object()
 
-    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileRenderedUrl())
+    monkeypatch.setattr("app.db.config.make_url", lambda value: HostileRenderedUrl())
     with pytest.raises(DatabaseConfigurationError) as render_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql+psycopg://host/database"})
     assert str(render_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -209,7 +208,7 @@ def test_engine_factory_sanitizes_configuration_failures(
         "app.db.session.create_engine",
         Mock(side_effect=RuntimeError(marker)),
     )
-    with pytest.raises(DatabaseConfigurationError) as captured:
+    with pytest.raises(PersistenceInitializationError) as captured:
         create_engine_from_url("postgresql+psycopg://user:password@localhost/afos")
     assert str(captured.value) == "PostgreSQL engine configuration is invalid"
     assert marker not in str(captured.value)
@@ -222,6 +221,7 @@ def test_session_factory_has_explicit_transaction_configuration() -> None:
     assert factory.kw["bind"] is engine
     assert factory.kw["autoflush"] is False
     assert factory.kw["expire_on_commit"] is False
+    assert factory.kw["close_resets_only"] is False
 
 
 class FakeSession:
@@ -292,8 +292,8 @@ def test_session_scope_cleanup_failures_never_hide_original_error() -> None:
     assert captured.value is application_error
     assert session.calls == ["rollback", "close"]
     assert getattr(application_error, "__notes__", []) == [
-        "AFOS database rollback also failed",
-        "AFOS database session close also failed",
+        "AFOS persistence rollback also failed",
+        "AFOS persistence close also failed",
     ]
 
 
@@ -364,9 +364,7 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     output = StringIO()
-    monkeypatch.setenv(
-        "AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos"
-    )
+    monkeypatch.setenv("AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos")
     command.upgrade(Config(str(ALEMBIC_CONFIG), output_buffer=output), "head", sql=True)
     sql = output.getvalue()
     assert REVISION in sql
@@ -391,9 +389,7 @@ def test_offline_downgrade_removes_only_the_foundation_in_dependency_order(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     output = StringIO()
-    monkeypatch.setenv(
-        "AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos"
-    )
+    monkeypatch.setenv("AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos")
     command.downgrade(
         Config(str(ALEMBIC_CONFIG), output_buffer=output),
         "20260810_0002:base",
@@ -431,8 +427,9 @@ sqlalchemy.create_engine = forbidden_engine
 import app.core.identity
 import app.core.security
 import app.db
-import app.models.password_credential
-import app.models.user
+import app.db.models.password_credential
+import app.db.models.user
+import app.persistence
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
