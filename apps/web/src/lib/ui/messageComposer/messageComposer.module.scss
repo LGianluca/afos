@@ -1,0 +1,173 @@
+@use "@/styles/variables.scss" as var;
+
+.composer {
+  border: 1px solid var(--line);
+  border-radius: var.$surfaceRadiusLarge;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(13 21 38 / 0.05),
+    0 10px 28px -19px rgb(13 21 38 / 0.2);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.textarea {
+  min-height: 56px;
+  max-height: 360px;
+  resize: none;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  outline: 0;
+  line-height: 1.5;
+}
+
+.textarea::placeholder {
+  color: var(--muted);
+}
+
+.toolButton {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--muted);
+  background: transparent;
+}
+
+.toolButton:hover {
+  color: var(--accent);
+}
+
+.toolIcon,
+.submitIcon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.fileLimits {
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.submit {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: linear-gradient(135deg, #1e5ce5 0%, #2f5fd8 62%, #3f3c6d 100%);
+  box-shadow: 0 6px 16px -10px rgb(30 92 229 / 0.7);
+}
+
+.submitDisabled {
+  color: var(--muted);
+  background: var(--surface-alt);
+  cursor: not-allowed;
+}
+
+.attachments {
+  list-style: none;
+}
+
+.attachment {
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--surface-alt);
+}
+
+.attachmentType {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+}
+
+.attachmentName {
+  max-width: 12rem;
+  font-size: 0.69rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachmentSize {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.attachmentRemove {
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.suggestionButton {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.65rem;
+  transition:
+    border-color 0.18s,
+    color 0.18s,
+    background 0.18s;
+}
+
+.suggestionButton:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.notice {
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.home {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow:
+    0 1px 2px rgb(5 12 26 / 0.12),
+    0 24px 64px -44px color-mix(in srgb, var(--accent) 54%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.home:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--line));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent),
+    0 26px 70px -42px color-mix(in srgb, var(--accent) 62%, transparent);
+}
+
+.homeTextarea {
+  min-height: 91px;
+  font-size: 1rem;
+}
+
+.homeFileLimits {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .fileLimits {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .suggestionButton {
+    transition: none !important;
+  }
+}

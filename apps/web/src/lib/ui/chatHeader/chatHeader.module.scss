@@ -1,0 +1,88 @@
+@use "../../styles/variables.scss" as var;
+
+.header {
+  min-height: var.$headerHeight;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: 0 1px color-mix(in srgb, var(--text) 2%, transparent);
+  backdrop-filter: blur(12px);
+  z-index: 1;
+}
+
+.headerCopy {
+  min-width: 0;
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+
+.breadcrumb {
+  min-width: 0;
+  gap: 0.42rem;
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6rem;
+}
+
+.breadcrumb a {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.breadcrumb a:hover,
+.breadcrumb a:last-child {
+  color: var(--accent);
+}
+
+.headerActions {
+  gap: 0.65rem;
+}
+
+.headerActions button {
+  display: grid;
+  width: 2.15rem;
+  height: 2.15rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  color: var(--muted);
+  background: transparent;
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.headerActions button:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.headerActions button:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.headerActions svg {
+  width: 1rem;
+  height: 1rem;
+}

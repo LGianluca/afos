@@ -1,0 +1,160 @@
+@use "@/styles/primitives.scss" as prim;
+@use "@/styles/variables.scss" as var;
+
+.message {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(13 21 38 / 0.04);
+  @include prim.interactive-transition;
+}
+
+.message:hover {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  box-shadow: 0 14px 32px -26px rgb(5 12 26 / 0.72);
+  transform: translateY(-1px);
+}
+
+.title {
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.meta {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.065em;
+}
+
+.metaIcon {
+  width: 0.72rem;
+  height: 0.72rem;
+}
+
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--line);
+}
+
+.metric {
+  background: var(--surface);
+  transition: background-color var.$interactiveTransition;
+}
+
+.metric:hover {
+  background: color-mix(in srgb, var(--surface) 86%, var(--accent-soft));
+}
+
+.metricLabel {
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.57rem;
+}
+
+.metricValue {
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.note,
+.documentNote,
+.artifactNote {
+  color: var(--muted);
+}
+
+.note,
+.documentNote {
+  font-size: 0.75rem;
+}
+
+.request {
+  border-color: color-mix(in srgb, #a56a13 48%, var(--line));
+  background: color-mix(in srgb, #a56a13 9%, var(--surface));
+}
+
+.list {
+  color: var(--text);
+  list-style: none;
+  font-size: 0.82rem;
+}
+
+.requestMark {
+  color: #a56a13;
+  font-weight: 700;
+}
+
+.checklistIcon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent);
+}
+
+.tableContent {
+  border-collapse: collapse;
+  font-size: 0.68rem;
+  text-align: left;
+}
+
+.tableHeader {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tableHeader,
+.tableCell {
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.documentIcon,
+.artifactIcon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+}
+
+.documentIcon {
+  color: var(--muted);
+}
+
+.artifactIcon {
+  color: var(--accent);
+}
+
+.documentTitle {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.documentNote {
+  line-height: 1.45;
+}
+
+.artifact {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: var(--accent-soft);
+}
+
+.artifactNote {
+  font-size: 0.71rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message {
+    transition: none !important;
+    transform: none !important;
+  }
+}
