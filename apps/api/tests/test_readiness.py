@@ -10,7 +10,12 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from app.api.composition import DATABASE_RUNTIME_STATE_KEY, create_app
+from app.api.composition import (
+    AUTHENTICATION_RUNTIME_STATE_KEY,
+    DATABASE_RUNTIME_STATE_KEY,
+    create_app,
+)
+from app.application.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
 
 API_ROOT = Path(__file__).parents[1]
@@ -35,6 +40,7 @@ class FakeRuntime:
         self.initialize_calls = 0
         self.probe_calls = 0
         self.dispose_calls = 0
+        self.session_factory = lambda: object()
 
     def initialize(self, _environ=None) -> None:
         self.initialize_calls += 1
@@ -210,12 +216,42 @@ def test_health_is_identical_without_configuration_or_with_database_failure() ->
     assert initialization_calls == 1
 
 
+def test_invalid_authentication_configuration_only_disables_readiness() -> None:
+    runtime = FakeRuntime(ready=True)
+    application = create_app(
+        database_runtime_factory=lambda: runtime,
+        authentication_environ={"AFOS_SESSION_COOKIE_SECURE": "TRUE"},
+    )
+    with TestClient(application) as client:
+        _assert_readiness(client.get("/ready"), status_code=503, status="not_ready")
+        assert client.get("/health").content == (
+            b'{"status":"ok","service":"afos-api","version":"0.1.0"}'
+        )
+        auth = client.get("/v1/auth/me")
+    assert auth.status_code == 503
+    assert auth.json()["code"] == "AUTHENTICATION_UNAVAILABLE"
+    assert "TRUE" not in auth.text
+
+
+def test_authentication_runtime_is_per_app_and_uses_injected_cookie_policy() -> None:
+    runtime = FakeRuntime(ready=True)
+    application = create_app(
+        database_runtime_factory=lambda: runtime,
+        authentication_environ={"AFOS_SESSION_COOKIE_SECURE": "false"},
+    )
+    with TestClient(application):
+        auth_runtime = getattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY)
+        assert isinstance(auth_runtime.service, AuthenticationService)
+        assert auth_runtime.cookie_secure is False
+    assert getattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY, None) is None
+
+
 def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None:
     schema = create_app().openapi()
     assert "/ready" not in schema["paths"]
     assert schema["paths"]["/health"]["get"]["operationId"] == "health_health_get"
-    assert len(schema["paths"]) == 3
-    assert len(schema["components"]["schemas"]) == 61
+    assert len(schema["paths"]) == 7
+    assert len(schema["components"]["schemas"]) == 67
 
 
 @pytest.mark.parametrize("signal", [KeyboardInterrupt(), SystemExit()])
@@ -318,12 +354,13 @@ def test_composition_preserves_readiness_control_exception(signal: BaseException
 def test_imported_application_never_reads_database_environment_or_creates_engine() -> None:
     script = """
 import os
+import secrets
 import sqlalchemy
 
 class HostileEnvironment:
     def get(self, key, default=None):
-        if key == "AFOS_DATABASE_URL":
-            raise AssertionError("database environment accessed during import")
+        if key in {"AFOS_DATABASE_URL", "AFOS_SESSION_COOKIE_SECURE"}:
+            raise AssertionError("runtime environment accessed during import")
         return default
 
 def forbidden_engine(*args, **kwargs):
@@ -331,6 +368,9 @@ def forbidden_engine(*args, **kwargs):
 
 os.environ = HostileEnvironment()
 sqlalchemy.create_engine = forbidden_engine
+secrets.token_urlsafe = lambda *args, **kwargs: (_ for _ in ()).throw(
+    AssertionError("session token generated during import")
+)
 import app.main
 assert app.main.app is not None
 """

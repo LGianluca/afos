@@ -121,11 +121,16 @@ def test_email_dependency_failures_are_sanitized(
 
 
 def test_user_model_applies_email_policy_and_has_minimal_fields() -> None:
-    user = User(email_normalized=" User@Example.COM ", status=UserStatus.ACTIVE)
+    user = User(
+        email_normalized=" User@Example.COM ",
+        display_name="Example User",
+        status=UserStatus.ACTIVE,
+    )
     assert user.email_normalized == "user@example.com"
     assert set(User.__table__.columns.keys()) == {
         "user_id",
         "email_normalized",
+        "display_name",
         "status",
         "created_at",
         "updated_at",
@@ -139,7 +144,8 @@ def test_user_model_applies_email_policy_and_has_minimal_fields() -> None:
     "script",
     [
         "from app.db.models.user import User, UserStatus; "
-        "User(email_normalized='user@example.com', status=UserStatus.ACTIVE)",
+        "User(email_normalized='user@example.com', display_name='User', "
+        "status=UserStatus.ACTIVE)",
         "from app.db.models.password_credential import PasswordCredential; "
         "from app.core.security import hash_password; "
         "PasswordCredential(password_hash=hash_password('a sufficiently long password'))",
@@ -157,7 +163,11 @@ def test_models_are_independently_importable_and_constructible(script: str) -> N
 
 
 def test_metadata_has_only_named_minimal_constraints_without_redundant_indexes() -> None:
-    assert set(Base.metadata.tables) == {"users", "password_credentials"}
+    assert set(Base.metadata.tables) == {
+        "users",
+        "password_credentials",
+        "user_sessions",
+    }
     users = Base.metadata.tables["users"]
     credentials = Base.metadata.tables["password_credentials"]
     assert users.indexes == set()
@@ -169,15 +179,20 @@ def test_metadata_has_only_named_minimal_constraints_without_redundant_indexes()
         "ck_users_email_normalized_ascii",
         "ck_users_email_normalized_trimmed",
         "ck_users_email_normalized_without_whitespace",
+        "ck_users_display_name_trimmed",
+        "ck_users_display_name_not_empty",
+        "ck_users_display_name_utf8_bounded",
+        "ck_users_display_name_without_control",
     }
     assert {str(constraint.name) for constraint in credentials.constraints} == {
         "pk_password_credentials",
         "fk_password_credentials_user_id_users",
         "ck_password_credentials_password_hash_argon2id",
         "ck_password_credentials_password_hash_ascii",
+        "ck_password_credentials_failed_login_count_bounded",
     }
     assert sum(isinstance(item, UniqueConstraint) for item in users.constraints) == 1
-    assert sum(isinstance(item, CheckConstraint) for item in credentials.constraints) == 2
+    assert sum(isinstance(item, CheckConstraint) for item in credentials.constraints) == 3
     assert inspect(User).relationships.password_credential.uselist is False
 
 
@@ -379,7 +394,11 @@ def test_real_postgresql_identity_uniqueness_one_to_one_and_cascade(
     password_hash = hash_password("a sufficiently long password")
     try:
         with session_factory.begin() as session:
-            user = User(email_normalized="User@Example.COM", status=UserStatus.ACTIVE)
+            user = User(
+                email_normalized="User@Example.COM",
+                display_name="Example User",
+                status=UserStatus.ACTIVE,
+            )
             user.password_credential = PasswordCredential(password_hash=password_hash)
             session.add(user)
         user_id = user.user_id
@@ -392,7 +411,13 @@ def test_real_postgresql_identity_uniqueness_one_to_one_and_cascade(
 
         with pytest.raises(IntegrityError):
             with session_factory.begin() as session:
-                session.add(User(email_normalized="user@example.com", status=UserStatus.ACTIVE))
+                session.add(
+                    User(
+                        email_normalized="user@example.com",
+                        display_name="Duplicate User",
+                        status=UserStatus.ACTIVE,
+                    )
+                )
 
         with pytest.raises(IntegrityError):
             with session_factory.begin() as session:
@@ -411,6 +436,7 @@ def test_real_postgresql_identity_uniqueness_one_to_one_and_cascade(
         with session_factory.begin() as session:
             plaintext_user = User(
                 email_normalized="plaintext-check@example.com",
+                display_name="Plaintext Check",
                 status=UserStatus.ACTIVE,
             )
             session.add(plaintext_user)

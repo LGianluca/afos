@@ -36,6 +36,10 @@ def _operations() -> list[tuple[str, str, str]]:
 def test_composition_root_registers_exactly_the_approved_operations() -> None:
     assert _operations() == [
         ("/health", "GET", "health_health_get"),
+        ("/v1/auth/login", "POST", "loginAuthenticationV1"),
+        ("/v1/auth/logout", "POST", "logoutAuthenticationV1"),
+        ("/v1/auth/me", "GET", "readCurrentAuthenticationV1"),
+        ("/v1/auth/register", "POST", "registerAuthenticationV1"),
         (
             "/v1/pre-eligibility/dossiers",
             "POST",
@@ -62,22 +66,26 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
     )
     assert set(first["paths"]) == {
         "/health",
+        "/v1/auth/login",
+        "/v1/auth/logout",
+        "/v1/auth/me",
+        "/v1/auth/register",
         "/v1/pre-eligibility/dossiers",
         "/v2/pre-eligibility/dossiers",
     }
     serialized_paths = json.dumps(first["paths"]).lower()
-    for excluded in ("/auth", "docker", "/v3", "readiness"):
+    for excluded in ("password-reset", "email-verification", "oauth", "/v3", "readiness"):
         assert excluded not in serialized_paths
 
 
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 3
-    assert len(schema["components"]["schemas"]) == 61
-    assert len(canonical) == 57_901
+    assert len(schema["paths"]) == 7
+    assert len(schema["components"]["schemas"]) == 67
+    assert len(canonical) == 67_388
     assert hashlib.sha256(canonical).hexdigest() == (
-        "fbacbcf01294ff4eef9cb4ec986bdd83f440a5cb3bcbccdf069e511fb8f71427"
+        "f353069a856a516143108fa68ca964c96fe521d1fed78335bfe6188e8b30adbc"
     )
 
 

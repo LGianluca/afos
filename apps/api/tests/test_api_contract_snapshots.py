@@ -115,3 +115,57 @@ def test_contract_comparison_helpers_never_write_snapshots() -> None:
     version_contract("v1")
     version_contract("v2")
     assert {target: target.read_bytes() for target in targets} == before
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "path",
+        "endpoint-removal",
+        "method",
+        "operation-id",
+        "status",
+        "request",
+        "response",
+        "cookie-header",
+        "error-schema",
+        "error-code-enum",
+        "unexpected-public-path",
+        "reachable-auth-component",
+    ],
+)
+def test_v1_snapshot_detects_authentication_contract_mutations(case: str) -> None:
+    for snapshot_name in ("full", "v1"):
+        approved = _snapshot(snapshot_name)
+        contract = deepcopy(approved)
+        paths = contract["paths"]
+        schemas = (
+            contract["components"]["schemas"] if snapshot_name == "full" else contract["schemas"]
+        )
+        login_path = paths["/v1/auth/login"]
+        login = login_path["post"]
+        if case == "path":
+            paths["/v1/auth/sign-in"] = paths.pop("/v1/auth/login")
+        elif case == "endpoint-removal":
+            paths.pop("/v1/auth/login")
+        elif case == "method":
+            login_path["put"] = login_path.pop("post")
+        elif case == "operation-id":
+            login["operationId"] += "Mutated"
+        elif case == "status":
+            login["responses"]["202"] = login["responses"].pop("200")
+        elif case == "request":
+            login["requestBody"]["required"] = False
+        elif case == "response":
+            login["responses"]["200"]["content"]["application/json"]["schema"] = {"type": "string"}
+        elif case == "cookie-header":
+            login["responses"]["200"]["headers"].pop("Set-Cookie")
+        elif case == "error-schema":
+            schemas["AuthApiError"]["additionalProperties"] = True
+        elif case == "error-code-enum":
+            schemas["AuthApiErrorCode"]["enum"].append("MUTATED_ERROR")
+        elif case == "unexpected-public-path":
+            paths["/v1/auth/unexpected"] = deepcopy(login_path)
+        elif case == "reachable-auth-component":
+            schemas["LoginRequest"]["additionalProperties"] = True
+        assert contract != approved
