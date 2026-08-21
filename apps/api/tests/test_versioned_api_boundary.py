@@ -119,6 +119,51 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "updateProjectV1",
         ),
         (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
+            "GET",
+            "listDossiersV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
+            "POST",
+            "createDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+            "DELETE",
+            "archiveDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+            "GET",
+            "readDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+            "PATCH",
+            "updateDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+            "GET",
+            "listDocumentsV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+            "POST",
+            "registerDocumentV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
+            "DELETE",
+            "archiveDocumentV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
+            "GET",
+            "readDocumentV1",
+        ),
+        (
             "/v1/pre-eligibility/dossiers",
             "POST",
             "create_pre_eligibility_dossier_v1_pre_eligibility_dossiers_post",
@@ -158,6 +203,10 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
         "/v1/pre-eligibility/dossiers",
         "/v2/pre-eligibility/dossiers",
     }
@@ -169,11 +218,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 17
-    assert len(schema["components"]["schemas"]) == 93
-    assert len(canonical) == 137_218
+    assert len(schema["paths"]) == 21
+    assert len(schema["components"]["schemas"]) == 104
+    assert len(canonical) == 180_803
     assert hashlib.sha256(canonical).hexdigest() == (
-        "7da0e4529fb13ad09ecaae118b830af890ec3a90bda3c3c73fd4733e839eaecd"
+        "e94c39c9be4c36127461d7253932b01b1f9f88e11b13623e72bd7c53104b9e7d"
     )
 
 

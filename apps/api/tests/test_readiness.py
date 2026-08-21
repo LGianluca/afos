@@ -7,7 +7,7 @@ import warnings
 from pathlib import Path
 
 import pytest
-from starlette.exceptions import StarletteDeprecationWarning
+from starlette import exceptions as starlette_exceptions
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -20,6 +20,11 @@ from app.api.composition import (
 from app.application.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
 
+StarletteDeprecationWarning = getattr(
+    starlette_exceptions,
+    "StarletteDeprecationWarning",
+    DeprecationWarning,
+)
 warnings.filterwarnings(
     "ignore",
     message=(
@@ -312,7 +317,7 @@ def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None
     schema = create_app().openapi()
     assert "/ready" not in schema["paths"]
     assert schema["paths"]["/health"]["get"]["operationId"] == "health_health_get"
-    assert len(schema["paths"]) == 17
+    assert len(schema["paths"]) == 21
     assert {
         "/health",
         "/v1/pre-eligibility/dossiers",
@@ -322,7 +327,7 @@ def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None
         "/v1/auth/logout",
         "/v1/auth/me",
     } <= set(schema["paths"])
-    assert len(schema["components"]["schemas"]) == 93
+    assert len(schema["components"]["schemas"]) == 104
     assert {
         "AuthApiError",
         "LoginRequest",

@@ -15,6 +15,8 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
 from sqlalchemy.exc import InvalidRequestError
 
+import app.db.models.document  # noqa: F401
+import app.db.models.dossier  # noqa: F401
 import app.db.models.password_credential  # noqa: F401
 import app.db.models.projects  # noqa: F401
 import app.db.models.tenancy  # noqa: F401
@@ -32,7 +34,7 @@ from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260821_0005"
+REVISION = "20260821_0006"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -355,7 +357,7 @@ def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision == "20260821_0004"
+    assert script.down_revision == "20260821_0005"
     assert set(Base.metadata.tables) == {
         "users",
         "password_credentials",
@@ -365,6 +367,8 @@ def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
         "workspaces",
         "workspace_memberships",
         "projects",
+        "dossiers",
+        "documents",
     }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
@@ -393,8 +397,12 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
     ):
         assert f"CONSTRAINT {constraint_name}" in sql
     assert "CREATE INDEX ix_projects_org_workspace_project" in sql
+    assert "CREATE INDEX ix_dossiers_org_workspace_project_dossier" in sql
+    assert "CREATE INDEX ix_documents_scope_document" in sql
     assert "CREATE TABLE user_sessions" in sql
     assert "CREATE TABLE projects" in sql
+    assert "CREATE TABLE dossiers" in sql
+    assert "CREATE TABLE documents" in sql
     assert "password_reset_tokens" not in sql
 
 
@@ -491,6 +499,8 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "workspaces",
             "workspace_memberships",
             "projects",
+            "dossiers",
+            "documents",
         }
         assert _current_revision(engine) == REVISION
 
@@ -509,6 +519,8 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "workspaces",
             "workspace_memberships",
             "projects",
+            "dossiers",
+            "documents",
         }
         assert _current_revision(engine) == REVISION
     finally:

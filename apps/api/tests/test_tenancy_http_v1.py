@@ -12,7 +12,7 @@ import pytest
 from alembic.config import Config
 from fastapi import FastAPI
 from sqlalchemy import select
-from starlette.exceptions import StarletteDeprecationWarning
+from starlette import exceptions as starlette_exceptions
 
 from alembic import command
 from app.api.composition import create_app
@@ -50,6 +50,11 @@ from app.db.models.user_session import UserSession
 from app.db.session import create_engine_from_url, create_session_factory
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 
+StarletteDeprecationWarning = getattr(
+    starlette_exceptions,
+    "StarletteDeprecationWarning",
+    DeprecationWarning,
+)
 warnings.filterwarnings(
     "ignore",
     message=(
