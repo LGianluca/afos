@@ -15,6 +15,8 @@ from starlette.responses import JSONResponse
 from app.api.v1.auth import create_authentication_router
 from app.api.v1.auth_schemas import LoginRequest, RegistrationRequest
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
+from app.api.v1.project_schemas import CreateProjectRequest, UpdateProjectRequest
+from app.api.v1.projects import create_project_router
 from app.api.v1.registry_provider import StaticRegistryProvider
 from app.api.v1.schemas import PreEligibilityApiRequest
 from app.api.v1.tenancy import create_tenancy_router
@@ -35,6 +37,7 @@ from app.schemas.system import HealthResponse
 DATABASE_RUNTIME_STATE_KEY = "afos_database_runtime"
 AUTHENTICATION_RUNTIME_STATE_KEY = "afos_authentication_runtime"
 TENANCY_RUNTIME_STATE_KEY = "afos_tenancy_runtime"
+PROJECT_RUNTIME_STATE_KEY = "afos_project_runtime"
 READINESS_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -63,6 +66,12 @@ class ApplicationTenancyRuntime:
     service: object | None
 
 
+@dataclass(frozen=True, slots=True)
+class ApplicationProjectRuntime:
+    authentication_service: object | None
+    service: object | None
+
+
 def _openapi_schema(application: FastAPI) -> dict[str, object]:
     if application.openapi_schema is not None:
         return application.openapi_schema
@@ -83,6 +92,8 @@ def _openapi_schema(application: FastAPI) -> dict[str, object]:
             (ChangeOrganizationRoleRequest, "validation"),
             (CreateWorkspaceRequest, "validation"),
             (PutWorkspaceMemberRequest, "validation"),
+            (CreateProjectRequest, "validation"),
+            (UpdateProjectRequest, "validation"),
         ],
         ref_template="#/components/schemas/{model}",
     )
@@ -110,6 +121,7 @@ def create_app(
     database_environ: Mapping[str, str] | None = None,
     authentication_environ: Mapping[str, str] | None = None,
     database_runtime_factory: Callable[[], ApplicationDatabaseRuntime] | None = None,
+    project_service_factory: Callable[[object], object] | None = None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -125,6 +137,10 @@ def create_app(
         setattr(application.state, DATABASE_RUNTIME_STATE_KEY, runtime)
         authentication_runtime = None
         tenancy_runtime = None
+        project_runtime = ApplicationProjectRuntime(
+            authentication_service=None,
+            service=None,
+        )
         try:
             try:
                 runtime.initialize(database_environ)
@@ -170,12 +186,27 @@ def create_app(
                         authentication_service=service,
                         service=tenancy_service,
                     )
+                    project_service = None
+                    if (
+                        service is not None
+                        and callable(session_factory)
+                        and project_service_factory is not None
+                    ):
+                        try:
+                            project_service = project_service_factory(session_factory)
+                        except Exception:
+                            project_service = None
+                    project_runtime = ApplicationProjectRuntime(
+                        authentication_service=service,
+                        service=project_service,
+                    )
                 setattr(
                     application.state,
                     AUTHENTICATION_RUNTIME_STATE_KEY,
                     authentication_runtime,
                 )
                 setattr(application.state, TENANCY_RUNTIME_STATE_KEY, tenancy_runtime)
+                setattr(application.state, PROJECT_RUNTIME_STATE_KEY, project_runtime)
                 yield
             except BaseException as error:
                 try:
@@ -192,6 +223,8 @@ def create_app(
                 delattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY)
             if hasattr(application.state, TENANCY_RUNTIME_STATE_KEY):
                 delattr(application.state, TENANCY_RUNTIME_STATE_KEY)
+            if hasattr(application.state, PROJECT_RUNTIME_STATE_KEY):
+                delattr(application.state, PROJECT_RUNTIME_STATE_KEY)
 
     legacy_provider = None if registry is None else StaticRegistryProvider(registry)
     governed_provider = (
@@ -215,6 +248,11 @@ def create_app(
         return getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
 
     application.include_router(create_tenancy_router(tenancy_runtime_provider))
+
+    def project_runtime_provider(request: Request):
+        return getattr(request.app.state, PROJECT_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_project_router(project_runtime_provider))
 
     def application_openapi() -> dict[str, object]:
         return _openapi_schema(application)

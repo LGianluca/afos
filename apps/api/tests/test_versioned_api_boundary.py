@@ -94,6 +94,31 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "putWorkspaceMemberV1",
         ),
         (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
+            "GET",
+            "listProjectsV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
+            "POST",
+            "createProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+            "DELETE",
+            "archiveProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+            "GET",
+            "readProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+            "PATCH",
+            "updateProjectV1",
+        ),
+        (
             "/v1/pre-eligibility/dossiers",
             "POST",
             "create_pre_eligibility_dossier_v1_pre_eligibility_dossiers_post",
@@ -131,6 +156,8 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
         "/v1/pre-eligibility/dossiers",
         "/v2/pre-eligibility/dossiers",
     }
@@ -142,11 +169,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 15
-    assert len(schema["components"]["schemas"]) == 86
-    assert len(canonical) == 117_594
+    assert len(schema["paths"]) == 17
+    assert len(schema["components"]["schemas"]) == 93
+    assert len(canonical) == 137_218
     assert hashlib.sha256(canonical).hexdigest() == (
-        "9f92fbd38f0ba05392d76133606ed24718c5fee2d262b69fb44fbf4c0edbe81c"
+        "7da0e4529fb13ad09ecaae118b830af890ec3a90bda3c3c73fd4733e839eaecd"
     )
 
 

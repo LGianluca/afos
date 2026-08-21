@@ -238,3 +238,66 @@ def test_v1_snapshot_detects_tenancy_contract_mutations(case: str) -> None:
             schemas["OrganizationRead"]["additionalProperties"] = True
         with pytest.raises(AssertionError):
             _assert_contract_matches(contract, approved)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "method",
+        "endpoint",
+        "operation-id",
+        "status",
+        "request-ref",
+        "response-ref",
+        "project-status-enum",
+        "error-code-enum",
+        "pagination",
+        "delete-response-body",
+        "unexpected-path",
+        "reachable-project-component",
+    ],
+)
+def test_v1_snapshot_detects_project_contract_mutations(case: str) -> None:
+    for snapshot_name in ("full", "v1"):
+        approved = _snapshot(snapshot_name)
+        contract = deepcopy(approved)
+        paths = contract["paths"]
+        schemas = (
+            contract["components"]["schemas"] if snapshot_name == "full" else contract["schemas"]
+        )
+        collection_path = "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects"
+        item_path = f"{collection_path}/{{project_id}}"
+        collection = paths[collection_path]
+        create = collection["post"]
+        if case == "method":
+            collection["put"] = collection.pop("post")
+        elif case == "endpoint":
+            paths.pop(item_path)
+        elif case == "operation-id":
+            create["operationId"] += "Mutated"
+        elif case == "status":
+            create["responses"]["202"] = create["responses"].pop("201")
+        elif case == "request-ref":
+            create["requestBody"]["content"]["application/json"]["schema"] = {
+                "$ref": "#/components/schemas/UpdateProjectRequest"
+            }
+        elif case == "response-ref":
+            create["responses"]["201"]["content"]["application/json"]["schema"] = {
+                "$ref": "#/components/schemas/ProjectList"
+            }
+        elif case == "project-status-enum":
+            schemas["ProjectStatusValue"]["enum"].append("DELETED")
+        elif case == "error-code-enum":
+            schemas["ProjectApiErrorCode"]["enum"].append("MUTATED")
+        elif case == "pagination":
+            collection["get"]["parameters"][0]["schema"] = {"type": "integer"}
+        elif case == "delete-response-body":
+            paths[item_path]["delete"]["responses"]["204"]["content"] = {
+                "application/json": {"schema": {"$ref": "#/components/schemas/ProjectRead"}}
+            }
+        elif case == "unexpected-path":
+            paths[f"{collection_path}/unexpected"] = deepcopy(collection)
+        elif case == "reachable-project-component":
+            schemas["ProjectRead"]["additionalProperties"] = True
+        with pytest.raises(AssertionError):
+            _assert_contract_matches(contract, approved)
