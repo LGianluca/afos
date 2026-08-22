@@ -12,6 +12,7 @@ x-database-url: &database-url
 x-api-environment: &api-environment
   AFOS_DATABASE_URL: ${AFOS_DATABASE_URL:?AFOS_DATABASE_URL is required}
   AFOS_SESSION_COOKIE_SECURE: ${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}
+  AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH: /var/lib/afos-rule-pack-registry/registry.json
 
 x-restricted-runtime: &restricted-runtime
   init: true
@@ -51,6 +52,29 @@ services:
         condition: service_healthy
     restart: "no"
 
+  registry-bootstrap:
+    <<: [*api-image, *restricted-runtime]
+    volumes:
+      - ${AFOS_RULE_PACK_APPROVAL_ARTIFACTS_PATH:?AFOS_RULE_PACK_APPROVAL_ARTIFACTS_PATH is required}:/srv/afos/bootstrap/approval:ro
+      - ${AFOS_RULE_PACK_RELEASE_ARTIFACTS_PATH:?AFOS_RULE_PACK_RELEASE_ARTIFACTS_PATH is required}:/srv/afos/bootstrap/release:ro
+      - ${AFOS_RULE_PACK_REGISTRY_ARTIFACTS_PATH:?AFOS_RULE_PACK_REGISTRY_ARTIFACTS_PATH is required}:/srv/afos/bootstrap/registry:ro
+      - afos-rule-pack-registry:/var/lib/afos-rule-pack-registry
+    command:
+      - python
+      - -m
+      - app.cli.bootstrap_rule_pack_registry
+      - --approval-dir
+      - /srv/afos/bootstrap/approval
+      - --release-dir
+      - /srv/afos/bootstrap/release
+      - --registry-dir
+      - /srv/afos/bootstrap/registry
+      - --pack-root
+      - /srv/afos/rule-packs/it/piemonte/voucher-digitalizzazione-pmi-2026
+      - --output
+      - /var/lib/afos-rule-pack-registry/registry.json
+    restart: "no"
+
   api:
     <<: [*api-image, *restricted-runtime]
     environment: *api-environment
@@ -61,6 +85,10 @@ services:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
+      registry-bootstrap:
+        condition: service_completed_successfully
+    volumes:
+      - afos-rule-pack-registry:/var/lib/afos-rule-pack-registry:ro
     healthcheck:
       test:
         - CMD
@@ -78,3 +106,4 @@ services:
 
 volumes:
   afos-postgres-data:
+  afos-rule-pack-registry:

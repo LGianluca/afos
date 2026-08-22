@@ -23,7 +23,7 @@ def _compose() -> dict[str, object]:
 def test_compose_has_only_the_governed_backend_stack() -> None:
     compose = _compose()
     services = compose["services"]
-    assert set(services) == {"postgres", "migrations", "api"}
+    assert set(services) == {"postgres", "migrations", "registry-bootstrap", "api"}
     assert "web" not in services
     assert services["postgres"]["image"] == "postgres:16.14-alpine3.22"
     assert services["postgres"]["ports"][0].startswith("127.0.0.1:")
@@ -32,7 +32,10 @@ def test_compose_has_only_the_governed_backend_stack() -> None:
         "CMD-SHELL",
         "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB",
     ]
-    assert set(compose["volumes"]) == {"afos-postgres-data"}
+    assert set(compose["volumes"]) == {
+        "afos-postgres-data",
+        "afos-rule-pack-registry",
+    }
     environment = services["postgres"]["environment"]
     for variable in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
         assert ":?" in environment[variable]
@@ -46,6 +49,9 @@ def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> No
         **expected,
         "AFOS_SESSION_COOKIE_SECURE": (
             "${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}"
+        ),
+        "AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH": (
+            "/var/lib/afos-rule-pack-registry/registry.json"
         ),
     }
 
@@ -75,6 +81,7 @@ def test_migration_is_one_shot_and_api_waits_for_success() -> None:
     assert api["depends_on"] == {
         "postgres": {"condition": "service_healthy"},
         "migrations": {"condition": "service_completed_successfully"},
+        "registry-bootstrap": {"condition": "service_completed_successfully"},
     }
     assert migrations["image"] == api["image"]
     assert migrations["build"] == api["build"]
@@ -96,7 +103,49 @@ def test_api_healthcheck_and_container_hardening_are_explicit() -> None:
     assert services["migrations"]["restart"] == "no"
     assert services["migrations"]["read_only"] is True
     assert "profiles" not in api
-    assert "volumes" not in api
+    assert api["volumes"] == ["afos-rule-pack-registry:/var/lib/afos-rule-pack-registry:ro"]
+
+
+def test_registry_bootstrap_is_one_shot_isolated_and_writes_only_registry_volume() -> None:
+    services = _compose()["services"]
+    bootstrap = services["registry-bootstrap"]
+    api = services["api"]
+    assert bootstrap["restart"] == "no"
+    assert bootstrap["image"] == api["image"]
+    assert bootstrap["build"] == api["build"]
+    assert bootstrap["read_only"] is True
+    assert bootstrap["security_opt"] == ["no-new-privileges:true"]
+    assert bootstrap["cap_drop"] == ["ALL"]
+    assert bootstrap["tmpfs"] == ["/tmp:rw,noexec,nosuid,size=16m"]
+    mounts = bootstrap["volumes"]
+    assert len(mounts) == 4
+    assert mounts[0].endswith(":/srv/afos/bootstrap/approval:ro")
+    assert mounts[1].endswith(":/srv/afos/bootstrap/release:ro")
+    assert mounts[2].endswith(":/srv/afos/bootstrap/registry:ro")
+    assert mounts[3] == "afos-rule-pack-registry:/var/lib/afos-rule-pack-registry"
+    command = bootstrap["command"]
+    assert command[:3] == ["python", "-m", "app.cli.bootstrap_rule_pack_registry"]
+    assert "/srv/afos/rule-packs/it/piemonte/voucher-digitalizzazione-pmi-2026" in command
+    assert "/srv/afos/bootstrap/registry" in command
+    assert "/var/lib/afos-rule-pack-registry/registry.json" in command
+    assert "http" not in " ".join(command).lower()
+    assert not any(
+        item in command
+        for item in (
+            "--registry-entry-id",
+            "--registry-id",
+            "--activation-status",
+            "--active-from",
+            "--active-to",
+        )
+    )
+    env_example = ENV_EXAMPLE_PATH.read_text(encoding="utf-8")
+    assert "AFOS_RULE_PACK_REGISTRY_ARTIFACTS_PATH=" in env_example
+    assert "AFOS_RULE_PACK_REGISTRY_ENTRY_ID" not in env_example
+    assert "AFOS_RULE_PACK_REGISTRY_ID" not in env_example
+    assert "AFOS_RULE_PACK_REGISTRY_ACTIVATION_STATUS" not in env_example
+    assert "AFOS_RULE_PACK_REGISTRY_ACTIVE_FROM" not in env_example
+    assert "AFOS_RULE_PACK_REGISTRY_ACTIVE_TO" not in env_example
 
 
 def test_runtime_image_is_python_313_non_root_and_has_no_dev_extra() -> None:
@@ -107,7 +156,9 @@ def test_runtime_image_is_python_313_non_root_and_has_no_dev_extra() -> None:
     assert "USER 10001:10001" in dockerfile
     assert "pytest" not in dockerfile
     assert "ruff" not in dockerfile
-    assert "app.main:app" in dockerfile
+    assert "app.main:create_configured_app" in dockerfile
+    assert '"--factory"' in dockerfile
+    assert "COPY --chown=afos:afos rule-packs ./rule-packs" in dockerfile
     assert "--constraint requirements-runtime.lock" in dockerfile
     assert "WORKDIR /srv/afos" in dockerfile
     assert "apps/api/alembic.ini ./alembic.ini" in dockerfile

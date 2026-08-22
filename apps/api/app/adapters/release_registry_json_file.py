@@ -112,7 +112,11 @@ def _validate_path(path: Path) -> os.stat_result:
             if current == current.parent:
                 break
             current = current.parent
-        if target_metadata is None or not stat.S_ISREG(target_metadata.st_mode):
+        if (
+            target_metadata is None
+            or not stat.S_ISREG(target_metadata.st_mode)
+            or getattr(target_metadata, "st_nlink", 1) != 1
+        ):
             raise RegistryAdapterError(RegistryAdapterErrorCode.FILE_UNSAFE)
         _stable_identity(target_metadata)
         return target_metadata
@@ -153,6 +157,8 @@ def _read_verified_file(path: Path, initial_metadata: os.stat_result) -> bytes:
                 or not stat.S_ISREG(current_metadata.st_mode)
                 or _metadata_is_link_or_reparse(opened_metadata)
                 or _metadata_is_link_or_reparse(current_metadata)
+                or getattr(opened_metadata, "st_nlink", 1) != 1
+                or getattr(current_metadata, "st_nlink", 1) != 1
                 or len(set(identities)) != 1
             ):
                 raise RegistryAdapterError(RegistryAdapterErrorCode.FILE_UNSAFE)
@@ -195,10 +201,10 @@ def _reject_non_finite_numbers(parsed: object) -> None:
             pending.extend(value)
 
 
-def _read_restricted_registry_json(path: Path) -> tuple[str, dict[str, object]]:
-    """Read and parse once; callers discriminate schema before model validation."""
-    initial_metadata = _validate_path(path)
-    content = _read_verified_file(path, initial_metadata)
+def _parse_restricted_registry_json(content: bytes) -> tuple[str, dict[str, object]]:
+    """Parse already verified bytes through the canonical restricted JSON boundary."""
+    if type(content) is not bytes:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.JSON_INVALID)
     if len(content) > MAX_REGISTRY_FILE_BYTES:
         raise RegistryAdapterError(RegistryAdapterErrorCode.FILE_TOO_LARGE)
     if content.startswith(b"\xef\xbb\xbf"):
@@ -225,6 +231,13 @@ def _read_restricted_registry_json(path: Path) -> tuple[str, dict[str, object]]:
     return text, parsed
 
 
+def _read_restricted_registry_json(path: Path) -> tuple[str, dict[str, object]]:
+    """Read and parse once; callers discriminate schema before model validation."""
+    initial_metadata = _validate_path(path)
+    content = _read_verified_file(path, initial_metadata)
+    return _parse_restricted_registry_json(content)
+
+
 def _require_schema(parsed: dict[str, object], expected: str) -> None:
     if type(parsed.get("schema_version")) is not str or parsed["schema_version"] != expected:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT)
@@ -241,12 +254,32 @@ def load_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV0:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
 
 
-def load_governed_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV1:
-    """Load only an explicitly declared immutable governed v1 registry snapshot."""
+def load_governed_release_registry_json_snapshot(
+    path: Path,
+) -> tuple[RulePackReleaseRegistryV1, bytes]:
+    """Load one governed v1 snapshot and retain its verified source bytes."""
     text, parsed = _read_restricted_registry_json(path)
+    _require_schema(parsed, "afos.rule-pack-release-registry/v1")
+    try:
+        registry = RulePackReleaseRegistryV1.model_validate_json(text, strict=True)
+        validated = load_server_controlled_governed_registry(registry)
+        return validated, text.encode("utf-8", errors="strict")
+    except Exception:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
+
+
+def load_governed_release_registry_json_bytes(content: bytes) -> RulePackReleaseRegistryV1:
+    """Validate governed registry bytes already read through a trusted file descriptor."""
+    text, parsed = _parse_restricted_registry_json(content)
     _require_schema(parsed, "afos.rule-pack-release-registry/v1")
     try:
         registry = RulePackReleaseRegistryV1.model_validate_json(text, strict=True)
         return load_server_controlled_governed_registry(registry)
     except Exception:
         raise RegistryAdapterError(RegistryAdapterErrorCode.REGISTRY_INCOHERENT) from None
+
+
+def load_governed_release_registry_json_file(path: Path) -> RulePackReleaseRegistryV1:
+    """Load only an explicitly declared immutable governed v1 registry snapshot."""
+    registry, _content = load_governed_release_registry_json_snapshot(path)
+    return registry
