@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.api.composition import create_app
+from app.main import create_app
 
 SNAPSHOT_DIRECTORY = Path(__file__).resolve().parents[1] / "tests" / "contract_snapshots"
 
