@@ -8,14 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import Link from "next/link";
 import { Menu } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { ContextPanel } from "@/components/contextPanel/contextPanel";
-import { Sidebar } from "@/components/sidebar/sidebar";
-import { copy } from "@/lib/i18n";
-import { APP_CONFIG } from "@/utils/const.utils";
-import type { ShellData } from "@/lib/data";
 import styles from "./appShell.module.scss";
 
 const ContextPanelState = createContext<{
@@ -40,8 +33,29 @@ export function useContextPanel() {
   return state;
 }
 
-export function AppShell({ children, data }: { children: ReactNode; data: ShellData }) {
-  const pathname = usePathname();
+type AppShellProps = {
+  children: ReactNode;
+  sidebar: (props: { open: boolean; onNavigate: () => void }) => ReactNode;
+  contextPanel?: ReactNode;
+  contextSupported?: boolean;
+  mobileBrand: string;
+  navigationLabel: string;
+  openNavigationLabel: string;
+  closeNavigationLabel: string;
+  skipToContentLabel: string;
+};
+
+export function AppShell({
+  children,
+  sidebar,
+  contextPanel,
+  contextSupported = false,
+  mobileBrand,
+  navigationLabel,
+  openNavigationLabel,
+  closeNavigationLabel,
+  skipToContentLabel,
+}: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [contextOverride, setContextOverride] = useState<boolean | null>(null);
   const desktopContext = useSyncExternalStore(
@@ -49,10 +63,6 @@ export function AppShell({ children, data }: { children: ReactNode; data: ShellD
     getDesktopContextSnapshot,
     () => false,
   );
-  const contextSupported =
-    pathname.startsWith("/chat/") ||
-    pathname.startsWith("/folders/") ||
-    /^\/projects\/[^/]+$/.test(pathname);
   const contextVisible =
     contextSupported && (contextOverride ?? desktopContext);
 
@@ -70,49 +80,51 @@ export function AppShell({ children, data }: { children: ReactNode; data: ShellD
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const toggleContext = () => {
+    if (contextSupported) {
+      setContextOverride(!(contextOverride ?? desktopContext));
+    }
+  };
+
   return (
     <ContextPanelState.Provider
-      value={{
-        open: contextVisible,
-        toggle: () => contextSupported && setContextOverride(!contextVisible),
-      }}
+      value={{ open: contextVisible, toggle: toggleContext }}
     >
       <div
         className={`${styles.shell}${contextVisible ? "" : ` ${styles.contextClosed}`}`}
       >
         <a className={styles.skipLink} href="#main-content">
-          {copy.navigation.skipToContent}
+          {skipToContentLabel}
         </a>
         <header className={styles.mobileHeader}>
           <button
             type="button"
             className={styles.menuButton}
-            aria-label={copy.navigation.open}
+            aria-label={
+              menuOpen ? closeNavigationLabel : openNavigationLabel
+            }
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => setMenuOpen((open) => !open)}
           >
             <Menu aria-hidden="true" />
           </button>
-          <Link className={styles.brand} href="/" aria-label={`${APP_CONFIG.name} home`}>
-            <span>{APP_CONFIG.name.slice(0, 2)}</span>{APP_CONFIG.name.slice(2)}
-          </Link>
+          <span className={styles.brand}>{mobileBrand}</span>
         </header>
         {menuOpen ? (
           <button
             className={styles.sidebarBackdrop}
             type="button"
-            aria-label={copy.navigation.close}
+            aria-label={closeNavigationLabel}
             onClick={() => setMenuOpen(false)}
           />
         ) : null}
-        <Sidebar
-          open={menuOpen}
-          onNavigate={() => setMenuOpen(false)}
-          chats={data.chats}
-          projects={data.projects}
-        />
-        <main className={styles.content}>{children}</main>
-        {contextVisible ? <ContextPanel data={data.context} /> : null}
+        <div aria-label={navigationLabel}>
+          {sidebar({ open: menuOpen, onNavigate: () => setMenuOpen(false) })}
+        </div>
+        <main id="main-content" className={styles.content}>
+          {children}
+        </main>
+        {contextVisible ? contextPanel : null}
       </div>
     </ContextPanelState.Provider>
   );

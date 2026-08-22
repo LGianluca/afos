@@ -1,8 +1,6 @@
 import type {
   LoginRequest,
   LoginResponse,
-  PasswordResetConfirmRequest,
-  PasswordResetRequest,
   RegistrationRequest,
   UserRead,
 } from "@/lib/types/api.types";
@@ -66,10 +64,6 @@ export const afosApi = {
       post<LoginResponse>("/v1/auth/login", payload),
     logout: () => post<void>("/v1/auth/logout"),
     me: () => request<UserRead>("/v1/auth/me"),
-    requestPasswordReset: (payload: PasswordResetRequest) =>
-      post<void>("/v1/auth/password-reset/request", payload),
-    confirmPasswordReset: (payload: PasswordResetConfirmRequest) =>
-      post<void>("/v1/auth/password-reset/confirm", payload),
   },
   preEligibility: {
     legacy: (payload: LegacyPreEligibilityRequest) =>

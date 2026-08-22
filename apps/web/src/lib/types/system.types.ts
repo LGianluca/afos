@@ -10,10 +10,19 @@ export type ApiErrorCode =
   | "REQUEST_TOO_LARGE"
   | "UNSUPPORTED_MEDIA_TYPE"
   | "SERVICE_UNAVAILABLE"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "AUTHENTICATION_FAILED"
+  | "AUTHENTICATION_REQUIRED"
+  | "REGISTRATION_CONFLICT"
+  | "AUTHENTICATION_UNAVAILABLE"
+  | "AUTHENTICATION_INTERNAL_ERROR"
+  | "NOT_FOUND";
 
 export interface ApiErrorResponse {
-  schema_version: "afos.api-error/v0";
+  schema_version:
+    | "afos.api-error/v0"
+    | "afos.auth-api-error/v1"
+    | "afos.bff-error/v1";
   code: ApiErrorCode;
   message: string;
 }

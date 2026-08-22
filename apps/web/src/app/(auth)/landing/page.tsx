@@ -58,19 +58,6 @@ export default function LandingPage() {
     }
   }
 
-  async function requestPasswordReset() {
-    const email = document.querySelector<HTMLInputElement>("#email")?.value;
-    if (!email) return setNotice(authCopy.emailRequired);
-    setPending(true);
-    try {
-      await afosApi.auth.requestPasswordReset({ email });
-      setNotice(authCopy.passwordResetRequested);
-    } catch {
-      setNotice(authCopy.authFailed);
-    } finally {
-      setPending(false);
-    }
-  }
 
   if (mode === "discover") {
     return (
@@ -119,9 +106,6 @@ export default function LandingPage() {
             <input id="email" name="email" type="email" autoComplete="email" placeholder={copy.landing.emailPlaceholder} required />
             <label htmlFor="password">{copy.landing.password}</label>
             <input id="password" name="password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} minLength={mode === "register" ? 12 : 1} placeholder={copy.landing.passwordPlaceholder} required />
-            {mode === "access" ? <div className={styles["landing-login-row"]}>
-              <button type="button" onClick={requestPasswordReset} disabled={pending}>{copy.landing.forgotPassword}</button>
-            </div> : null}
             <button className={styles["landing-parity-primary"]} type="submit" disabled={pending}>{pending ? authCopy.working : mode === "register" ? copy.landing.createAccount : copy.landing.signIn}</button>
           </form>
           {notice ? <p className={styles["landing-login-notice"]} role="status">{notice}</p> : null}
