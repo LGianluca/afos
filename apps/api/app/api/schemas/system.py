@@ -11,4 +11,3 @@ class HealthResponse(StrictModel):
     status: Literal["ok"]
     service: Literal["afos-api"]
     version: str
-

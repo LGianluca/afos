@@ -1,5 +1,1 @@
-"""Shared unversioned HTTP schemas."""
-
-from app.schemas.system import HealthResponse
-
-__all__ = ["HealthResponse"]
+"""Version-neutral HTTP schemas."""
