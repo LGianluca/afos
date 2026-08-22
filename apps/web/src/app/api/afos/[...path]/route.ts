@@ -2,15 +2,113 @@ import { NextRequest, NextResponse } from "next/server";
 
 const MAX_REQUEST_BYTES = 1_048_576;
 const SESSION_COOKIE_NAME = "afos_session";
-const allowedRoutes = new Set([
-  "GET health",
-  "POST v1/auth/register",
-  "POST v1/auth/login",
-  "POST v1/auth/logout",
-  "GET v1/auth/me",
-  "POST v1/pre-eligibility/dossiers",
-  "POST v2/pre-eligibility/dossiers",
-]);
+const UUID_SEGMENT = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+
+type RouteRule = {
+  method: string;
+  pattern: RegExp;
+  allowsListQuery?: boolean;
+};
+
+function route(pattern: string, method: string, allowsListQuery = false): RouteRule {
+  return { method, pattern: new RegExp(`^${pattern}$`), allowsListQuery };
+}
+
+const allowedRoutes: readonly RouteRule[] = [
+  route("health", "GET"),
+  route("v1/auth/register", "POST"),
+  route("v1/auth/login", "POST"),
+  route("v1/auth/logout", "POST"),
+  route("v1/auth/me", "GET"),
+  route("v1/pre-eligibility/dossiers", "POST"),
+  route("v2/pre-eligibility/dossiers", "POST"),
+
+  route("v1/organizations", "GET", true),
+  route("v1/organizations", "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/members`, "GET", true),
+  route(`v1/organizations/${UUID_SEGMENT}/members`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/members/${UUID_SEGMENT}`, "PATCH"),
+  route(`v1/organizations/${UUID_SEGMENT}/members/${UUID_SEGMENT}`, "DELETE"),
+
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces`, "GET", true),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}`, "GET"),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/members`,
+    "GET",
+    true,
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/members/${UUID_SEGMENT}`,
+    "PUT",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/members/${UUID_SEGMENT}`,
+    "DELETE",
+  ),
+
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects`,
+    "GET",
+    true,
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects`,
+    "POST",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}`,
+    "GET",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}`,
+    "PATCH",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}`,
+    "DELETE",
+  ),
+
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers`,
+    "GET",
+    true,
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers`,
+    "POST",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}`,
+    "GET",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}`,
+    "PATCH",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}`,
+    "DELETE",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents`,
+    "GET",
+    true,
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents`,
+    "POST",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/${UUID_SEGMENT}`,
+    "GET",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/${UUID_SEGMENT}`,
+    "DELETE",
+  ),
+];
 
 function errorResponse(status: number, code: string, message: string) {
   return NextResponse.json(
@@ -92,10 +190,17 @@ async function boundedBody(request: NextRequest) {
 
 async function proxy(request: NextRequest, path: string[]) {
   const route = path.join("/");
-  if (!allowedRoutes.has(`${request.method} ${route}`)) {
+  const matchedRoute = allowedRoutes.find(
+    (candidate) => candidate.method === request.method && candidate.pattern.test(route),
+  );
+  if (!matchedRoute) {
     return errorResponse(404, "NOT_FOUND", "not found");
   }
-  if (request.nextUrl.search) {
+  const queryKeys = [...request.nextUrl.searchParams.keys()];
+  if (
+    (!matchedRoute.allowsListQuery && queryKeys.length > 0) ||
+    queryKeys.some((key) => key !== "cursor" && key !== "limit")
+  ) {
     return errorResponse(400, "INVALID_REQUEST", "query parameters are not allowed");
   }
 
@@ -120,7 +225,9 @@ async function proxy(request: NextRequest, path: string[]) {
 
   let upstream: Response;
   try {
-    upstream = await fetch(new URL(route, baseUrl), {
+    const upstreamUrl = new URL(route, baseUrl);
+    upstreamUrl.search = request.nextUrl.search;
+    upstream = await fetch(upstreamUrl, {
       method: request.method,
       headers,
       body: bodyResult.body,
@@ -139,7 +246,14 @@ async function proxy(request: NextRequest, path: string[]) {
     "X-Content-Type-Options":
       upstream.headers.get("x-content-type-options") ?? "nosniff",
   });
-  for (const name of ["content-type", "set-cookie"]) {
+  for (const name of [
+    "content-type",
+    "set-cookie",
+    "content-security-policy",
+    "permissions-policy",
+    "referrer-policy",
+    "strict-transport-security",
+  ]) {
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);
   }
@@ -156,5 +270,17 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
+  return proxy(request, (await context.params).path);
+}
+
+export async function PUT(request: NextRequest, context: RouteContext) {
+  return proxy(request, (await context.params).path);
+}
+
+export async function PATCH(request: NextRequest, context: RouteContext) {
+  return proxy(request, (await context.params).path);
+}
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
   return proxy(request, (await context.params).path);
 }
