@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
+
 from argon2 import PasswordHasher, extract_parameters
 from argon2.exceptions import InvalidHashError, VerificationError
 from argon2.low_level import Type
@@ -10,6 +13,12 @@ PASSWORD_MIN_CHARACTERS = 12
 PASSWORD_MAX_CHARACTERS = 256
 PASSWORD_MAX_UTF8_BYTES = 512
 PASSWORD_HASH_MAX_CHARACTERS = 512
+SESSION_TOKEN_BYTES = 32
+SESSION_TOKEN_MAX_CHARACTERS = 512
+SESSION_TOKEN_MAX_UTF8_BYTES = 1024
+SESSION_TOKEN_ALPHABET = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+)
 
 ARGON2_TIME_COST = 3
 ARGON2_MEMORY_COST_KIB = 65_536
@@ -122,3 +131,26 @@ def rehash_password(password: object, encoded: object) -> str:
         raise PasswordVerificationError(_PASSWORD_VERIFICATION_FAILED)
     validated_hash = _validated_hash(encoded)
     return hash_password(password) if needs_rehash(validated_hash) else validated_hash
+
+
+def new_session_token() -> str:
+    """Generate a fresh URL-safe bearer token with 256 bits of entropy."""
+    return secrets.token_urlsafe(SESSION_TOKEN_BYTES)
+
+
+def session_token_digest(token: object) -> str:
+    """Validate and hash a bearer token without retaining the raw value."""
+    if (
+        type(token) is not str
+        or not token
+        or len(token) > SESSION_TOKEN_MAX_CHARACTERS
+        or any(character not in SESSION_TOKEN_ALPHABET for character in token)
+    ):
+        raise ValueError("session token is invalid")
+    try:
+        encoded = token.encode("utf-8")
+    except UnicodeError:
+        raise ValueError("session token is invalid") from None
+    if len(encoded) > SESSION_TOKEN_MAX_UTF8_BYTES:
+        raise ValueError("session token is invalid")
+    return hashlib.sha256(encoded).hexdigest()

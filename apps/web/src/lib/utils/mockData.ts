@@ -14,7 +14,6 @@ export const currentUser: UserRead = {
   email: "demo@example.test",
   display_name: "Yepa Research",
   status: "ACTIVE",
-  email_verified_at: "2026-08-10T10:00:00Z",
   created_at: "2026-08-10T10:00:00Z",
   updated_at: "2026-08-10T10:00:00Z",
 };

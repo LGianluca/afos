@@ -15,3 +15,7 @@ class PersistenceInitializationError(PersistenceError):
 
 class PersistenceUnavailableError(PersistenceError):
     """A configured persistence resource could not be acquired."""
+
+
+class PersistenceOperationError(PersistenceError):
+    """A persistence operation failed after resource acquisition."""

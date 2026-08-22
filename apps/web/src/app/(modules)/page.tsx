@@ -12,7 +12,7 @@ import { copy } from "@/lib/i18n";
 export default async function Home() {
   const chats = await getAfosRepository().listChats();
   return (
-    <div className={styles.page} id="main-content">
+    <div className={styles.page}>
       <PremiumBackground />
       <section className={styles.hero} aria-labelledby="home-title">
         <p className={styles.eyebrow}>

@@ -42,7 +42,12 @@ def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> No
     services = _compose()["services"]
     expected = {"AFOS_DATABASE_URL": "${AFOS_DATABASE_URL:?AFOS_DATABASE_URL is required}"}
     assert services["migrations"]["environment"] == expected
-    assert services["api"]["environment"] == expected
+    assert services["api"]["environment"] == {
+        **expected,
+        "AFOS_SESSION_COOKIE_SECURE": (
+            "${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}"
+        ),
+    }
 
     configured = dict(
         line.split("=", 1)
@@ -56,6 +61,8 @@ def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> No
     assert url.host == "postgres"
     assert "%40" in configured["AFOS_DATABASE_URL"]
     assert configured["AFOS_POSTGRES_PASSWORD"] not in configured["AFOS_DATABASE_URL"]
+    assert configured["AFOS_SESSION_COOKIE_SECURE"] == "false"
+    assert "AFOS_SESSION_COOKIE_SECURE" not in services["migrations"]["environment"]
 
 
 def test_migration_is_one_shot_and_api_waits_for_success() -> None:
