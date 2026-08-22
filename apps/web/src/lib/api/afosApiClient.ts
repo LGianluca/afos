@@ -3,17 +3,17 @@ import type {
   LoginResponse,
   RegistrationRequest,
   UserRead,
-} from "@/lib/types/api.types";
+} from "@/lib/types/api/auth.types";
 import type {
   GovernedPreEligibilityRequest,
   LegacyPreEligibilityOutcome,
   LegacyPreEligibilityRequest,
-} from "@/lib/types/preEligibilityApi.types";
-import type { GovernedPreEligibilityOutcome } from "@/lib/types/preEligibility.types";
+  GovernedPreEligibilityOutcome,
+} from "@/lib/types/api/preEligibility.types";
 import type {
   ApiErrorResponse,
   HealthResponse,
-} from "@/lib/types/system.types";
+} from "@/lib/types/api/system.types";
 
 const API_PREFIX = "/api/afos";
 
