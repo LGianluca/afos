@@ -5,10 +5,23 @@
 
 # JavaScript
 node_modules/
+.pnp
+.pnp.*
+.yarn/
 dist/
 .vite/
 coverage/
 *.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js and deployment
+.next/
+out/
+.vercel/
 
 # Python
 __pycache__/
@@ -31,6 +44,7 @@ uploads/
 quarantine/
 artifacts/
 *.log
+*.pem
 
 # Supabase local state
 supabase/.branches/
