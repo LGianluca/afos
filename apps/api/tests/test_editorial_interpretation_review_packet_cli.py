@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from editorial_interpretation_review_builders import write_manifest_only_pack
 
-import app.api.rule_packs.editorial_interpretation_review_packet_cli as cli
+import app.rule_packs.editorial_interpretation_review_packet_cli as cli
 from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
 )
@@ -32,26 +32,26 @@ def test_packet_cli_emits_one_canonical_bounded_packet_without_writes(
 ) -> None:
     root = write_manifest_only_pack(tmp_path / "pack", 2)
     before = {
-        path.relative_to(root): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file()
+        path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()
     }
     assert cli.main(_args(root)) == 0
     captured = capsys.readouterr()
     packet = EditorialInterpretationReviewPacketV1.model_validate_json(captured.out)
     assert captured.err == ""
     assert len(captured.out.encode("utf-8")) <= cli.MAX_STDOUT_BYTES
-    assert captured.out == json.dumps(
-        packet.model_dump(mode="json"),
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    ) + "\n"
+    assert (
+        captured.out
+        == json.dumps(
+            packet.model_dump(mode="json"),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        + "\n"
+    )
     after = {
-        path.relative_to(root): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file()
+        path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()
     }
     assert after == before
 
@@ -65,9 +65,7 @@ def test_packet_cli_rejects_relative_path_with_static_zero_leakage(capsys) -> No
     assert captured.err == cli.STATIC_ERROR + "\n"
 
 
-def test_packet_cli_rejects_duplicate_flags_and_noncanonical_path(
-    tmp_path: Path, capsys
-) -> None:
+def test_packet_cli_rejects_duplicate_flags_and_noncanonical_path(tmp_path: Path, capsys) -> None:
     root = write_manifest_only_pack(tmp_path / "pack", 1)
     duplicate = list(_args(root))
     duplicate[6] = "--packet-id"
@@ -82,9 +80,7 @@ def test_packet_cli_rejects_duplicate_flags_and_noncanonical_path(
     assert captured.err == cli.STATIC_ERROR + "\n"
 
 
-def test_packet_cli_enforces_stdout_bound_before_write(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_packet_cli_enforces_stdout_bound_before_write(tmp_path: Path, monkeypatch, capsys) -> None:
     root = write_manifest_only_pack(tmp_path / "pack", 1)
     monkeypatch.setattr(cli, "MAX_STDOUT_BYTES", 1)
     assert cli.main(_args(root)) == 1
@@ -184,7 +180,7 @@ def test_packet_root_identity_race_and_hostile_hash_leak_nothing(
     assert captured.out == ""
     assert captured.err == cli.STATIC_ERROR + "\n"
 
-    import app.api.rule_packs.editorial_interpretation_review as workflow
+    import app.rule_packs.editorial_interpretation_review as workflow
 
     monkeypatch.setattr(cli, "_path_identity", lambda _path: original_identity)
     monkeypatch.setattr(

@@ -11,14 +11,14 @@ from starlette import exceptions as starlette_exceptions
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from app.api.composition import (
+from app.api.lib.runtime_state import (
     AUTHENTICATION_RUNTIME_STATE_KEY,
     DATABASE_RUNTIME_STATE_KEY,
     PROJECT_RUNTIME_STATE_KEY,
-    create_app,
 )
-from app.services.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
+from app.main import create_app
+from app.services.authentication import AuthenticationService
 
 StarletteDeprecationWarning = getattr(
     starlette_exceptions,

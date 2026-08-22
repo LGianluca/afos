@@ -15,15 +15,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.services.intake import (
-    DocumentRecord,
-    DocumentStatus,
-    DossierRecord,
-    DossierStatus,
-    IntakeConflictError,
-)
-from app.services.projects import ProjectStatus
-from app.services.tenancy import OrganizationStatus, WorkspaceStatus
 from app.db.base import Base
 from app.db.intake import SQLAlchemyIntakeTransaction
 from app.db.models.document import Document
@@ -34,6 +25,15 @@ from app.db.models.tenancy import Organization, Workspace
 from app.db.models.user import User, UserStatus
 from app.db.session import create_engine_from_url, create_session_factory
 from app.persistence.errors import PersistenceOperationError
+from app.services.intake import (
+    DocumentRecord,
+    DocumentStatus,
+    DossierRecord,
+    DossierStatus,
+    IntakeConflictError,
+)
+from app.services.projects import ProjectStatus
+from app.services.tenancy import OrganizationStatus, WorkspaceStatus
 
 NOW = datetime(2026, 8, 21, 18, 0, tzinfo=UTC)
 ORG = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")

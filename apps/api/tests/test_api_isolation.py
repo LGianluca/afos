@@ -87,15 +87,15 @@ def _forbidden_imports(source: str, package: str, forbidden: str) -> set[str]:
 @pytest.mark.parametrize(
     "template",
     [
-        "import app.api.{other}.schemas",
-        "import app.api.{other}.schemas as schemas",
-        "from app.api.{other} import schemas",
+        "import app.api.{other}.schema",
+        "import app.api.{other}.schema as schema",
+        "from app.api.{other} import schema",
         "from app.api import {other}",
-        "from ..{other} import schemas",
-        "import importlib\nimportlib.import_module('app.api.{other}.schemas')",
-        "import importlib as loader\nloader.import_module('app.api.{other}.schemas')",
-        "from importlib import import_module as load\nload('app.api.{other}.schemas')",
-        "__import__('app.api.{other}.schemas')",
+        "from ..{other} import schema",
+        "import importlib\nimportlib.import_module('app.api.{other}.schema')",
+        "import importlib as loader\nloader.import_module('app.api.{other}.schema')",
+        "from importlib import import_module as load\nload('app.api.{other}.schema')",
+        "__import__('app.api.{other}.schema')",
     ],
 )
 def test_analyzer_detects_cross_version_imports(version: str, other: str, template: str) -> None:
@@ -114,9 +114,9 @@ def test_analyzer_detects_cross_version_imports(version: str, other: str, templa
         "from app.api.lib import errors",
         "from app.services import pre_eligibility",
         "import json",
-        "value = 'app.api.{other}.schemas'",
-        "item: 'app.api.{other}.schemas'  # app.api.{other}",
-        "from . import schemas",
+        "value = 'app.api.{other}.schema'",
+        "item: 'app.api.{other}.schema'  # app.api.{other}",
+        "from . import schema",
     ],
 )
 def test_analyzer_allows_legitimate_imports_and_plain_text(
@@ -132,17 +132,19 @@ def test_api_versions_never_import_each_other() -> None:
             assert not any(name.startswith(forbidden) for name in _imports(path)), path
 
 
-def test_domain_and_application_layers_do_not_import_fastapi_or_routers() -> None:
+def test_domain_and_service_layers_do_not_import_http_or_orm_layers() -> None:
     files = (
-        *_python_files("application"),
+        *_python_files("services"),
         *_python_files("models"),
         *_python_files("rules"),
         *_python_files("rule_packs"),
-        *_python_files("workflows"),
     )
     for path in files:
         imports = _imports(path)
-        assert not any(name == "fastapi" or name.startswith("fastapi.") for name in imports), path
+        assert not any(
+            name.startswith(("fastapi", "starlette", "sqlalchemy", "psycopg", "app.db"))
+            for name in imports
+        ), path
         assert not any(name.startswith("app.api.v1") for name in imports), path
         assert not any(name.startswith("app.api.v2") for name in imports), path
 
@@ -160,8 +162,8 @@ def test_infrastructure_and_persistence_do_not_import_http_schemas() -> None:
         ), path
 
 
-def test_application_layer_has_no_http_version_paths_or_app_initialization() -> None:
-    for path in _python_files("application"):
+def test_service_layer_has_no_http_version_paths_or_app_initialization() -> None:
+    for path in _python_files("services"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         strings = {
             node.value
@@ -182,18 +184,17 @@ def test_version_modules_do_not_import_the_composition_root() -> None:
         for path in _python_files("api", version):
             imports = _imports(path)
             assert "app.main" not in imports
-            assert "app.api.composition" not in imports
 
 
 def test_tenancy_boundary_direction_is_enforced() -> None:
-    application = APP / "application" / "tenancy.py"
-    application_imports = _imports(application)
+    service = APP / "services" / "tenancy.py"
+    service_imports = _imports(service)
     assert not any(
         name.startswith(("fastapi", "starlette", "sqlalchemy", "psycopg", "app.db", "app.api"))
-        for name in application_imports
+        for name in service_imports
     )
 
-    router = APP / "api" / "v1" / "tenancy.py"
+    router = APP / "api" / "v1" / "routers" / "tenancy.py"
     router_imports = _imports(router)
     assert not any(name.startswith(("sqlalchemy", "psycopg", "app.db")) for name in router_imports)
 
@@ -204,14 +205,14 @@ def test_tenancy_boundary_direction_is_enforced() -> None:
 
 
 def test_project_boundary_direction_is_enforced() -> None:
-    application = APP / "application" / "projects.py"
-    application_imports = _imports(application)
+    service = APP / "services" / "projects.py"
+    service_imports = _imports(service)
     assert not any(
         name.startswith(("fastapi", "starlette", "sqlalchemy", "psycopg", "app.db", "app.api"))
-        for name in application_imports
+        for name in service_imports
     )
 
-    router = APP / "api" / "v1" / "projects.py"
+    router = APP / "api" / "v1" / "routers" / "projects.py"
     assert not any(
         name.startswith(("sqlalchemy", "psycopg", "app.db")) for name in _imports(router)
     )
@@ -225,7 +226,7 @@ def test_project_boundary_direction_is_enforced() -> None:
     assert (APP / "db" / "models" / "projects.py").exists()
     assert any("0005" in path.name for path in (APP.parents[0] / "alembic").rglob("*.py"))
 
-    tree = ast.parse(application.read_text(encoding="utf-8"), filename=str(application))
+    tree = ast.parse(service.read_text(encoding="utf-8"), filename=str(service))
     assert not any(
         isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)
@@ -240,8 +241,127 @@ def test_deterministic_modules_never_import_tenancy_orm() -> None:
         *_python_files("models"),
         *_python_files("rules"),
         *_python_files("rule_packs"),
-        *_python_files("workflows"),
+        *_python_files("services", "workflows"),
     )
     for path in files:
         assert not any(name.startswith("app.db.models.tenancy") for name in _imports(path)), path
         assert not any(name.startswith("app.services.projects") for name in _imports(path)), path
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "app.application",
+        "app.workflows",
+        "app.api.shared",
+        "app.api.composition",
+        "app.schemas.system",
+        "app.models.test",
+        "app.api.v1.auth",
+        "app.api.v1.pre_eligibility",
+        "app.api.v1.projects",
+        "app.api.v1.tenancy",
+        "app.api.v1.schemass",
+        "app.api.v2.pre_eligibility",
+        "app.api.v2.schemass",
+    ],
+)
+def test_obsolete_import_paths_fail(module: str) -> None:
+    try:
+        specification = importlib.util.find_spec(module)
+    except ModuleNotFoundError:
+        specification = None
+    assert specification is None
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "app.main",
+        "app.services.authentication",
+        "app.services.workflows.pre_eligibility",
+        "app.api.lib.runtime_state",
+        "app.api.routers.system",
+        "app.api.schemas.system",
+        "app.api.v1.dependencies",
+        "app.api.v1.routers.pre_eligibility",
+        "app.api.v1.schemas.pre_eligibility",
+        "app.api.v1.errors.pre_eligibility",
+        "app.api.v2.routers.pre_eligibility",
+        "app.api.v2.schemas.pre_eligibility",
+        "app.api.v2.errors.pre_eligibility",
+        "app.models.rule_pack_test",
+        "app.cli.governed_v2_operational_smoke",
+    ],
+)
+def test_normalized_import_paths_resolve(module: str) -> None:
+    assert importlib.util.find_spec(module) is not None
+
+
+def test_obsolete_packages_are_absent() -> None:
+    for relative in (
+        "application",
+        "workflows",
+        "api/shared",
+        "api/composition.py",
+        "api/v1/schemas",
+        "schemas",
+        "models/test.py",
+    ):
+        assert not (APP / relative).exists()
+
+
+def test_version_package_roots_contain_only_approved_modules() -> None:
+    for version in ("v1", "v2"):
+        root = APP / "api" / version
+        direct_files = {path.name for path in root.iterdir() if path.is_file()}
+        assert direct_files == {"__init__.py", "dependencies.py", "policy.py"}
+        assert {
+            path.name for path in root.iterdir() if path.is_dir() and path.name != "__pycache__"
+        } == {
+            "errors",
+            "routers",
+            "schema",
+        }
+
+
+def test_http_modules_live_only_in_owned_subpackages() -> None:
+    for version in ("v1", "v2"):
+        root = APP / "api" / version
+        assert all(path.parent.name == "routers" for path in (root / "routers").glob("*.py"))
+        assert all(path.parent.name == "schema" for path in (root / "schema").glob("*.py"))
+        assert all(path.parent.name == "errors" for path in (root / "errors").glob("*.py"))
+
+
+def test_main_is_the_only_composition_root_and_db_runtime_keeps_lifecycle() -> None:
+    composition_calls: list[Path] = []
+    for path in _python_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        if any(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name in {"create_app", "create_configured_app"}
+            for node in ast.walk(tree)
+        ):
+            composition_calls.append(path)
+    assert composition_calls == [APP / "main.py"]
+    assert not any(name.startswith("sqlalchemy") for name in _imports(APP / "main.py"))
+    runtime = APP / "db" / "runtime.py"
+    runtime_source = runtime.read_text(encoding="utf-8")
+    assert "class DatabaseRuntime" in runtime_source
+    assert "def initialize(" in runtime_source
+    assert "def is_ready(" in runtime_source
+    assert "def dispose(" in runtime_source
+
+
+def test_import_time_code_creates_no_engine_or_runtime_singleton() -> None:
+    for path in _python_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                function = node.value.func
+                name = function.id if isinstance(function, ast.Name) else ""
+                assert name not in {
+                    "DatabaseRuntime",
+                    "create_engine",
+                    "create_engine_from_url",
+                }, path

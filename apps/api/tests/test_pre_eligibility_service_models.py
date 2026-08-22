@@ -7,7 +7,7 @@ from pre_eligibility_evaluation_builders import evaluation_inputs
 from pydantic import ValidationError
 
 import app.models.pre_eligibility as application_models
-from app.api.v1.schemas import PreEligibilityApiRequest
+from app.api.v1.schemas.pre_eligibility import PreEligibilityApiRequest
 from app.models.pre_eligibility import (
     WORKFLOW_FINDING_MESSAGES,
     PreEligibilityWorkflowFinding,
@@ -19,11 +19,11 @@ from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     DossierScopeAndLimitations,
 )
-from app.api.rule_packs.pre_eligibility_dossier_markdown import (
+from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from app.api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
-from app.workflows.pre_eligibility import execute_pre_eligibility_workflow
+from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.services.workflows.pre_eligibility import execute_pre_eligibility_workflow
 
 
 def finding():

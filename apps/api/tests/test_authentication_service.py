@@ -7,6 +7,7 @@ import pytest
 from argon2 import PasswordHasher
 from argon2.low_level import Type
 
+from app.core.security import hash_password, session_token_digest
 from app.services.authentication import (
     AuthenticatedPrincipal,
     AuthenticatedUser,
@@ -16,7 +17,6 @@ from app.services.authentication import (
     AuthenticationService,
     LoginAccount,
 )
-from app.core.security import hash_password, session_token_digest
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 USER_ID = UUID("11111111-1111-4111-8111-111111111111")

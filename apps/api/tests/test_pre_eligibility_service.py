@@ -6,8 +6,8 @@ import pytest
 from pre_eligibility_api_builders import api_inputs
 from pre_eligibility_evaluation_builders import rebound_snapshot
 
-import app.api.rule_packs.pre_eligibility_dossier as dossier_boundary
-import app.workflows.pre_eligibility as boundary
+import app.rule_packs.pre_eligibility_dossier as dossier_boundary
+import app.services.workflows.pre_eligibility as boundary
 from app.models.pre_eligibility import (
     PreEligibilityWorkflowReasonCode,
     PreEligibilityWorkflowStatus,
@@ -153,9 +153,7 @@ def test_wrong_dossier_outputs_are_sanitized(monkeypatch, hostile):
 @pytest.mark.parametrize("hostile", [object(), b"markdown\n", "missing newline", "double\n\n"])
 def test_wrong_renderer_outputs_are_sanitized(monkeypatch, hostile):
     snapshot, pack = api_inputs()
-    monkeypatch.setattr(
-        boundary, "render_pre_eligibility_dossier_markdown", lambda *_args: hostile
-    )
+    monkeypatch.setattr(boundary, "render_pre_eligibility_dossier_markdown", lambda *_args: hostile)
     outcome = boundary.execute_pre_eligibility_workflow(snapshot, pack)
     assert outcome.blocking_findings[0].reason_code is (
         PreEligibilityWorkflowReasonCode.MARKDOWN_RENDERING_FAILED

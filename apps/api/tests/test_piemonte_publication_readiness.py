@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import app.api.rule_packs.piemonte_publication_readiness as workflow
-import app.api.rule_packs.piemonte_publication_readiness_cli as cli_module
+import app.rule_packs.piemonte_publication_readiness as workflow
+import app.rule_packs.piemonte_publication_readiness_cli as cli_module
 from app.models.candidate import CandidatePreparationOutcome
 from app.models.publication_policy import PublicationPolicyOutcome
 from app.models.publication_readiness import (
@@ -17,21 +17,21 @@ from app.models.publication_readiness import (
     ReadinessFindingCode,
     ReadinessWarningCode,
 )
-from app.models.runner import TestRunOutcome
 from app.models.rule_pack_test import EditorialRuleTestSuiteV0
-from app.api.rule_packs import (
+from app.models.runner import TestRunOutcome
+from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.loader import LoadedEditorialDocument
-from app.api.rule_packs.piemonte_publication_readiness import (
+from app.rule_packs.loader import LoadedEditorialDocument
+from app.rule_packs.piemonte_publication_readiness import (
     PublicationReadinessInputCode,
     PublicationReadinessInputError,
     build_piemonte_publication_policy,
     build_piemonte_publication_readiness,
 )
-from app.api.rule_packs.piemonte_publication_readiness_cli import main as cli_main
+from app.rule_packs.piemonte_publication_readiness_cli import main as cli_main
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]
@@ -77,9 +77,7 @@ def reviewed_inputs(tmp_path: Path):
         interpretation["status"] = "APPROVED"
         interpretation["reviewed_by"] = "SYNTHETIC.INDEPENDENT.REVIEWER"
         interpretation["decision_record_id"] = f"SYNTHETIC.INTERPRETATION.{index:03d}"
-    manifest_path.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return load_inputs(root)
 
 
@@ -196,9 +194,7 @@ def test_real_pack_reaches_runner_after_editorial_approval(
     monkeypatch.setattr(workflow, "prepare_candidate", counted_candidate)
     monkeypatch.setattr(workflow, "run_candidate_tests", failing_runner)
     monkeypatch.setattr(workflow, "evaluate_publication_policy", forbidden_policy)
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
 
     assert bundle.status is PublicationReadinessStatus.BLOCKED
     assert tuple(item.reason_code for item in bundle.findings) == (
@@ -221,9 +217,7 @@ def test_real_pack_reaches_runner_after_editorial_approval(
 
 def test_real_pack_catalogs_are_exact_and_sanitized() -> None:
     draft, documents, suites = load_inputs()
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     assert (
         bundle.declared_rule_count,
         bundle.declared_suite_count,
@@ -236,11 +230,7 @@ def test_real_pack_catalogs_are_exact_and_sanitized() -> None:
     assert len(bundle.interpretation_review_catalog) == 12
     assert all(
         item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
-        and item.decision_record_id
-        == (
-            "IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ."
-            f"{index:03d}"
-        )
+        and item.decision_record_id == (f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}")
         for index, item in enumerate(bundle.interpretation_review_catalog, start=1)
     )
     checklist_codes = tuple(item.checklist_code for item in bundle.human_review_checklist)
@@ -252,9 +242,7 @@ def test_real_pack_catalogs_are_exact_and_sanitized() -> None:
     assert ".pdf" not in serialized.casefold()
 
 
-@pytest.mark.parametrize(
-    "variant", ["list", "missing", "duplicate", "changed", "added"]
-)
+@pytest.mark.parametrize("variant", ["list", "missing", "duplicate", "changed", "added"])
 def test_incoherent_suite_inputs_are_rejected(variant: str) -> None:
     draft, documents, suites = load_inputs()
     supplied: object
@@ -274,7 +262,10 @@ def test_incoherent_suite_inputs_are_rejected(variant: str) -> None:
         supplied = (*suites, EditorialRuleTestSuiteV0.model_validate(payload))
     with pytest.raises(PublicationReadinessInputError) as captured:
         build_piemonte_publication_readiness(
-            draft, documents, supplied, **METADATA  # type: ignore[arg-type]
+            draft,
+            documents,
+            supplied,
+            **METADATA,  # type: ignore[arg-type]
         )
     assert captured.value.code is PublicationReadinessInputCode.TEST_SUITE_CATALOG_INCOHERENT
 
@@ -315,15 +306,11 @@ def test_modified_document_with_recalculated_hash_is_rejected(source_file: str) 
 @pytest.mark.parametrize("change", ["textual", "semantic"])
 def test_incompatible_manifest_document_is_rejected(change: str) -> None:
     draft, documents, suites = load_inputs()
-    manifest_document = next(
-        item for item in documents if item.source_file == "manifest.yaml"
-    )
+    manifest_document = next(item for item in documents if item.source_file == "manifest.yaml")
     if change == "textual":
         content = manifest_document.content + b"\n"
     else:
-        payload = parse_editorial_yaml(
-            manifest_document.content, source_file="manifest.yaml"
-        )
+        payload = parse_editorial_yaml(manifest_document.content, source_file="manifest.yaml")
         assert isinstance(payload, dict)
         payload["title"] = "SEMANTICALLY INCOMPATIBLE SECRET TITLE"
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -380,9 +367,7 @@ def test_oversized_suite_catalog_is_rejected_before_serializing_items() -> None:
 def test_incoherent_document_and_draft_inputs_are_rejected() -> None:
     draft, documents, suites = load_inputs()
     with pytest.raises(PublicationReadinessInputError) as captured:
-        build_piemonte_publication_readiness(
-            draft, documents[:-1], suites, **METADATA
-        )
+        build_piemonte_publication_readiness(draft, documents[:-1], suites, **METADATA)
     assert captured.value.code is PublicationReadinessInputCode.DOCUMENT_CATALOG_INCOHERENT
     with pytest.raises(PublicationReadinessInputError) as captured:
         build_piemonte_publication_readiness(  # type: ignore[arg-type]
@@ -538,9 +523,7 @@ def test_untrusted_candidate_outcomes_fail_closed(
     elif variant == "foreign":
         supplied = object()
     elif variant == "constructed":
-        supplied = CandidatePreparationOutcome.model_construct(
-            report=object(), candidate=object()
-        )
+        supplied = CandidatePreparationOutcome.model_construct(report=object(), candidate=object())
     else:
         supplied = HostileOutcome()
     calls = {"candidate": 0, "runner": 0, "policy": 0}
@@ -560,9 +543,7 @@ def test_untrusted_candidate_outcomes_fail_closed(
     monkeypatch.setattr(workflow, "prepare_candidate", candidate_boundary)
     monkeypatch.setattr(workflow, "run_candidate_tests", forbidden_runner)
     monkeypatch.setattr(workflow, "evaluate_publication_policy", forbidden_policy)
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     assert calls == {"candidate": 1, "runner": 0, "policy": 0}
     assert bundle.candidate_sha256 is None
     assert ReadinessFindingCode.CANDIDATE_PREPARATION_BLOCKED in {
@@ -577,9 +558,7 @@ def test_untrusted_runner_outcomes_fail_closed(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    draft, documents, suites, candidate_outcome, run_outcome, _ = (
-        authentic_ready_chain(tmp_path)
-    )
+    draft, documents, suites, candidate_outcome, run_outcome, _ = authentic_ready_chain(tmp_path)
 
     class OutcomeSubclass(TestRunOutcome):
         pass
@@ -620,9 +599,7 @@ def test_untrusted_runner_outcomes_fail_closed(
     monkeypatch.setattr(workflow, "prepare_candidate", candidate_boundary)
     monkeypatch.setattr(workflow, "run_candidate_tests", runner_boundary)
     monkeypatch.setattr(workflow, "evaluate_publication_policy", forbidden_policy)
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     assert calls == {"candidate": 1, "runner": 1, "policy": 0}
     assert bundle.candidate_sha256 is not None
     assert bundle.test_report_sha256 is None
@@ -682,9 +659,7 @@ def test_untrusted_policy_outcomes_fail_closed(
     monkeypatch.setattr(workflow, "prepare_candidate", candidate_boundary)
     monkeypatch.setattr(workflow, "run_candidate_tests", runner_boundary)
     monkeypatch.setattr(workflow, "evaluate_publication_policy", policy_boundary)
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     assert calls == {"candidate": 1, "runner": 1, "policy": 1}
     assert bundle.test_report_sha256 is not None
     assert bundle.test_report_passed is True
@@ -704,8 +679,8 @@ def test_sensitive_boundary_exceptions_are_static_and_fail_closed(
     if boundary == "candidate":
         draft, documents, suites = load_inputs()
     else:
-        draft, documents, suites, candidate_outcome, run_outcome, _ = (
-            authentic_ready_chain(tmp_path)
+        draft, documents, suites, candidate_outcome, run_outcome, _ = authentic_ready_chain(
+            tmp_path
         )
         monkeypatch.setattr(
             workflow, "prepare_candidate", lambda *args, **kwargs: candidate_outcome
@@ -724,9 +699,7 @@ def test_sensitive_boundary_exceptions_are_static_and_fail_closed(
         monkeypatch.setattr(workflow, "run_candidate_tests", sensitive_failure)
     else:
         monkeypatch.setattr(workflow, "evaluate_publication_policy", sensitive_failure)
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     assert bundle.status is PublicationReadinessStatus.BLOCKED
     assert "SECRET" not in bundle.model_dump_json()
 
@@ -756,9 +729,7 @@ def test_future_reviewed_snapshot_reaches_ready_through_public_boundaries(
     monkeypatch.setattr(workflow, "prepare_candidate", counted_candidate)
     monkeypatch.setattr(workflow, "run_candidate_tests", counted_runner)
     monkeypatch.setattr(workflow, "evaluate_publication_policy", counted_policy)
-    bundle = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    bundle = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     assert calls == {"candidate": 1, "runner": 1, "policy": 1}
     assert bundle.status is PublicationReadinessStatus.READY_FOR_HUMAN_REVIEW
     assert bundle.findings == ()

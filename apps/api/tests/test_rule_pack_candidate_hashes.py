@@ -10,14 +10,14 @@ from app.models.candidate import (
     CandidateArtifactRef,
 )
 from app.models.rule_pack_test import EditorialRuleTestSuiteV0
-from app.api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     artifact_set_sha256,
     source_sha256,
 )
-from app.api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_case_semantic_sha256 as case_semantic_sha256,
 )
-from app.api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_suite_semantic_sha256 as suite_semantic_sha256,
 )
 

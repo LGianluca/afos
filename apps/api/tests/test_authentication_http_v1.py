@@ -13,16 +13,16 @@ from app.api.lib.auth_config import (
     AuthenticationConfigurationError,
     authentication_settings_from_env,
 )
-from app.api.composition import create_app
 from app.api.v1.routers.auth import create_authentication_router
 from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
+from app.main import create_app
+from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 from app.services.authentication import (
     AuthenticatedUser,
     AuthenticationFailedError,
     AuthenticationRequiredError,
     LoginResult,
 )
-from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 
 StarletteDeprecationWarning = getattr(
     starlette_exceptions,

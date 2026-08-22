@@ -24,7 +24,7 @@ from rule_pack_builders import (
     write_pack,
 )
 
-import app.api.rule_packs.release as release_module
+import app.rule_packs.release as release_module
 from app.models.candidate import (
     CandidateArtifactRef,
     CandidatePreparationOutcome,
@@ -33,12 +33,12 @@ from app.models.candidate import (
     CandidateTestCaseRef,
     PublicationCandidate,
 )
-from app.api.models.rule_packs import (
+from app.models.rule_packs import (
     CompiledEditorialRule,
     DraftRulePackValidation,
 )
 from app.models.rules import BindingLevel, FactSet, LifecycleStatus, Rule
-from app.api.rule_packs import (
+from app.rule_packs import (
     CandidatePreparationReasonCode,
     CandidatePreparationStatus,
     evaluate_executable_rule_pack,
@@ -46,17 +46,17 @@ from app.api.rule_packs import (
     prepare_candidate,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     artifact_set_sha256,
     candidate_record_sha256,
 )
-from app.api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_case_semantic_sha256 as case_semantic_sha256,
 )
-from app.api.rule_packs.candidate_hashes import (
+from app.rule_packs.candidate_hashes import (
     test_suite_semantic_sha256 as suite_semantic_sha256,
 )
-from app.api.rule_packs.loader import LoadedEditorialDocument, LoaderLimits
+from app.rule_packs.loader import LoadedEditorialDocument, LoaderLimits
 
 
 def encode(payload: object) -> bytes:

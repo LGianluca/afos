@@ -13,7 +13,7 @@ from rule_pack_builders import (
     valid_evidence,
 )
 
-import app.api.rule_packs.runtime_evaluation as runtime
+import app.rule_packs.runtime_evaluation as runtime
 from app.models.rules import AggregateResult, EvaluationContext, FactSet, RuleResult
 from app.models.runtime_evaluation import (
     MAX_RUNTIME_EVIDENCE_IDS,
@@ -22,7 +22,7 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationBlockingReasonCode,
     RuntimeEvaluationStatus,
 )
-from app.api.rule_packs import evaluate_executable_rule_pack
+from app.rule_packs import evaluate_executable_rule_pack
 from app.rules import engine
 
 
@@ -117,9 +117,7 @@ def test_evidence_snapshot_is_global_sorted_and_collision_blocks() -> None:
         FactSet.model_validate_json(json.dumps(payload)),
         runtime_evaluation_context(),
     )
-    _assert_blocked(
-        collision, RuntimeEvaluationBlockingReasonCode.EVIDENCE_ID_COLLISION
-    )
+    _assert_blocked(collision, RuntimeEvaluationBlockingReasonCode.EVIDENCE_ID_COLLISION)
 
 
 @pytest.mark.parametrize(
@@ -190,9 +188,7 @@ def test_hostile_property_and_subclass_are_accessed_then_blocked() -> None:
         executable_rule_pack(), subclass, runtime_evaluation_context()
     )
     assert FactSetSubclass.calls == 1
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_INCOHERENT
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_INCOHERENT)
 
 
 def test_rule_engine_orchestration_once_and_validation_replays_counted(monkeypatch) -> None:
@@ -257,9 +253,7 @@ def _two_fact_set(
                 "observation_version": f"runtime-v{index}",
             }
         )
-    payload["facts"].append(
-        {"path": "company.name", "observations": name_observations}
-    )
+    payload["facts"].append({"path": "company.name", "observations": name_observations})
     return FactSet.model_validate_json(json.dumps(payload))
 
 
@@ -272,9 +266,7 @@ def test_correct_requirement_and_applicability_evidence_distribution_completes()
             "expected": {"type": "string", "value": "AFOS"},
         }
     )
-    outcome = evaluate_executable_rule_pack(
-        pack, _two_fact_set(), runtime_evaluation_context()
-    )
+    outcome = evaluate_executable_rule_pack(pack, _two_fact_set(), runtime_evaluation_context())
     assert outcome.status is RuntimeEvaluationStatus.COMPLETED
     assert outcome.report is not None
     result = outcome.report.rule_results[0]
@@ -300,12 +292,8 @@ def test_complete_requirement_evidence_omission_after_applicability_blocks(
         return RuleResult.model_validate_json(json.dumps(payload))
 
     monkeypatch.setattr(runtime, "evaluate_rule", omit_requirement)
-    outcome = evaluate_executable_rule_pack(
-        pack, _two_fact_set(), runtime_evaluation_context()
-    )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    outcome = evaluate_executable_rule_pack(pack, _two_fact_set(), runtime_evaluation_context())
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_partial_requirement_evidence_omission_blocks(monkeypatch) -> None:
@@ -327,9 +315,7 @@ def test_partial_requirement_evidence_omission_blocks(monkeypatch) -> None:
     outcome = evaluate_executable_rule_pack(
         pack, _two_fact_set(region_count=2), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_complete_applicability_evidence_omission_blocks(monkeypatch) -> None:
@@ -349,12 +335,8 @@ def test_complete_applicability_evidence_omission_blocks(monkeypatch) -> None:
         return RuleResult.model_validate_json(json.dumps(payload))
 
     monkeypatch.setattr(runtime, "evaluate_rule", omit_applicability)
-    outcome = evaluate_executable_rule_pack(
-        pack, _two_fact_set(), runtime_evaluation_context()
-    )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    outcome = evaluate_executable_rule_pack(pack, _two_fact_set(), runtime_evaluation_context())
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_partial_applicability_evidence_omission_blocks(monkeypatch) -> None:
@@ -377,9 +359,7 @@ def test_partial_applicability_evidence_omission_blocks(monkeypatch) -> None:
     outcome = evaluate_executable_rule_pack(
         pack, _two_fact_set(name_count=2), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_conflicting_evidence_omission_blocks(monkeypatch) -> None:
@@ -395,17 +375,13 @@ def test_conflicting_evidence_omission_blocks(monkeypatch) -> None:
         _two_fact_set(region_count=3, region_conflict=True),
         runtime_evaluation_context(),
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_evidence_on_correct_path_but_unused_by_temporal_stage_blocks(
     monkeypatch,
 ) -> None:
-    context = EvaluationContext(
-        evaluation_id="runtime-evaluation-001", as_of=date(2025, 12, 31)
-    )
+    context = EvaluationContext(evaluation_id="runtime-evaluation-001", as_of=date(2025, 12, 31))
 
     def add_temporally_unused(rule, facts, evaluation_context):
         payload = json.loads(
@@ -415,12 +391,8 @@ def test_evidence_on_correct_path_but_unused_by_temporal_stage_blocks(
         return RuleResult.model_validate_json(json.dumps(payload))
 
     monkeypatch.setattr(runtime, "evaluate_rule", add_temporally_unused)
-    outcome = evaluate_executable_rule_pack(
-        executable_rule_pack(), runtime_fact_set(), context
-    )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    outcome = evaluate_executable_rule_pack(executable_rule_pack(), runtime_fact_set(), context)
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_missing_fact_requires_exactly_empty_evidence_sets() -> None:
@@ -491,9 +463,7 @@ def test_missing_predicate_applicability_fact_uses_empty_evidence_sets() -> None
             "expected": {"type": "string", "value": "AFOS"},
         }
     )
-    outcome = evaluate_executable_rule_pack(
-        pack, runtime_fact_set(), runtime_evaluation_context()
-    )
+    outcome = evaluate_executable_rule_pack(pack, runtime_fact_set(), runtime_evaluation_context())
     assert outcome.status is RuntimeEvaluationStatus.COMPLETED
     assert outcome.report is not None
     result = outcome.report.rule_results[0]
@@ -513,9 +483,7 @@ def test_requirement_evidence_from_another_fact_path_blocks(monkeypatch) -> None
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), _two_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_applicability_evidence_from_another_fact_path_blocks(monkeypatch) -> None:
@@ -535,12 +503,8 @@ def test_applicability_evidence_from_another_fact_path_blocks(monkeypatch) -> No
         return RuleResult.model_validate_json(json.dumps(payload))
 
     monkeypatch.setattr(runtime, "evaluate_rule", wrong_applicability)
-    outcome = evaluate_executable_rule_pack(
-        pack, _two_fact_set(), runtime_evaluation_context()
-    )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    outcome = evaluate_executable_rule_pack(pack, _two_fact_set(), runtime_evaluation_context())
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_conflicting_evidence_from_another_fact_path_blocks(monkeypatch) -> None:
@@ -556,9 +520,7 @@ def test_conflicting_evidence_from_another_fact_path_blocks(monkeypatch) -> None
         _two_fact_set(region_conflict=True, name_count=2),
         runtime_evaluation_context(),
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_intermediate_rule_failure_stops_and_exposes_no_partial_report(monkeypatch) -> None:
@@ -577,9 +539,7 @@ def test_intermediate_rule_failure_stops_and_exposes_no_partial_report(monkeypat
         executable_rule_pack(3), runtime_fact_set(), runtime_evaluation_context()
     )
     assert calls == 2
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_EVALUATION_FAILED, marker
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_EVALUATION_FAILED, marker)
 
 
 def test_first_rule_failure_stops_before_any_later_rule(monkeypatch) -> None:
@@ -596,9 +556,7 @@ def test_first_rule_failure_stops_before_any_later_rule(monkeypatch) -> None:
         executable_rule_pack(3), runtime_fact_set(), runtime_evaluation_context()
     )
     assert calls == 1
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_EVALUATION_FAILED, marker
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_EVALUATION_FAILED, marker)
 
 
 @pytest.mark.parametrize(
@@ -621,9 +579,7 @@ def test_cross_binding_rule_results_block(monkeypatch, field, replacement) -> No
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), runtime_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 @pytest.mark.parametrize(
@@ -654,9 +610,7 @@ def test_message_must_match_rule_state(monkeypatch, state: str) -> None:
 
     monkeypatch.setattr(runtime, "evaluate_rule", fabricated_message)
     outcome = evaluate_executable_rule_pack(pack, facts, context)
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_foreign_evidence_from_rule_result_blocks(monkeypatch) -> None:
@@ -669,9 +623,7 @@ def test_foreign_evidence_from_rule_result_blocks(monkeypatch) -> None:
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), runtime_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
 
 
 def test_rule_result_serialization_failure_is_sanitized(monkeypatch) -> None:
@@ -707,9 +659,7 @@ def test_aggregation_exception_and_mismatch_are_fail_closed(monkeypatch) -> None
     failed = evaluate_executable_rule_pack(
         executable_rule_pack(), runtime_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        failed, RuntimeEvaluationBlockingReasonCode.AGGREGATION_FAILED, marker
-    )
+    _assert_blocked(failed, RuntimeEvaluationBlockingReasonCode.AGGREGATION_FAILED, marker)
 
     def wrong_context(results, context):
         original = engine.aggregate_results(results, context)
@@ -721,9 +671,7 @@ def test_aggregation_exception_and_mismatch_are_fail_closed(monkeypatch) -> None
     mismatched = evaluate_executable_rule_pack(
         executable_rule_pack(), runtime_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        mismatched, RuntimeEvaluationBlockingReasonCode.AGGREGATE_RESULT_MISMATCH
-    )
+    _assert_blocked(mismatched, RuntimeEvaluationBlockingReasonCode.AGGREGATE_RESULT_MISMATCH)
 
 
 @pytest.mark.parametrize("kind", ["incomplete", "manipulated"])
@@ -769,9 +717,7 @@ def test_semantically_wrong_aggregate_is_rejected(monkeypatch, kind: str) -> Non
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), runtime_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.AGGREGATE_RESULT_MISMATCH
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.AGGREGATE_RESULT_MISMATCH)
 
 
 def test_aggregate_serialization_failure_is_sanitized(monkeypatch) -> None:
@@ -807,9 +753,7 @@ def test_report_hash_failure_is_sanitized(monkeypatch) -> None:
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), runtime_fact_set(), runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED, marker
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED, marker)
 
 
 def test_fact_hash_and_report_construction_fail_closed(monkeypatch) -> None:
@@ -858,8 +802,7 @@ def test_inputs_are_not_mutated() -> None:
 def _empty_facts(count: int) -> FactSet:
     payload = {
         "facts": [
-            {"path": f"runtime_fact_{index:04}", "observations": []}
-            for index in range(count)
+            {"path": f"runtime_fact_{index:04}", "observations": []} for index in range(count)
         ]
     }
     return FactSet.model_validate_json(json.dumps(payload))
@@ -921,9 +864,7 @@ def test_exact_fact_limit_is_allowed(monkeypatch, facts: FactSet) -> None:
     ],
     ids=["facts", "observations-and-evidence"],
 )
-def test_limit_plus_one_blocks_before_hash_or_rule_engine(
-    monkeypatch, facts: FactSet
-) -> None:
+def test_limit_plus_one_blocks_before_hash_or_rule_engine(monkeypatch, facts: FactSet) -> None:
     calls = {"hash": 0, "rule": 0, "aggregate": 0}
 
     def count_hash(*args):
@@ -944,15 +885,11 @@ def test_limit_plus_one_blocks_before_hash_or_rule_engine(
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), facts, runtime_evaluation_context()
     )
-    _assert_blocked(
-        outcome, RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_LIMIT_EXCEEDED
-    )
+    _assert_blocked(outcome, RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_LIMIT_EXCEEDED)
     assert calls == {"hash": 0, "rule": 0, "aggregate": 0}
 
 
-@pytest.mark.parametrize(
-    "facts", [_facts_with_observations(MAX_RUNTIME_OBSERVATIONS)]
-)
+@pytest.mark.parametrize("facts", [_facts_with_observations(MAX_RUNTIME_OBSERVATIONS)])
 def test_exact_observation_and_evidence_limit_is_allowed(facts: FactSet) -> None:
     outcome = evaluate_executable_rule_pack(
         executable_rule_pack(), facts, runtime_evaluation_context()
@@ -963,7 +900,7 @@ def test_exact_observation_and_evidence_limit_is_allowed(facts: FactSet) -> None
 
 
 def test_outer_hash_recalculation_cannot_hide_incoherent_entry() -> None:
-    from app.api.rule_packs.release_hashes import (
+    from app.rule_packs.release_hashes import (
         executable_rule_catalog_sha256,
         executable_rule_pack_sha256,
         executable_rule_sha256,
@@ -976,12 +913,8 @@ def test_outer_hash_recalculation_cannot_hide_incoherent_entry() -> None:
     object.__setattr__(
         pack, "executable_catalog_sha256", executable_rule_catalog_sha256(pack.entries)
     )
-    object.__setattr__(
-        pack, "executable_rule_pack_sha256", executable_rule_pack_sha256(pack)
-    )
-    outcome = evaluate_executable_rule_pack(
-        pack, runtime_fact_set(), runtime_evaluation_context()
-    )
+    object.__setattr__(pack, "executable_rule_pack_sha256", executable_rule_pack_sha256(pack))
+    outcome = evaluate_executable_rule_pack(pack, runtime_fact_set(), runtime_evaluation_context())
     _assert_blocked(
         outcome,
         RuntimeEvaluationBlockingReasonCode.INPUT_EXECUTABLE_RULE_PACK_INCOHERENT,
@@ -1004,10 +937,10 @@ def test_runtime_module_has_no_io_or_upstream_orchestration_dependencies() -> No
 
 
 def test_runtime_does_not_replay_upstream_workflows(monkeypatch) -> None:
-    import app.api.rule_packs.approval as approval
-    import app.api.rule_packs.publication_policy as policy
-    import app.api.rule_packs.release as release
-    import app.api.rule_packs.runner as runner
+    import app.rule_packs.approval as approval
+    import app.rule_packs.publication_policy as policy
+    import app.rule_packs.release as release
+    import app.rule_packs.runner as runner
 
     marker = "UPSTREAM-WORKFLOW-MUST-NOT-RUN"
 

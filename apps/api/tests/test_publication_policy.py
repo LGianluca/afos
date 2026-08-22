@@ -21,11 +21,11 @@ from app.models.publication_policy import (
     PublicationPolicyViolationCode,
 )
 from app.models.runner import TestRunReport
-from app.api.rule_packs import evaluate_publication_policy
-from app.api.rule_packs.publication_policy_hashes import (
+from app.rule_packs import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_record_sha256,
 )
-from app.api.rule_packs.runner_hashes import (
+from app.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
 from app.rules import (
@@ -134,11 +134,7 @@ def test_failed_report_is_not_satisfied_not_blocked(tmp_path: Path) -> None:
             PublicationPolicyViolationCode.REQUIRED_AGGREGATE_STATE_MISSING,
         ),
         (
-            {
-                "required_aggregate_reason_codes": (
-                    AggregateReasonCode.ALL_APPLICABLE_RULES_PASSED,
-                )
-            },
+            {"required_aggregate_reason_codes": (AggregateReasonCode.ALL_APPLICABLE_RULES_PASSED,)},
             PublicationPolicyViolationCode.REQUIRED_AGGREGATE_REASON_CODE_MISSING,
         ),
     ),
@@ -187,9 +183,7 @@ def test_aggregate_policy_conditions_are_satisfied(tmp_path: Path) -> None:
     policy = valid_publication_policy(
         minimum_aggregate_case_count=1,
         required_aggregate_states=(AggregateState.ELIGIBLE,),
-        required_aggregate_reason_codes=(
-            AggregateReasonCode.ALL_APPLICABLE_RULES_PASSED,
-        ),
+        required_aggregate_reason_codes=(AggregateReasonCode.ALL_APPLICABLE_RULES_PASSED,),
     )
     evaluation = evaluate(candidate, completed_test_report(candidate), policy).evaluation
     assert evaluation is not None
@@ -232,9 +226,7 @@ def test_wrong_pack_or_measure_scope_blocks(
         ("measure_version", "other-version"),
     ),
 )
-def test_candidate_report_identity_mismatch_blocks(
-    tmp_path: Path, field: str, value: str
-) -> None:
+def test_candidate_report_identity_mismatch_blocks(tmp_path: Path, field: str, value: str) -> None:
     candidate = prepared_candidate(tmp_path / field)
     report = rehashed_report(completed_test_report(candidate), **{field: value})
     outcome = evaluate(candidate, report)
@@ -375,9 +367,7 @@ def test_hostile_model_dump_property_is_sanitized(tmp_path: Path) -> None:
         ("evaluated_at", "2026-07-31T12:00:00.000Z"),
     ),
 )
-def test_invalid_metadata_and_timestamp_block(
-    tmp_path: Path, field: str, value: str
-) -> None:
+def test_invalid_metadata_and_timestamp_block(tmp_path: Path, field: str, value: str) -> None:
     candidate = prepared_candidate(tmp_path / field)
     outcome = evaluate(candidate, completed_test_report(candidate), **{field: value})
     assert outcome.blocking_findings[0].reason_code is (
@@ -444,7 +434,7 @@ def test_evaluation_build_error_is_sanitized_without_partial_result(
     def fail(*args, **kwargs):
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.api.rule_packs.publication_policy._build_evidence", fail)
+    monkeypatch.setattr("app.rule_packs.publication_policy._build_evidence", fail)
     candidate = prepared_candidate(tmp_path / "pack")
     outcome = evaluate(candidate, completed_test_report(candidate))
     assert outcome.status is PublicationPolicyOutcomeStatus.BLOCKED

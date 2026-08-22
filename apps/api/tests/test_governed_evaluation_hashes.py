@@ -16,8 +16,8 @@ from pydantic import BaseModel
 
 from app.models.governed_evaluation import GovernedEvidenceItemV1
 from app.models.rules import DateValue, DecimalValue
-from app.api.rule_packs.governed_evaluation import evaluate_governed_resolved_pack
-from app.api.rule_packs.governed_evaluation_hashes import (
+from app.rule_packs.governed_evaluation import evaluate_governed_resolved_pack
+from app.rule_packs.governed_evaluation_hashes import (
     governed_evaluated_fact_set_sha256,
     governed_evaluation_content_id,
     governed_evaluation_snapshot_sha256,

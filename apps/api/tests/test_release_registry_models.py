@@ -19,8 +19,8 @@ from app.models.release_registry import (
     RulePackReleaseRegistryV0,
     RulePackReleaseResolutionOutcome,
 )
-from app.api.rule_packs.release_registry import resolve_executable_rule_pack
-from app.api.rule_packs.release_registry_hashes import (
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_record_sha256,
 )
 
@@ -29,9 +29,7 @@ def test_models_are_strict_frozen_extra_forbid_and_round_trip() -> None:
     snapshot = registry()
     assert RulePackReleaseRegistryV0.model_validate_json(snapshot.model_dump_json()) == snapshot
     with pytest.raises(ValidationError):
-        RulePackReleaseRegistryV0.model_validate(
-            {**snapshot.model_dump(), "unexpected": "value"}
-        )
+        RulePackReleaseRegistryV0.model_validate({**snapshot.model_dump(), "unexpected": "value"})
     with pytest.raises(ValidationError):
         snapshot.registry_id = "changed"  # type: ignore[misc]
 
@@ -51,9 +49,7 @@ def test_entry_rejects_inverted_interval_and_metadata_mismatch() -> None:
 def test_activation_day_before_release_is_rejected_and_same_day_is_accepted() -> None:
     with pytest.raises(ValidationError):
         registry_entry(active_from=date(2026, 7, 30))
-    assert registry_entry(active_from=date(2026, 7, 31)).active_from == date(
-        2026, 7, 31
-    )
+    assert registry_entry(active_from=date(2026, 7, 31)).active_from == date(2026, 7, 31)
 
 
 def test_registry_rejects_noncanonical_order_duplicates_and_limits() -> None:
@@ -91,9 +87,7 @@ def test_registry_rejects_noncanonical_order_duplicates_and_limits() -> None:
 
 def test_registry_rejects_incompatible_release_or_pack_reuse() -> None:
     first = registry_entry(registry_entry_id="entry-a")
-    incompatible_release, incompatible_pack = release_artifacts(
-        measure_id="IT.PIE.OTHER"
-    )
+    incompatible_release, incompatible_pack = release_artifacts(measure_id="IT.PIE.OTHER")
     second = registry_entry(
         registry_entry_id="entry-b",
         active_from=date(2026, 7, 31),
@@ -119,9 +113,7 @@ def test_strict_models_reject_noncanonical_container_and_enum_input() -> None:
 
 
 def test_not_found_record_rejects_incomplete_or_wrong_hash() -> None:
-    outcome = resolve_executable_rule_pack(
-        registry(), resolution_request(as_of=date(2026, 7, 30))
-    )
+    outcome = resolve_executable_rule_pack(registry(), resolution_request(as_of=date(2026, 7, 30)))
     record = outcome.not_found_record
     assert record is not None
     payload = record.model_dump()
@@ -139,9 +131,7 @@ def test_not_found_record_rejects_incomplete_or_wrong_hash() -> None:
 
 
 def test_hash_coherent_not_found_change_is_a_distinct_audit_record() -> None:
-    outcome = resolve_executable_rule_pack(
-        registry(), resolution_request(as_of=date(2026, 7, 30))
-    )
+    outcome = resolve_executable_rule_pack(registry(), resolution_request(as_of=date(2026, 7, 30)))
     record = outcome.not_found_record
     assert record is not None
     values = {
@@ -159,9 +149,7 @@ def test_hash_coherent_not_found_change_is_a_distinct_audit_record() -> None:
 
 
 def test_not_found_outcome_requires_complete_record_and_no_pack() -> None:
-    outcome = resolve_executable_rule_pack(
-        registry(), resolution_request(as_of=date(2026, 7, 30))
-    )
+    outcome = resolve_executable_rule_pack(registry(), resolution_request(as_of=date(2026, 7, 30)))
     payload = outcome.model_dump()
     payload["not_found_record"] = None
     with pytest.raises(ValidationError):

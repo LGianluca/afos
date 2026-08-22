@@ -25,9 +25,7 @@ def write_registry(path: Path, content: bytes | None = None) -> Path:
     return path
 
 
-def assert_error(
-    path: Path, expected: RegistryAdapterErrorCode
-) -> RegistryAdapterError:
+def assert_error(path: Path, expected: RegistryAdapterErrorCode) -> RegistryAdapterError:
     with pytest.raises(RegistryAdapterError) as raised:
         load_release_registry_json_file(path)
     assert raised.value.code is expected
@@ -93,9 +91,7 @@ def test_rejects_descriptor_that_is_not_regular(
     monkeypatch.setattr(
         adapter.os,
         "fstat",
-        lambda descriptor: _changed_metadata(
-            original(descriptor), st_mode=stat.S_IFDIR
-        ),
+        lambda descriptor: _changed_metadata(original(descriptor), st_mode=stat.S_IFDIR),
     )
     assert_error(path, RegistryAdapterErrorCode.FILE_UNSAFE)
 
@@ -147,16 +143,12 @@ def test_exact_file_limit_is_accepted_and_plus_one_is_rejected(tmp_path: Path) -
 
 
 def test_rejects_missing_file_directory_and_relative_path(tmp_path: Path) -> None:
-    assert_error(
-        tmp_path / "missing.json", RegistryAdapterErrorCode.FILE_UNAVAILABLE
-    )
+    assert_error(tmp_path / "missing.json", RegistryAdapterErrorCode.FILE_UNAVAILABLE)
     assert_error(tmp_path, RegistryAdapterErrorCode.FILE_UNSAFE)
     assert_error(Path("relative.json"), RegistryAdapterErrorCode.PATH_INVALID)
 
 
-def test_rejects_symlink_portably(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_rejects_symlink_portably(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = write_registry(tmp_path / "target.json")
     link = tmp_path / "registry-link.json"
     try:
@@ -216,9 +208,7 @@ def test_rejects_invalid_encoding_and_restricted_json(
         lambda value: value.update(extra="forbidden"),
         lambda value: value.update(registry_sha256="0" * 64),
         lambda value: value["entries"][0].update(measure_id="IT.PIE.OTHER"),
-        lambda value: value["entries"][0]["rule_pack_release"].update(
-            release_id="other-release"
-        ),
+        lambda value: value["entries"][0]["rule_pack_release"].update(release_id="other-release"),
         lambda value: value["entries"][0]["executable_rule_pack"].update(
             release_id="other-release"
         ),
@@ -235,9 +225,7 @@ def test_rejects_incoherent_registry_contracts(tmp_path: Path, mutate) -> None:
 
 def test_errors_are_static_and_do_not_leak_path(tmp_path: Path) -> None:
     marker = "private-customer-registry-secret.json"
-    error = assert_error(
-        tmp_path / marker, RegistryAdapterErrorCode.FILE_UNAVAILABLE
-    )
+    error = assert_error(tmp_path / marker, RegistryAdapterErrorCode.FILE_UNAVAILABLE)
     assert marker not in str(error)
 
 

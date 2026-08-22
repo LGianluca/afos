@@ -298,7 +298,7 @@ def test_project_dataclass_repr_is_sanitized_without_changing_dataclass_semantic
         page.next_cursor = None
 
 
-def test_errors.projects_never_include_sensitive_record_canaries() -> None:
+def test_project_errors_never_include_sensitive_record_canaries() -> None:
     canaries = ("Cliente Segreto - Acquisizione", "a1000000-0000-4000-8000-000000000001")
     errors = (
         ProjectValidationError("project request is invalid"),

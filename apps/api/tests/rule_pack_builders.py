@@ -298,7 +298,7 @@ def prepared_candidate(
     rule_changes: dict[str, object] | None = None,
 ):
     """Build a fully ready synthetic candidate for runner contract tests."""
-    from app.api.rule_packs import (
+    from app.rule_packs import (
         load_declared_candidate_documents,
         prepare_candidate,
         validate_draft_rule_pack,
@@ -343,7 +343,7 @@ def prepared_candidate(
 
 def prepared_candidate_with_rule_count(root: Path, rule_count: int):
     """Build a genuinely validated candidate with a configurable rule count."""
-    from app.api.rule_packs import (
+    from app.rule_packs import (
         LoaderLimits,
         load_declared_candidate_documents,
         prepare_candidate,
@@ -393,7 +393,7 @@ def prepared_candidate_with_rule_count(root: Path, rule_count: int):
 
 def completed_test_report(candidate, *, run_id: str = "run-policy-001"):
     """Build a validated deterministic report for publication-policy tests."""
-    from app.api.rule_packs import run_candidate_tests
+    from app.rule_packs import run_candidate_tests
 
     outcome = run_candidate_tests(
         candidate,
@@ -413,7 +413,7 @@ def valid_publication_policy(**changes):
         RUNNER_CONTRACT_VERSION,
         PublicationPolicyV0,
     )
-    from app.api.rule_packs.publication_policy_hashes import (
+    from app.rule_packs.publication_policy_hashes import (
         publication_policy_record_sha256,
     )
 
@@ -445,7 +445,7 @@ def valid_publication_policy(**changes):
 
 def completed_policy_evaluation(candidate, report, policy):
     """Build a validated policy evaluation for approval-boundary tests."""
-    from app.api.rule_packs import evaluate_publication_policy
+    from app.rule_packs import evaluate_publication_policy
 
     outcome = evaluate_publication_policy(
         candidate,
@@ -467,7 +467,7 @@ def valid_approval_attestation(candidate, report, policy, evaluation, **changes)
         ApprovalDecision,
         ApprovalRole,
     )
-    from app.api.rule_packs.approval_hashes import (
+    from app.rule_packs.approval_hashes import (
         approval_attestation_record_sha256,
     )
 
@@ -503,7 +503,7 @@ def valid_automated_review_evidence(candidate, report, policy, evaluation, **cha
         ActorKind,
         AutomatedReviewEvidenceV0,
     )
-    from app.api.rule_packs.approval_governance_hashes import (
+    from app.rule_packs.approval_governance_hashes import (
         automated_review_evidence_record_sha256,
     )
 
@@ -543,7 +543,7 @@ def valid_human_approval_attestation(candidate, report, policy, evaluation, **ch
         GovernanceRole,
         HumanApprovalAttestationV0,
     )
-    from app.api.rule_packs.approval_governance_hashes import (
+    from app.rule_packs.approval_governance_hashes import (
         human_approval_attestation_record_sha256,
     )
 
@@ -577,7 +577,7 @@ def valid_human_approval_attestation(candidate, report, policy, evaluation, **ch
 def completed_approval_record(candidate, report, policy, evaluation):
     """Build an authentic approval record by replaying the complete upstream chain."""
     from app.models.approval import ApprovalRole
-    from app.api.rule_packs import evaluate_approval_record
+    from app.rule_packs import evaluate_approval_record
 
     owner = valid_approval_attestation(candidate, report, policy, evaluation)
     reviewer = valid_approval_attestation(
@@ -611,7 +611,7 @@ def completed_governed_approval_record(candidate, report, policy, evaluation):
         AssuranceLevel,
         GovernanceProfile,
     )
-    from app.api.rule_packs.approval_governance import evaluate_approval_governance
+    from app.rule_packs.approval_governance import evaluate_approval_governance
 
     human = valid_human_approval_attestation(candidate, report, policy, evaluation)
     evidence = valid_automated_review_evidence(candidate, report, policy, evaluation)
@@ -634,7 +634,7 @@ def completed_governed_approval_record(candidate, report, policy, evaluation):
 
 def completed_governed_publication_release(candidate, report, policy, evaluation, approval):
     """Build deterministic synthetic governed release artifacts."""
-    from app.api.rule_packs.release_governance import build_publication_release_v1
+    from app.rule_packs.release_governance import build_publication_release_v1
 
     outcome = build_publication_release_v1(
         candidate,
@@ -654,7 +654,7 @@ def completed_governed_publication_release(candidate, report, policy, evaluation
 
 def completed_publication_release(candidate, report, policy, evaluation, approval):
     """Build a released outcome using explicit deterministic release metadata."""
-    from app.api.rule_packs import build_publication_release
+    from app.rule_packs import build_publication_release
 
     return build_publication_release(
         candidate,
@@ -707,7 +707,7 @@ def executable_rule_pack(rule_count: int = 1, **rule_changes):
     """Build a hash-coherent released artifact without replaying publication workflow."""
     from app.models.release import ExecutableRuleEntry, ExecutableRulePack
     from app.models.rules import Rule
-    from app.api.rule_packs.release_hashes import (
+    from app.rule_packs.release_hashes import (
         executable_rule_catalog_sha256,
         executable_rule_pack_record_sha256,
         executable_rule_record_sha256,

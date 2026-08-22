@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 from rule_pack_builders import valid_interpretation, valid_manifest, valid_source, write_pack
 
-from app.api.rule_packs import (
+from app.rule_packs import (
     DraftRulePackValidation,
     IssueCode,
     IssueSeverity,

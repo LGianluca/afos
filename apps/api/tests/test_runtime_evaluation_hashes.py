@@ -13,8 +13,8 @@ from rule_pack_builders import (
 )
 
 from app.models.rules import DecimalValue, Fact, FactSet, Observation, RuleResult
-from app.api.rule_packs import evaluate_executable_rule_pack
-from app.api.rule_packs.runtime_evaluation_hashes import (
+from app.rule_packs import evaluate_executable_rule_pack
+from app.rule_packs.runtime_evaluation_hashes import (
     fact_set_projection,
     fact_set_sha256,
     rule_result_projection,
@@ -46,9 +46,7 @@ def _decimal_facts(value: Decimal) -> FactSet:
         effective_date=original.effective_date,
         observation_version=original.observation_version,
     )
-    return FactSet(
-        facts=(Fact(path="company.amount", observations=(observation,)),)
-    )
+    return FactSet(facts=(Fact(path="company.amount", observations=(observation,)),))
 
 
 def test_fact_set_sha256_golden() -> None:
@@ -123,9 +121,7 @@ def test_numerically_different_decimals_have_different_fact_digest() -> None:
         (Decimal("-999999999999999999.1200"), "-999999999999999999.12"),
     ],
 )
-def test_decimal_projection_never_uses_float_or_exponent(
-    value: Decimal, canonical: str
-) -> None:
+def test_decimal_projection_never_uses_float_or_exponent(value: Decimal, canonical: str) -> None:
     projected = fact_set_projection(_decimal_facts(value))
     projected_value = projected["facts"][0]["observations"][0]["value"][  # type: ignore[index]
         "value"
@@ -173,9 +169,7 @@ def test_fact_and_observation_order_do_not_change_digest() -> None:
         (("observation_version",), "runtime-v2"),
     ],
 )
-def test_semantic_fact_changes_change_digest(
-    path: tuple[str, ...], replacement: object
-) -> None:
+def test_semantic_fact_changes_change_digest(path: tuple[str, ...], replacement: object) -> None:
     payload = _fact_payload()
     target = payload["facts"][0]["observations"][0]  # type: ignore[index]
     for key in path[:-1]:
@@ -234,15 +228,9 @@ def test_decimal_scale_is_canonical_in_rule_result_and_report_hash() -> None:
             "aggregate_result",
         )
     }
-    one_hash = runtime_evaluation_report_record_sha256(
-        **values, rule_results=(one,)
-    )
-    two_hash = runtime_evaluation_report_record_sha256(
-        **values, rule_results=(two,)
-    )
-    different_hash = runtime_evaluation_report_record_sha256(
-        **values, rule_results=(different,)
-    )
+    one_hash = runtime_evaluation_report_record_sha256(**values, rule_results=(one,))
+    two_hash = runtime_evaluation_report_record_sha256(**values, rule_results=(two,))
+    different_hash = runtime_evaluation_report_record_sha256(**values, rule_results=(different,))
     assert one_hash == two_hash
     assert one_hash != different_hash
     assert runtime_evaluation_report_sha256(outcome.report) == (

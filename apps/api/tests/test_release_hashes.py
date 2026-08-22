@@ -11,7 +11,7 @@ from rule_pack_builders import (
 
 from app.models.release import ExecutableRuleEntry
 from app.models.rules import Rule
-from app.api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_sha256,
@@ -26,9 +26,7 @@ def _artifacts(tmp_path):
     policy = valid_publication_policy()
     evaluation = completed_policy_evaluation(candidate, report, policy)
     approval = completed_approval_record(candidate, report, policy, evaluation)
-    outcome = completed_publication_release(
-        candidate, report, policy, evaluation, approval
-    )
+    outcome = completed_publication_release(candidate, report, policy, evaluation, approval)
     assert outcome.rule_pack_release is not None
     assert outcome.executable_rule_pack is not None
     return outcome.rule_pack_release, outcome.executable_rule_pack
@@ -103,10 +101,7 @@ def test_public_models_recalculate_every_digest(tmp_path):
     assert executable_rule_catalog_sha256(pack.entries) == pack.executable_catalog_sha256
     assert rule_pack_release_sha256(release) == release.release_sha256
     assert (
-        executable_rule_pack_record_sha256(
-            **_pack_values(pack)
-        )
-        == pack.executable_rule_pack_sha256
+        executable_rule_pack_record_sha256(**_pack_values(pack)) == pack.executable_rule_pack_sha256
     )
 
 
@@ -131,9 +126,7 @@ def test_provenance_hash_changes_pack_hash_independently(tmp_path):
     _, pack = _artifacts(tmp_path)
     values = _pack_values(pack)
     values["draft_pack_semantic_sha256"] = "0" * 64
-    assert executable_rule_pack_record_sha256(**values) != (
-        pack.executable_rule_pack_sha256
-    )
+    assert executable_rule_pack_record_sha256(**values) != (pack.executable_rule_pack_sha256)
 
 
 def test_same_pack_identity_with_changed_draft_semantics_cascades_downstream_hashes(
@@ -182,10 +175,7 @@ def test_release_hash_changes_executable_pack_hash(tmp_path):
     values["release_sha256"] = (
         "0" if pack.release_sha256[0] != "0" else "1"
     ) + pack.release_sha256[1:]
-    assert (
-        executable_rule_pack_record_sha256(**values)
-        != pack.executable_rule_pack_sha256
-    )
+    assert executable_rule_pack_record_sha256(**values) != pack.executable_rule_pack_sha256
 
 
 def test_rule_change_cascades_through_rule_catalog_release_and_pack_hashes(tmp_path):
@@ -198,7 +188,7 @@ def test_rule_change_cascades_through_rule_catalog_release_and_pack_hashes(tmp_p
         **original.model_dump(exclude={"executable_rule_sha256"}),
         "rule": changed_rule,
     }
-    from app.api.rule_packs.release_hashes import executable_rule_record_sha256
+    from app.rule_packs.release_hashes import executable_rule_record_sha256
 
     changed_entry = ExecutableRuleEntry(
         **entry_values,

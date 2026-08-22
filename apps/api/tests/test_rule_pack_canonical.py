@@ -7,25 +7,25 @@ from datetime import UTC, datetime
 import pytest
 from rule_pack_builders import valid_interpretation, valid_manifest, valid_rule, valid_source
 
-from app.api.models.rule_packs import DraftRulePackManifest, EditorialRule
+from app.models.rule_packs import DraftRulePackManifest, EditorialRule
 from app.models.rules import (
     EvidenceQualification,
     ExtractionMethod,
     QualifiedEvidencePolicy,
     SourceType,
 )
-from app.api.rule_packs.canonical import (
+from app.rule_packs.canonical import (
     canonicalize_semantic_projection,
     editorial_rule_projection,
     manifest_projection,
     semantic_sha256,
 )
-from app.api.rule_packs.loader import parse_editorial_yaml
-from app.api.rule_packs.release_hashes import (
+from app.rule_packs.loader import parse_editorial_yaml
+from app.rule_packs.release_hashes import (
     executable_rule_record_sha256,
     rule_pack_release_record_sha256,
 )
-from app.api.rule_packs.release_hashes import rule_projection as release_rule_projection
+from app.rule_packs.release_hashes import rule_projection as release_rule_projection
 
 
 def test_source_hash_changes_between_crlf_and_lf() -> None:

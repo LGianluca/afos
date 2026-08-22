@@ -26,19 +26,19 @@ from app.models.case_intake import (
 )
 from app.models.release_governance import ExecutableRulePackV1
 from app.models.rules import EvaluationContext, PredicateApplicability
-from app.api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from app.api.rule_packs.pre_eligibility_governance import (
+from app.rule_packs.pre_eligibility_governance import (
     PreEligibilityDossierV1,
     PreEligibilityEvaluationV1,
     build_pre_eligibility_dossier_v1,
     evaluate_pre_eligibility_case_v1,
     render_pre_eligibility_dossier_markdown_v1,
 )
-from app.api.rule_packs.release_governance_hashes import executable_rule_pack_v1_sha256
-from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.rule_packs.release_governance_hashes import executable_rule_pack_v1_sha256
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 
 def governed_inputs(tmp_path):
@@ -158,9 +158,7 @@ def test_dossier_rejects_provisional_and_preserves_dual_assurance(tmp_path) -> N
     )
     provisional_evaluation = evaluate_pre_eligibility_case_v1(case, provisional_pack)
     assert provisional_evaluation.evaluation is not None
-    blocked = build_pre_eligibility_dossier_v1(
-        case, provisional_pack, provisional_evaluation
-    )
+    blocked = build_pre_eligibility_dossier_v1(case, provisional_pack, provisional_evaluation)
     assert blocked.dossier is None
 
     dual_pack = reclassified(
@@ -170,18 +168,13 @@ def test_dossier_rejects_provisional_and_preserves_dual_assurance(tmp_path) -> N
     )
     human_evaluation = evaluate_pre_eligibility_case_v1(case, human_pack)
     dual_evaluation = evaluate_pre_eligibility_case_v1(case, dual_pack)
-    human_dossier = build_pre_eligibility_dossier_v1(
-        case, human_pack, human_evaluation
-    ).dossier
-    dual_dossier = build_pre_eligibility_dossier_v1(
-        case, dual_pack, dual_evaluation
-    ).dossier
+    human_dossier = build_pre_eligibility_dossier_v1(case, human_pack, human_evaluation).dossier
+    dual_dossier = build_pre_eligibility_dossier_v1(case, dual_pack, dual_evaluation).dossier
     assert human_dossier is not None and dual_dossier is not None
     assert dual_dossier.assurance_level is AssuranceLevel.DUAL_REVIEWED
     assert dual_dossier.dossier_id != human_dossier.dossier_id
     assert (
-        dual_dossier.pre_eligibility_dossier_sha256
-        != human_dossier.pre_eligibility_dossier_sha256
+        dual_dossier.pre_eligibility_dossier_sha256 != human_dossier.pre_eligibility_dossier_sha256
     )
     assert render_pre_eligibility_dossier_markdown_v1(
         dual_dossier

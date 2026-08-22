@@ -3,14 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 
-from app.api.composition import create_app
-from app.api.v1.routers.policy import (
+from app.api.v1.policy import (
     API_VERSION as V1_VERSION,
 )
-from app.api.v1.routers.policy import (
+from app.api.v1.policy import (
     COMPATIBILITY_POLICY as V1_POLICY,
 )
-from app.api.v1.routers.policy import (
+from app.api.v1.policy import (
     DEPRECATED as V1_DEPRECATED,
 )
 from app.api.v2.policy import (
@@ -22,6 +21,7 @@ from app.api.v2.policy import (
 from app.api.v2.policy import (
     DEPRECATED as V2_DEPRECATED,
 )
+from app.main import create_app
 
 
 def _operations() -> list[tuple[str, str, str]]:

@@ -11,8 +11,8 @@ from app.models.case_intake import (
     PreEligibilityCaseSnapshot,
 )
 from app.models.rules import EvaluationContext
-from app.api.rule_packs.case_intake import prepare_pre_eligibility_case
-from app.api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake import prepare_pre_eligibility_case
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_sha256,
     document_catalog_sha256,
 )

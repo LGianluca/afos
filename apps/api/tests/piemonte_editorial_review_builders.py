@@ -61,8 +61,7 @@ def build_pre_application_pack() -> Path:
         manifest = _replace_once(
             manifest,
             (
-                "    decision_record_id: "
-                f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}"
+                f"    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}"
             ).encode(),
             b"    decision_record_id: null",
         )

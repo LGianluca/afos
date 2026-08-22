@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from app.models.editorial_interpretation_review_application import (
     EditorialInterpretationReviewApplicationPlanV1,
 )
-from app.api.rule_packs.editorial_interpretation_review_application_hashes import (
+from app.rule_packs.editorial_interpretation_review_application_hashes import (
     editorial_interpretation_review_application_plan_projection,
     editorial_interpretation_review_application_plan_record_sha256,
 )
@@ -18,9 +18,10 @@ from app.api.rule_packs.editorial_interpretation_review_application_hashes impor
 
 def test_plan_round_trip_strict_frozen_and_extra_forbid(tmp_path: Path) -> None:
     plan = application_plan_for(tmp_path / "pack")
-    assert EditorialInterpretationReviewApplicationPlanV1.model_validate_json(
-        plan.model_dump_json()
-    ) == plan
+    assert (
+        EditorialInterpretationReviewApplicationPlanV1.model_validate_json(plan.model_dump_json())
+        == plan
+    )
     with pytest.raises(ValidationError):
         EditorialInterpretationReviewApplicationPlanV1.model_validate(
             {**plan.model_dump(mode="python"), "unexpected": "field"}
@@ -70,8 +71,7 @@ def test_every_plan_field_except_own_hash_is_in_preimage(tmp_path: Path) -> None
     for field, replacement in replacements.items():
         changed = {**values, field: replacement}
         assert (
-            editorial_interpretation_review_application_plan_record_sha256(**changed)
-            != original
+            editorial_interpretation_review_application_plan_record_sha256(**changed) != original
         ), field
 
     first = values["changes"][0]
@@ -89,8 +89,7 @@ def test_every_plan_field_except_own_hash_is_in_preimage(tmp_path: Path) -> None
         changed_first = {**first, field: replacement}
         changed = {**values, "changes": (changed_first, *values["changes"][1:])}
         assert (
-            editorial_interpretation_review_application_plan_record_sha256(**changed)
-            != original
+            editorial_interpretation_review_application_plan_record_sha256(**changed) != original
         ), f"changes.{field}"
 
 
@@ -120,9 +119,7 @@ def test_tampered_hash_and_decision_record_id_are_rejected(tmp_path: Path) -> No
         EditorialInterpretationReviewApplicationPlanV1.model_validate(values)
 
 
-def test_hash_validation_uses_constant_time_comparison(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_hash_validation_uses_constant_time_comparison(tmp_path: Path, monkeypatch) -> None:
     import app.models.editorial_interpretation_review_application as models
 
     calls = 0

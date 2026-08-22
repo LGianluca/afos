@@ -3,7 +3,7 @@ from __future__ import annotations
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from release_registry_builders import registry, registry_entry, release_artifacts
 
-from app.api.v1.schemas import PreEligibilityApiRequest
+from app.api.v1.schemas.pre_eligibility import PreEligibilityApiRequest
 from app.models.release import (
     ExecutableRuleEntry,
     ExecutableRulePack,
@@ -11,14 +11,14 @@ from app.models.release import (
 )
 from app.models.release_registry import RulePackReleaseRegistryV0
 from app.models.rules import FactSet, Rule
-from app.api.rule_packs.case_intake_hashes import case_snapshot_record_sha256
-from app.api.rule_packs.release_hashes import (
+from app.rule_packs.case_intake_hashes import case_snapshot_record_sha256
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_record_sha256,
     rule_pack_release_record_sha256,
 )
-from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 
 def api_inputs(*, value: str | None = "IT-21"):

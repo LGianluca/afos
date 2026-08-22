@@ -8,7 +8,7 @@ from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry as governed_registry
 
 from app.api.v2.dependencies import StaticGovernedRegistryProvider
-from app.api.v2.pre_eligibility import create_pre_eligibility_v2_router
+from app.api.v2.routers.pre_eligibility import create_pre_eligibility_v2_router
 from app.main import create_app
 
 
@@ -127,7 +127,7 @@ def test_v2_present_provider_never_uses_truthiness_and_failure_remains_500(
     ),
 )
 def test_v2_absent_provider_returns_503_before_body_processing(body, monkeypatch) -> None:
-    import app.api.v2.pre_eligibility as route
+    import app.api.v2.routers.pre_eligibility as route
 
     calls = []
 
@@ -149,7 +149,7 @@ def test_v2_absent_provider_returns_503_before_body_processing(body, monkeypatch
 
 
 def test_v2_absent_provider_precedes_headers_and_request_protocols(monkeypatch) -> None:
-    import app.api.v2.pre_eligibility as route
+    import app.api.v2.routers.pre_eligibility as route
 
     marker = "private-governed-request-protocol-marker"
 
@@ -222,7 +222,7 @@ def test_v2_sensitive_resolver_workflow_and_serializer_failures_are_sanitized(
     tmp_path, monkeypatch
 ) -> None:
     import app.services.pre_eligibility as service
-    import app.workflows.governed_pre_eligibility as workflow
+    import app.services.workflows.governed_pre_eligibility as workflow
 
     registry_root = tmp_path / "registry"
     registry_root.mkdir()

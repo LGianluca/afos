@@ -14,9 +14,9 @@ from rule_pack_builders import (
     valid_human_approval_attestation,
 )
 
-import app.api.rule_packs.piemonte_publication_artifacts_cli as artifacts_cli
-import app.api.rule_packs.piemonte_publication_release_cli as cli
-import app.api.rule_packs.release_governance as release_governance
+import app.rule_packs.piemonte_publication_artifacts_cli as artifacts_cli
+import app.rule_packs.piemonte_publication_release_cli as cli
+import app.rule_packs.release_governance as release_governance
 from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     BLOCKING_MESSAGES,
@@ -46,20 +46,20 @@ from app.models.release import (
 )
 from app.models.release_governance import PublicationReleaseOutcomeV1
 from app.models.runner import TestRunReport
-from app.api.rule_packs.approval_governance import evaluate_approval_governance
-from app.api.rule_packs.approval_governance_hashes import (
+from app.rule_packs.approval_governance import evaluate_approval_governance
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from app.api.rule_packs.piemonte_publication_approval import (
+from app.rule_packs.piemonte_publication_approval import (
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
     build_piemonte_human_approval_attestation,
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from app.api.rule_packs.release_governance import build_publication_release_v1
+from app.rule_packs.release_governance import build_publication_release_v1
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

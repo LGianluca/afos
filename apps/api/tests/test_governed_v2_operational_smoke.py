@@ -9,11 +9,11 @@ import pytest
 from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry as governed_registry
 
-import app.governed_v2_operational_smoke_cli as cli
+import app.cli.governed_v2_operational_smoke as cli
 from app.api.lib.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
+from app.api.schemas.system import HealthResponse
 from app.models.case_intake import CasePreparationStatus
-from app.schemas.system import HealthResponse
-from app.workflows.governed_pre_eligibility import (
+from app.services.workflows.governed_pre_eligibility import (
     execute_governed_pre_eligibility_workflow,
 )
 

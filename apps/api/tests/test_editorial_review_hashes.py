@@ -9,13 +9,13 @@ from app.models.editorial_review import (
     EditorialReviewPacketV0,
     EditorialReviewRecordSetV0,
 )
-from app.api.rule_packs import (
+from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.editorial_review_hashes import (
+from app.rule_packs.editorial_review_hashes import (
     editorial_interpretation_snapshot_record_sha256,
     editorial_interpretation_snapshot_sha256,
     editorial_review_decision_record_sha256,
@@ -133,11 +133,14 @@ def test_every_semantic_field_is_hash_relevant() -> None:
 
 def test_domain_separation_produces_distinct_hashes() -> None:
     packet, decision, record_set = artifacts()
-    assert len(
-        {
-            packet.interpretations[0].interpretation_snapshot_sha256,
-            packet.packet_sha256,
-            decision.decision_sha256,
-            record_set.record_set_sha256,
-        }
-    ) == 4
+    assert (
+        len(
+            {
+                packet.interpretations[0].interpretation_snapshot_sha256,
+                packet.packet_sha256,
+                decision.decision_sha256,
+                record_set.record_set_sha256,
+            }
+        )
+        == 4
+    )

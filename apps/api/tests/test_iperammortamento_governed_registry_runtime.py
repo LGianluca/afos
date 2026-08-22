@@ -20,13 +20,13 @@ import test_iperammortamento_publication_release as release_tests
 import test_release_registry_governance as generic_registry_tests
 from pydantic import BaseModel
 
-import app.api.rule_packs.iperammortamento_governed_registry_runtime as runtime
-import app.api.rule_packs.iperammortamento_registry_activation_cli as activation_cli
-import app.api.rule_packs.iperammortamento_registry_resolution_cli as resolution_cli
+import app.rule_packs.iperammortamento_governed_registry_runtime as runtime
+import app.rule_packs.iperammortamento_registry_activation_cli as activation_cli
+import app.rule_packs.iperammortamento_registry_resolution_cli as resolution_cli
 from app.models.approval_governance import AssuranceLevel, GovernanceProfile
 from app.models.release_governance import ExecutableRulePackV1, RulePackReleaseV1
 from app.models.release_registry import RulePackReleaseActivationStatus
-from app.api.rule_packs.iperammortamento_governed_registry_runtime import (
+from app.rule_packs.iperammortamento_governed_registry_runtime import (
     IperammortamentoAuthorizedResolutionOutcomeV1,
     IperammortamentoRegistryActivationInputV1,
     IperammortamentoRegistryResolutionInputV1,
@@ -35,17 +35,17 @@ from app.api.rule_packs.iperammortamento_governed_registry_runtime import (
     activate_iperammortamento_governed_registry,
     resolve_iperammortamento_governed_registry,
 )
-from app.api.rule_packs.release_governance_hashes import (
+from app.rule_packs.release_governance_hashes import (
     executable_rule_pack_v1_record_sha256,
     rule_pack_release_v1_record_sha256,
 )
-from app.api.rule_packs.release_hashes import executable_rule_catalog_sha256
-from app.api.rule_packs.release_registry_activation_v2 import (
+from app.rule_packs.release_hashes import executable_rule_catalog_sha256
+from app.rule_packs.release_registry_activation_v2 import (
     RegistryActivationStatusV1,
     RulePackReleaseActivationOutcomeV1,
     RulePackReleaseActivationRecordV1,
 )
-from app.api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryEntryV2,
     RulePackReleaseRegistryV2,
     build_governed_registry_genesis_v2,
@@ -54,8 +54,8 @@ from app.api.rule_packs.release_registry_governance import (
     registry_entry_v2_record_sha256,
     registry_v2_record_sha256,
 )
-from app.api.rule_packs.release_registry_loader_v2 import load_governed_registry_v2_json
-from app.api.rule_packs.release_registry_resolution_v2 import (
+from app.rule_packs.release_registry_loader_v2 import load_governed_registry_v2_json
+from app.rule_packs.release_registry_resolution_v2 import (
     RulePackReleaseNotFoundRecordV2,
     RulePackReleaseResolutionOutcomeV2,
     RulePackReleaseResolutionRecordV2,
@@ -1454,7 +1454,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_publication_approval_cli",
+            "app.rule_packs.iperammortamento_publication_approval_cli",
             *approval_tests._cli_args(approval_input),
         ),
         cwd=isolated_cwd,
@@ -1468,7 +1468,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_publication_release_cli",
+            "app.rule_packs.iperammortamento_publication_release_cli",
             *release_tests._argv(None, **release_tests.APPROVED_ANCHORS),
         ),
         cwd=isolated_cwd,
@@ -1489,7 +1489,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_governed_registry_cli",
+            "app.rule_packs.iperammortamento_governed_registry_cli",
             *registry_tests._cli_args(),
         ),
         cwd=isolated_cwd,
@@ -1506,7 +1506,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_registry_activation_cli",
+            "app.rule_packs.iperammortamento_registry_activation_cli",
             *_activation_cli_args(),
         ),
         cwd=isolated_cwd,
@@ -1555,7 +1555,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
             (
                 sys.executable,
                 "-m",
-                "app.api.rule_packs.iperammortamento_registry_activation_cli",
+                "app.rule_packs.iperammortamento_registry_activation_cli",
                 *_replace_cli_value(
                     _activation_cli_args(),
                     flag,
@@ -1579,8 +1579,8 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
     activation_exit_two_script = "\n".join(
         (
             "import sys",
-            "import app.api.rule_packs.iperammortamento_registry_activation_cli as cli",
-            "from app.api.rule_packs.iperammortamento_governed_registry_runtime import "
+            "import app.rule_packs.iperammortamento_registry_activation_cli as cli",
+            "from app.rule_packs.iperammortamento_governed_registry_runtime import "
             "IperammortamentoRegistryRuntimeError as Error, "
             "IperammortamentoRegistryRuntimeReasonCode as Code",
             "def reject(*args, **kwargs): raise Error(Code.REGISTRY_NOT_AUTHORIZED)",
@@ -1612,7 +1612,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
             (
                 sys.executable,
                 "-m",
-                "app.api.rule_packs.iperammortamento_registry_resolution_cli",
+                "app.rule_packs.iperammortamento_registry_resolution_cli",
                 *_resolution_cli_args(activation, as_of),
             ),
             cwd=isolated_cwd,
@@ -1643,7 +1643,7 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_registry_resolution_cli",
+            "app.rule_packs.iperammortamento_registry_resolution_cli",
             *_replace_cli_value(
                 _resolution_cli_args(activation, runtime.EXPECTED_ACTIVE_FROM),
                 "--measure-version",
@@ -1660,8 +1660,8 @@ def test_real_subprocess_pr46_through_pr49_without_operational_pack(tmp_path) ->
     resolution_exit_two_script = "\n".join(
         (
             "import sys",
-            "import app.api.rule_packs.iperammortamento_registry_resolution_cli as cli",
-            "from app.api.rule_packs.iperammortamento_governed_registry_runtime import "
+            "import app.rule_packs.iperammortamento_registry_resolution_cli as cli",
+            "from app.rule_packs.iperammortamento_governed_registry_runtime import "
             "IperammortamentoRegistryRuntimeError as Error, "
             "IperammortamentoRegistryRuntimeReasonCode as Code",
             "def reject(*args, **kwargs): raise Error(Code.REGISTRY_NOT_AUTHORIZED)",

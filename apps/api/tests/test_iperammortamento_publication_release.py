@@ -19,8 +19,8 @@ from test_iperammortamento_publication_approval import (
     _wrapper,
 )
 
-import app.api.rule_packs.iperammortamento_publication_release as release_module
-import app.api.rule_packs.iperammortamento_publication_release_cli as release_cli
+import app.rule_packs.iperammortamento_publication_release as release_module
+import app.rule_packs.iperammortamento_publication_release_cli as release_cli
 from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     ApprovalRecordV1Status,
@@ -44,7 +44,7 @@ from app.models.release_governance import (
     RulePackReleaseV1,
 )
 from app.models.rules import BindingLevel, LifecycleStatus
-from app.api.rule_packs.iperammortamento_final_review_packet import (
+from app.rule_packs.iperammortamento_final_review_packet import (
     EXPECTED_ARTIFACT_SET_SHA256,
     EXPECTED_AUTOMATED_REVIEWER_ID,
     EXPECTED_CANDIDATE_SHA256,
@@ -55,11 +55,11 @@ from app.api.rule_packs.iperammortamento_final_review_packet import (
     EXPECTED_TEST_REPORT_SHA256,
     IperammortamentoFinalReviewPacketV0,
 )
-from app.api.rule_packs.iperammortamento_publication_approval import (
+from app.rule_packs.iperammortamento_publication_approval import (
     IperammortamentoPublicationApprovalInputV1,
     IperammortamentoPublicationApprovalOutcomeV1,
 )
-from app.api.rule_packs.iperammortamento_publication_release import (
+from app.rule_packs.iperammortamento_publication_release import (
     EXPECTED_DECISION_RECORD_ID,
     EXPECTED_RELEASE_ID,
     EXPECTED_RELEASED_BY,
@@ -67,13 +67,13 @@ from app.api.rule_packs.iperammortamento_publication_release import (
     IperammortamentoPublicationReleaseReasonCode,
     build_iperammortamento_publication_release,
 )
-from app.api.rule_packs.iperammortamento_runner import IperammortamentoRunnerEnvelope
-from app.api.rule_packs.release_governance import build_publication_release_v1
-from app.api.rule_packs.release_governance_hashes import (
+from app.rule_packs.iperammortamento_runner import IperammortamentoRunnerEnvelope
+from app.rule_packs.release_governance import build_publication_release_v1
+from app.rule_packs.release_governance_hashes import (
     executable_rule_pack_v1_record_sha256,
     rule_pack_release_v1_record_sha256,
 )
-from app.api.rule_packs.release_hashes import (
+from app.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_record_sha256,
 )
@@ -1527,7 +1527,7 @@ def test_real_subprocess_pipe_pr42_through_pr47(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
+            "app.rule_packs.iperammortamento_candidate_snapshot_cli",
             "--pack-root",
             str(controlled_pack),
             "--candidate-id",
@@ -1540,7 +1540,7 @@ def test_real_subprocess_pipe_pr42_through_pr47(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_runner_cli",
+            "app.rule_packs.iperammortamento_runner_cli",
             "--expected-candidate-id",
             approval_tests.CANDIDATE_ID,
             "--expected-candidate-sha256",
@@ -1555,7 +1555,7 @@ def test_real_subprocess_pipe_pr42_through_pr47(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_publication_readiness_cli",
+            "app.rule_packs.iperammortamento_publication_readiness_cli",
             "--expected-candidate-id",
             approval_tests.CANDIDATE_ID,
             "--expected-candidate-sha256",
@@ -1578,7 +1578,7 @@ def test_real_subprocess_pipe_pr42_through_pr47(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.api.rule_packs.iperammortamento_final_review_packet_cli",
+            "app.rule_packs.iperammortamento_final_review_packet_cli",
             "--expected-candidate-sha256",
             EXPECTED_CANDIDATE_SHA256,
             "--expected-artifact-set-sha256",
@@ -1670,7 +1670,7 @@ def test_real_subprocess_pipe_pr42_through_pr47(tmp_path: Path) -> None:
             (
                 sys.executable,
                 "-m",
-                "app.api.rule_packs.iperammortamento_publication_approval_cli",
+                "app.rule_packs.iperammortamento_publication_approval_cli",
                 *approval_tests._cli_args(wrapper),
             ),
             cwd=release_cwd,
@@ -1692,7 +1692,7 @@ def test_real_subprocess_pipe_pr42_through_pr47(tmp_path: Path) -> None:
             (
                 sys.executable,
                 "-m",
-                "app.api.rule_packs.iperammortamento_publication_release_cli",
+                "app.rule_packs.iperammortamento_publication_release_cli",
                 *_argv(
                     approval,
                     expected_outcome_sha256=expected_outcome_sha256,

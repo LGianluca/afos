@@ -16,15 +16,15 @@ from app.models.publication_readiness import (
     required_human_review_checklist,
 )
 from app.models.rule_pack_test import EditorialRuleTestSuiteV0
-from app.api.rule_packs import (
+from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.piemonte_publication_readiness import (
+from app.rule_packs.piemonte_publication_readiness import (
     build_piemonte_publication_readiness,
 )
-from app.api.rule_packs.publication_readiness_hashes import (
+from app.rule_packs.publication_readiness_hashes import (
     publication_readiness_bundle_record_sha256,
 )
 
@@ -74,9 +74,7 @@ def reviewed_bundle(tmp_path: Path) -> PublicationReadinessBundleV0:
         interpretation["status"] = "APPROVED"
         interpretation["reviewed_by"] = "SYNTHETIC.INDEPENDENT.REVIEWER"
         interpretation["decision_record_id"] = f"SYNTHETIC.INTERPRETATION.{index:03d}"
-    manifest_path.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     draft = validate_draft_rule_pack(root)
     documents = load_declared_candidate_documents(root, draft)
     by_path = {item.source_file: item.content for item in documents}
@@ -130,9 +128,7 @@ def test_models_are_strict_frozen_and_extra_forbid() -> None:
 def test_rehashed_catalog_tampering_is_rejected_by_invariants() -> None:
     payload = real_bundle().model_dump(mode="python", exclude={"readiness_bundle_sha256"})
     payload["declared_rule_count"] = 11
-    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **payload
-    )
+    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**payload)
     with pytest.raises(ValidationError):
         PublicationReadinessBundleV0.model_validate(payload)
 
@@ -140,9 +136,7 @@ def test_rehashed_catalog_tampering_is_rejected_by_invariants() -> None:
 def test_rehashed_review_catalog_tampering_is_rejected_by_invariants() -> None:
     payload = real_bundle().model_dump(mode="python", exclude={"readiness_bundle_sha256"})
     payload["interpretation_review_catalog"] = payload["interpretation_review_catalog"][:-1]
-    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **payload
-    )
+    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**payload)
     with pytest.raises(ValidationError):
         PublicationReadinessBundleV0.model_validate(payload)
 
@@ -150,9 +144,7 @@ def test_rehashed_review_catalog_tampering_is_rejected_by_invariants() -> None:
 def test_partial_official_metrics_and_downstream_digests_are_rejected() -> None:
     payload = real_bundle().model_dump(mode="python", exclude={"readiness_bundle_sha256"})
     payload["official_completed_case_count"] = 48
-    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **payload
-    )
+    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**payload)
     with pytest.raises(ValidationError):
         PublicationReadinessBundleV0.model_validate(payload)
 
@@ -172,9 +164,7 @@ def test_rehashed_readiness_finding_on_real_candidate_blocked_bundle_is_rejected
         message=FINDING_MESSAGES[ReadinessFindingCode.READINESS_REQUIREMENTS_NOT_MET],
     )
     payload["findings"] = (*payload["findings"], readiness_finding)
-    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **payload
-    )
+    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**payload)
     with pytest.raises(ValidationError):
         PublicationReadinessBundleV0.model_validate(payload)
 
@@ -192,16 +182,12 @@ def test_rehashed_missing_readiness_finding_for_final_metrics_gap_is_rejected(
     payload["official_direct_coverage_basis_points"] = 9_999
     payload["status"] = PublicationReadinessStatus.BLOCKED
     payload["findings"] = (readiness_finding,)
-    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **payload
-    )
+    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**payload)
     gap_bundle = PublicationReadinessBundleV0.model_validate(payload)
 
     missing = gap_bundle.model_dump(mode="python", exclude={"readiness_bundle_sha256"})
     missing["findings"] = ()
-    missing["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **missing
-    )
+    missing["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**missing)
     with pytest.raises(ValidationError):
         PublicationReadinessBundleV0.model_validate(missing)
 
@@ -265,8 +251,6 @@ def test_hash_coherent_state_machine_tampering_is_rejected(
         payload["publication_policy_satisfied"] = None
     else:
         payload["publication_policy_satisfied"] = False
-    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(
-        **payload
-    )
+    payload["readiness_bundle_sha256"] = publication_readiness_bundle_record_sha256(**payload)
     with pytest.raises(ValidationError):
         PublicationReadinessBundleV0.model_validate(payload)

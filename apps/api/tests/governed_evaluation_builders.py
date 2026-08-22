@@ -18,10 +18,10 @@ from app.models.governed_evaluation import (
     VerificationStatus,
 )
 from app.models.rules import FactSet
-from app.api.rule_packs.governed_evaluation_hashes import (
+from app.rule_packs.governed_evaluation_hashes import (
     governed_evidence_snapshot_record_sha256,
 )
-from app.api.rule_packs.iperammortamento_governed_evaluation import (
+from app.rule_packs.iperammortamento_governed_evaluation import (
     EXPECTED_ACTIVATED_ENTRY_SHA256,
     EXPECTED_ACTIVATED_REGISTRY_SHA256,
     EXPECTED_ACTIVATION_RECORD_SHA256,
@@ -31,7 +31,7 @@ from app.api.rule_packs.iperammortamento_governed_evaluation import (
     EXPECTED_RESOLUTION_RECORD_SHA256,
     IperammortamentoGovernedEvaluationInputV1,
 )
-from app.api.rule_packs.release_registry_resolution_v2 import (
+from app.rule_packs.release_registry_resolution_v2 import (
     RulePackReleaseResolutionRecordV2,
     resolution_record_v2_sha256,
 )

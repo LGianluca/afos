@@ -10,9 +10,10 @@ import pytest
 from fastapi import FastAPI
 from starlette import exceptions as starlette_exceptions
 
-from app.api.v1.routers.auth import SESSION_COOKIE_NAME
 from app.api.v1.errors.projects import ProjectApiErrorCode, project_error_spec
-from app.api.v1.routers.project import create_project_router
+from app.api.v1.routers.auth import SESSION_COOKIE_NAME
+from app.api.v1.routers.projects import create_project_router
+from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 from app.services.authentication import (
     AuthenticatedPrincipal,
     AuthenticatedUser,
@@ -28,7 +29,6 @@ from app.services.projects import (
     ProjectStatus,
 )
 from app.services.tenancy import Actor
-from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 
 StarletteDeprecationWarning = getattr(
     starlette_exceptions,

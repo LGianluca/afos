@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from rule_pack_builders import write_pack
 
-from app.api.rule_packs import (
+from app.rule_packs import (
     EditorialBoundaryError,
     IssueCode,
     LoaderLimits,
@@ -14,7 +14,7 @@ from app.api.rule_packs import (
     parse_editorial_yaml,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.loader import validate_relative_path
+from app.rule_packs.loader import validate_relative_path
 
 
 def parse(content: bytes):
@@ -30,7 +30,7 @@ def test_inspects_valid_draft_pack_root(tmp_path: Path) -> None:
 def test_rejects_pack_root_symlink(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = write_pack(tmp_path / "pack")
     monkeypatch.setattr(
-        "app.api.rule_packs.loader._is_link_or_reparse", lambda path: path == root.absolute()
+        "app.rule_packs.loader._is_link_or_reparse", lambda path: path == root.absolute()
     )
     with pytest.raises(EditorialBoundaryError) as raised:
         inspect_rule_pack_root(root)
@@ -121,7 +121,7 @@ def test_load_editorial_document_rejects_root_symlink(
 ) -> None:
     root = write_pack(tmp_path / "pack")
     monkeypatch.setattr(
-        "app.api.rule_packs.loader._is_link_or_reparse", lambda path: path == root.absolute()
+        "app.rule_packs.loader._is_link_or_reparse", lambda path: path == root.absolute()
     )
     with pytest.raises(EditorialBoundaryError) as raised:
         load_editorial_document(root, "manifest.yaml")

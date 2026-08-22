@@ -23,8 +23,8 @@ from app.models.publication_policy import (
     PublicationPolicyV0,
     PublicationPolicyViolationCode,
 )
-from app.api.rule_packs import evaluate_publication_policy
-from app.api.rule_packs.publication_policy_hashes import (
+from app.rule_packs import evaluate_publication_policy
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
     publication_policy_record_sha256,
 )
@@ -56,9 +56,7 @@ def rehash_policy(payload: dict[str, object]) -> dict[str, object]:
 def rehash_evaluation(payload: dict[str, object]) -> dict[str, object]:
     changed = copy.deepcopy(payload)
     changed.pop("policy_evaluation_sha256", None)
-    changed["policy_evaluation_sha256"] = publication_policy_evaluation_record_sha256(
-        **changed
-    )
+    changed["policy_evaluation_sha256"] = publication_policy_evaluation_record_sha256(**changed)
     return changed
 
 
@@ -141,9 +139,7 @@ def test_evaluation_models_are_frozen_extra_forbid_and_round_trip(tmp_path: Path
         "policy-scope",
     ),
 )
-def test_hash_coherent_evaluation_attacks_are_rejected(
-    tmp_path: Path, attack: str
-) -> None:
+def test_hash_coherent_evaluation_attacks_are_rejected(tmp_path: Path, attack: str) -> None:
     payload = evaluation_for(tmp_path).model_dump(mode="json")
     if attack == "decision":
         payload["decision"] = "NOT_SATISFIED"
@@ -169,9 +165,7 @@ def test_hash_coherent_evaluation_attacks_are_rejected(
         payload["policy"]["minimum_direct_coverage_basis_points"] = 1
         payload["policy"] = rehash_policy(payload["policy"])
     elif attack == "duplicate-evidence":
-        payload["evidence"]["per_rule"].append(
-            copy.deepcopy(payload["evidence"]["per_rule"][0])
-        )
+        payload["evidence"]["per_rule"].append(copy.deepcopy(payload["evidence"]["per_rule"][0]))
     elif attack == "policy-threshold":
         payload["policy"]["minimum_direct_cases_per_rule"] = 2
         payload["policy"] = rehash_policy(payload["policy"])
@@ -181,9 +175,7 @@ def test_hash_coherent_evaluation_attacks_are_rejected(
         payload["policy"] = rehash_policy(payload["policy"])
         payload["policy_sha256"] = payload["policy"]["policy_sha256"]
     with pytest.raises(ValidationError):
-        PublicationPolicyEvaluation.model_validate_json(
-            json.dumps(rehash_evaluation(payload))
-        )
+        PublicationPolicyEvaluation.model_validate_json(json.dumps(rehash_evaluation(payload)))
 
 
 def test_evaluation_hash_tampering_and_noncanonical_timestamp_are_rejected(
@@ -197,9 +189,7 @@ def test_evaluation_hash_tampering_and_noncanonical_timestamp_are_rejected(
     payload = evaluation.model_dump(mode="json")
     payload["evaluated_at"] = "2026-07-31T12:00:00+00:00"
     with pytest.raises(ValidationError):
-        PublicationPolicyEvaluation.model_validate_json(
-            json.dumps(rehash_evaluation(payload))
-        )
+        PublicationPolicyEvaluation.model_validate_json(json.dumps(rehash_evaluation(payload)))
 
 
 def test_satisfied_with_violation_and_not_satisfied_without_violation_are_rejected(
@@ -215,15 +205,11 @@ def test_satisfied_with_violation_and_not_satisfied_without_violation_are_reject
         }
     ]
     with pytest.raises(ValidationError):
-        PublicationPolicyEvaluation.model_validate_json(
-            json.dumps(rehash_evaluation(payload))
-        )
+        PublicationPolicyEvaluation.model_validate_json(json.dumps(rehash_evaluation(payload)))
     payload = evaluation.model_dump(mode="json")
     payload["decision"] = PublicationPolicyDecision.NOT_SATISFIED.value
     with pytest.raises(ValidationError):
-        PublicationPolicyEvaluation.model_validate_json(
-            json.dumps(rehash_evaluation(payload))
-        )
+        PublicationPolicyEvaluation.model_validate_json(json.dumps(rehash_evaluation(payload)))
 
 
 def test_outcome_state_machine_and_static_blocking_finding(tmp_path: Path) -> None:
@@ -275,13 +261,9 @@ def test_unordered_violations_and_evidence_are_rejected(tmp_path: Path) -> None:
     payload = outcome.evaluation.model_dump(mode="json")
     payload["violations"].reverse()
     with pytest.raises(ValidationError, match="unique and ordered"):
-        PublicationPolicyEvaluation.model_validate_json(
-            json.dumps(rehash_evaluation(payload))
-        )
+        PublicationPolicyEvaluation.model_validate_json(json.dumps(rehash_evaluation(payload)))
 
     payload = outcome.evaluation.model_dump(mode="json")
     payload["evidence"]["per_rule"].reverse()
     with pytest.raises(ValidationError, match="unique and ordered"):
-        PublicationPolicyEvaluation.model_validate_json(
-            json.dumps(rehash_evaluation(payload))
-        )
+        PublicationPolicyEvaluation.model_validate_json(json.dumps(rehash_evaluation(payload)))

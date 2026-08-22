@@ -14,7 +14,7 @@ from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationReasonCode,
     PreEligibilityEvaluationStatus,
 )
-from app.api.rule_packs import evaluate_pre_eligibility_case
+from app.rule_packs import evaluate_pre_eligibility_case
 
 
 def _completed():
@@ -65,7 +65,7 @@ def test_state_machine_rejects_contradictions():
 def test_recalculated_hash_cannot_hide_runtime_binding_mismatch():
     evaluation = _completed().evaluation
     assert evaluation is not None
-    from app.api.rule_packs.pre_eligibility_evaluation_hashes import (
+    from app.rule_packs.pre_eligibility_evaluation_hashes import (
         pre_eligibility_evaluation_record_sha256,
     )
 
@@ -87,7 +87,7 @@ def test_recalculated_hash_cannot_hide_runtime_binding_mismatch():
 def test_recalculated_hash_cannot_hide_measure_runtime_mismatch(field, value):
     evaluation = _completed().evaluation
     assert evaluation is not None
-    from app.api.rule_packs.pre_eligibility_evaluation_hashes import (
+    from app.rule_packs.pre_eligibility_evaluation_hashes import (
         pre_eligibility_evaluation_record_sha256,
     )
 
@@ -158,7 +158,7 @@ def test_prepared_at_accepts_only_semantically_valid_canonical_utc():
 def test_prepared_at_rejects_invalid_timestamp_even_with_recalculated_hash(invalid):
     evaluation = _completed().evaluation
     assert evaluation is not None
-    from app.api.rule_packs.pre_eligibility_evaluation_hashes import (
+    from app.rule_packs.pre_eligibility_evaluation_hashes import (
         pre_eligibility_evaluation_record_sha256,
     )
 

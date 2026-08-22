@@ -27,8 +27,8 @@ from app.models.runner import (
     aggregate_result_mismatches,
     build_coverage,
 )
-from app.api.rule_packs import run_candidate_tests
-from app.api.rule_packs.runner_hashes import test_report_record_sha256 as report_record_sha256
+from app.rule_packs import run_candidate_tests
+from app.rule_packs.runner_hashes import test_report_record_sha256 as report_record_sha256
 from app.rules import EvaluationContext, aggregate_results
 
 

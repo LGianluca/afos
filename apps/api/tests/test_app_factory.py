@@ -16,7 +16,7 @@ from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     RegistryAdapterErrorCode,
 )
-from app.api.v1.routers.registry_provider import StaticRegistryProvider
+from app.api.v1.dependencies import StaticRegistryProvider
 from app.main import (
     GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE,
     REGISTRY_PATH_ENVIRONMENT_VARIABLE,
@@ -160,9 +160,7 @@ def test_configured_bootstrap_supports_each_registry_independently_and_together(
     assert only_legacy.post(V2_URL, json=v2_body).status_code == 503
 
     only_governed = TestClient(
-        create_configured_app(
-            {GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE: str(governed_path)}
-        )
+        create_configured_app({GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE: str(governed_path)})
     )
     assert post(only_governed).status_code == 503
     governed_response = only_governed.post(V2_URL, json=v2_body)
@@ -240,9 +238,7 @@ def test_configured_bootstrap_rejects_cross_version_registries(tmp_path: Path) -
         assert raised.value.code is RegistryAdapterErrorCode.REGISTRY_INCOHERENT
 
 
-@pytest.mark.parametrize(
-    "configured_path", ["", " \t\r\n", "relative.json", "bad\x00path"]
-)
+@pytest.mark.parametrize("configured_path", ["", " \t\r\n", "relative.json", "bad\x00path"])
 @pytest.mark.parametrize(
     "variable",
     [REGISTRY_PATH_ENVIRONMENT_VARIABLE, GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE],
@@ -254,7 +250,8 @@ def test_each_environment_path_rejects_invalid_text(variable, configured_path) -
 
 
 def test_only_relevant_loaders_run_and_first_loader_failure_stops_bootstrap(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import app.main as composition
 
@@ -270,9 +267,7 @@ def test_only_relevant_loaders_run_and_first_loader_failure_stops_bootstrap(
         raise AssertionError("governed loader must not run")
 
     monkeypatch.setattr(composition, "load_release_registry_json_file", load_legacy)
-    monkeypatch.setattr(
-        composition, "load_governed_release_registry_json_file", reject_governed
-    )
+    monkeypatch.setattr(composition, "load_governed_release_registry_json_file", reject_governed)
     create_configured_app({REGISTRY_PATH_ENVIRONMENT_VARIABLE: "C:/legacy.json"})
     assert calls == ["v0"]
 
@@ -290,12 +285,8 @@ def test_only_relevant_loaders_run_and_first_loader_failure_stops_bootstrap(
         return governed
 
     monkeypatch.setattr(composition, "load_release_registry_json_file", reject_legacy)
-    monkeypatch.setattr(
-        composition, "load_governed_release_registry_json_file", load_governed
-    )
-    create_configured_app(
-        {GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE: "C:/governed.json"}
-    )
+    monkeypatch.setattr(composition, "load_governed_release_registry_json_file", load_governed)
+    create_configured_app({GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE: "C:/governed.json"})
     assert calls == ["v1"]
 
     calls.clear()
@@ -350,9 +341,7 @@ def test_foreign_loader_failures_are_sanitized_and_no_partial_app_is_created(
         raise RuntimeError(marker)
 
     monkeypatch.setattr(composition, "load_release_registry_json_file", load_legacy)
-    monkeypatch.setattr(
-        composition, "load_governed_release_registry_json_file", explode_governed
-    )
+    monkeypatch.setattr(composition, "load_governed_release_registry_json_file", explode_governed)
     with pytest.raises(RegistryAdapterError) as raised:
         create_configured_app(
             {
@@ -444,9 +433,7 @@ def test_file_is_read_once_and_changes_after_bootstrap_have_no_effect(
         return original_open(target, flags)
 
     monkeypatch.setattr(os, "open", counted_open)
-    application = create_configured_app(
-        {REGISTRY_PATH_ENVIRONMENT_VARIABLE: str(path)}
-    )
+    application = create_configured_app({REGISTRY_PATH_ENVIRONMENT_VARIABLE: str(path)})
     assert opens == 1
     path.write_bytes(b"not a registry")
     client = TestClient(application)

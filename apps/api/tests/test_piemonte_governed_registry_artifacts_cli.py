@@ -13,8 +13,8 @@ import test_piemonte_publication_release_cli as release_fixture
 from fastapi.testclient import TestClient
 from rule_pack_builders import runtime_fact_set
 
-import app.api.rule_packs.case_intake as case_intake_workflow
-import app.api.rule_packs.piemonte_governed_registry_artifacts_cli as cli
+import app.rule_packs.case_intake as case_intake_workflow
+import app.rule_packs.piemonte_governed_registry_artifacts_cli as cli
 from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     load_governed_release_registry_json_file,
@@ -35,18 +35,18 @@ from app.models.case_intake import (
 )
 from app.models.release_registry import RulePackReleaseActivationStatus
 from app.models.rules import EvaluationContext, PredicateApplicability
-from app.api.rule_packs.case_intake_hashes import (
+from app.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from app.api.rule_packs.release_governance import build_publication_release_v1
-from app.api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_governance import build_publication_release_v1
+from app.rule_packs.release_registry_governance import (
     ResolutionStatusV1,
     RulePackReleaseRegistryV1,
     RulePackReleaseResolutionRequestV1,
     resolve_executable_rule_pack_v1,
 )
-from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 PACK_ROOT = release_fixture.PACK_ROOT
 TEST_RELEASE_ID = "IT.PIE.VDPMI2026.0.2.1.RELEASE.TEST"

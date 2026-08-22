@@ -28,7 +28,7 @@ from app.models.approval_governance import (
 )
 from app.models.release_registry import RulePackReleaseActivationStatus
 from app.models.rules import EvaluationContext
-from app.api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_registry_governance import (
     NotFoundReasonV1,
     RegistryBlockingReasonV1,
     ResolutionStatusV1,
@@ -65,7 +65,7 @@ def artifacts(
     if approval_record_id == "approval-governance-001":
         approval = completed_governed_approval_record(candidate, report, policy, evaluation)
     else:
-        from app.api.rule_packs.approval_governance import evaluate_approval_governance
+        from app.rule_packs.approval_governance import evaluate_approval_governance
 
         outcome = evaluate_approval_governance(
             candidate,
@@ -87,7 +87,7 @@ def artifacts(
             candidate, report, policy, evaluation, approval
         )
     else:
-        from app.api.rule_packs.release_governance import build_publication_release_v1
+        from app.rule_packs.release_governance import build_publication_release_v1
 
         outcome = build_publication_release_v1(
             candidate,
@@ -195,7 +195,7 @@ def _v2_registry(entries, *, registry_id="governed-v2-registry-001"):
 
 def _rebind_release_pack_version(release, pack, *, pack_version, measure_version=None):
     from app.models.release_governance import ExecutableRulePackV1, RulePackReleaseV1
-    from app.api.rule_packs.release_governance_hashes import (
+    from app.rule_packs.release_governance_hashes import (
         executable_rule_pack_v1_record_sha256,
         rule_pack_release_v1_record_sha256,
     )
@@ -272,8 +272,8 @@ def test_provisional_resolves_only_when_explicitly_requested(tmp_path) -> None:
     from rule_pack_builders import valid_automated_review_evidence
 
     from app.models.approval_governance import GovernanceProfile
-    from app.api.rule_packs.approval_governance import evaluate_approval_governance
-    from app.api.rule_packs.release_governance import build_publication_release_v1
+    from app.rule_packs.approval_governance import evaluate_approval_governance
+    from app.rule_packs.release_governance import build_publication_release_v1
 
     candidate = prepared_candidate(tmp_path / "provisional-pack")
     report = completed_test_report(candidate)
@@ -391,8 +391,8 @@ def test_registry_rejects_governance_rewrite_without_new_approval(tmp_path) -> N
 
 
 def test_assurance_upgrades_create_new_immutable_chain_artifacts(tmp_path) -> None:
-    from app.api.rule_packs.approval_governance import evaluate_approval_governance
-    from app.api.rule_packs.release_governance import build_publication_release_v1
+    from app.rule_packs.approval_governance import evaluate_approval_governance
+    from app.rule_packs.release_governance import build_publication_release_v1
 
     candidate = prepared_candidate(tmp_path / "upgrade-pack")
     report = completed_test_report(candidate)

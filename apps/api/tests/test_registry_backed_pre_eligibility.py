@@ -8,7 +8,7 @@ from pre_eligibility_evaluation_builders import evaluation_inputs, rebound_snaps
 from pydantic import ValidationError
 from release_registry_builders import registry, registry_entry, release_artifacts
 
-import app.workflows.registry_backed_pre_eligibility as boundary
+import app.services.workflows.registry_backed_pre_eligibility as boundary
 from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityOutcome,
@@ -25,8 +25,8 @@ from app.models.release_registry import (
     RulePackReleaseResolutionStatus,
 )
 from app.models.rules import EvaluationContext
-from app.api.rule_packs.release_registry import resolve_executable_rule_pack
-from app.api.rule_packs.release_registry_hashes import (
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_record_sha256,
     rule_pack_release_resolution_record_sha256,
 )
@@ -49,12 +49,8 @@ def assert_no_partial_artifacts(outcome: RegistryBackedPreEligibilityOutcome) ->
 
 def test_completed_is_deterministic_immutable_and_fully_bound():
     snapshot, release_registry = inputs()
-    first = boundary.execute_registry_backed_pre_eligibility_workflow(
-        snapshot, release_registry
-    )
-    second = boundary.execute_registry_backed_pre_eligibility_workflow(
-        snapshot, release_registry
-    )
+    first = boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
+    second = boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     assert first == second
     assert first.status is RegistryBackedPreEligibilityStatus.COMPLETED
     assert first.resolution_record is not None
@@ -89,9 +85,7 @@ def test_resolution_request_is_derived_exactly_and_calls_are_exactly_once(monkey
 
     monkeypatch.setattr(boundary, "resolve_executable_rule_pack", capture_resolver)
     monkeypatch.setattr(boundary, "execute_pre_eligibility_workflow", capture_workflow)
-    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(
-        snapshot, release_registry
-    )
+    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     assert outcome.status is RegistryBackedPreEligibilityStatus.COMPLETED
     assert calls == {"resolver": 1, "workflow": 1}
 
@@ -99,11 +93,7 @@ def test_resolution_request_is_derived_exactly_and_calls_are_exactly_once(monkey
 def test_not_found_is_audit_bound_and_does_not_call_workflow(monkeypatch):
     snapshot, _ = inputs()
     inactive = registry(
-        (
-            registry_entry(
-                activation_status=RulePackReleaseActivationStatus.INACTIVE
-            ),
-        )
+        (registry_entry(activation_status=RulePackReleaseActivationStatus.INACTIVE),)
     )
     monkeypatch.setattr(
         boundary,
@@ -153,9 +143,7 @@ def test_same_measure_pack_identity_or_provenance_mismatch_blocks_before_workflo
         lambda *_args: pytest.fail("workflow must not be called"),
     )
     assert_no_partial_artifacts(
-        boundary.execute_registry_backed_pre_eligibility_workflow(
-            changed, release_registry
-        )
+        boundary.execute_registry_backed_pre_eligibility_workflow(changed, release_registry)
     )
 
 
@@ -238,9 +226,7 @@ def _forged_not_found_outcome(snapshot, release_registry):
     )
 
 
-def _assert_hostile_resolution_blocks(
-    monkeypatch, snapshot, release_registry, forged_outcome
-):
+def _assert_hostile_resolution_blocks(monkeypatch, snapshot, release_registry, forged_outcome):
     calls = {"resolver": 0, "workflow": 0}
 
     def hostile_resolver(*_args):
@@ -252,12 +238,8 @@ def _assert_hostile_resolution_blocks(
         pytest.fail("workflow must not be called")
 
     monkeypatch.setattr(boundary, "resolve_executable_rule_pack", hostile_resolver)
-    monkeypatch.setattr(
-        boundary, "execute_pre_eligibility_workflow", forbidden_workflow
-    )
-    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(
-        snapshot, release_registry
-    )
+    monkeypatch.setattr(boundary, "execute_pre_eligibility_workflow", forbidden_workflow)
+    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     assert_no_partial_artifacts(outcome)
     assert calls == {"resolver": 1, "workflow": 0}
 
@@ -266,21 +248,15 @@ def _assert_hostile_resolution_blocks(
     ("entry", "as_of"),
     [
         (
-            registry_entry(
-                activation_status=RulePackReleaseActivationStatus.INACTIVE
-            ),
+            registry_entry(activation_status=RulePackReleaseActivationStatus.INACTIVE),
             date(2026, 7, 31),
         ),
         (
-            registry_entry(
-                active_from=date(2026, 8, 1), active_to=date(2026, 12, 31)
-            ),
+            registry_entry(active_from=date(2026, 8, 1), active_to=date(2026, 12, 31)),
             date(2026, 7, 31),
         ),
         (
-            registry_entry(
-                active_from=date(2026, 7, 31), active_to=date(2026, 7, 31)
-            ),
+            registry_entry(active_from=date(2026, 7, 31), active_to=date(2026, 7, 31)),
             date(2026, 8, 1),
         ),
     ],
@@ -294,15 +270,11 @@ def test_hostile_resolved_for_non_applicable_entry_blocks_without_workflow(
         snapshot = rebound_snapshot(
             snapshot,
             as_of=as_of,
-            evaluation_context=EvaluationContext(
-                evaluation_id=snapshot.case_id, as_of=as_of
-            ),
+            evaluation_context=EvaluationContext(evaluation_id=snapshot.case_id, as_of=as_of),
         )
     release_registry = registry((entry,))
     forged = _forged_resolved_outcome(snapshot, release_registry, entry)
-    _assert_hostile_resolution_blocks(
-        monkeypatch, snapshot, release_registry, forged
-    )
+    _assert_hostile_resolution_blocks(monkeypatch, snapshot, release_registry, forged)
 
 
 def test_hostile_resolved_arbitrarily_selecting_one_of_two_applicable_entries_blocks(
@@ -313,17 +285,13 @@ def test_hostile_resolved_arbitrarily_selecting_one_of_two_applicable_entries_bl
     second = registry_entry(registry_entry_id="registry-entry-002")
     release_registry = registry((first, second))
     forged = _forged_resolved_outcome(snapshot, release_registry, first)
-    _assert_hostile_resolution_blocks(
-        monkeypatch, snapshot, release_registry, forged
-    )
+    _assert_hostile_resolution_blocks(monkeypatch, snapshot, release_registry, forged)
 
 
 def test_hostile_not_found_with_applicable_entry_blocks_without_workflow(monkeypatch):
     snapshot, release_registry = inputs()
     forged = _forged_not_found_outcome(snapshot, release_registry)
-    _assert_hostile_resolution_blocks(
-        monkeypatch, snapshot, release_registry, forged
-    )
+    _assert_hostile_resolution_blocks(monkeypatch, snapshot, release_registry, forged)
 
 
 def _registry_with_foreign_global_overlap(*, include_target: bool):
@@ -356,9 +324,7 @@ def test_hostile_not_found_with_foreign_global_overlap_blocks_without_workflow(
     snapshot, _ = inputs()
     release_registry = _registry_with_foreign_global_overlap(include_target=False)
     forged = _forged_not_found_outcome(snapshot, release_registry)
-    _assert_hostile_resolution_blocks(
-        monkeypatch, snapshot, release_registry, forged
-    )
+    _assert_hostile_resolution_blocks(monkeypatch, snapshot, release_registry, forged)
 
 
 def test_hostile_resolved_with_foreign_global_overlap_blocks_without_workflow(
@@ -367,14 +333,10 @@ def test_hostile_resolved_with_foreign_global_overlap_blocks_without_workflow(
     snapshot, _ = inputs()
     release_registry = _registry_with_foreign_global_overlap(include_target=True)
     target = next(
-        entry
-        for entry in release_registry.entries
-        if entry.measure_id == snapshot.measure_id
+        entry for entry in release_registry.entries if entry.measure_id == snapshot.measure_id
     )
     forged = _forged_resolved_outcome(snapshot, release_registry, target)
-    _assert_hostile_resolution_blocks(
-        monkeypatch, snapshot, release_registry, forged
-    )
+    _assert_hostile_resolution_blocks(monkeypatch, snapshot, release_registry, forged)
 
 
 def test_sensitive_resolver_exception_is_sanitized_without_workflow(monkeypatch):
@@ -390,9 +352,7 @@ def test_sensitive_resolver_exception_is_sanitized_without_workflow(monkeypatch)
         "execute_pre_eligibility_workflow",
         lambda *_args: pytest.fail("workflow must not be called"),
     )
-    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(
-        snapshot, release_registry
-    )
+    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     assert_no_partial_artifacts(outcome)
     assert marker not in outcome.model_dump_json()
 
@@ -409,9 +369,7 @@ def test_sensitive_resolver_exception_is_sanitized_without_workflow(monkeypatch)
         {"draft_pack_semantic_sha256": "d" * 64},
     ],
 )
-def test_hash_coherent_semantically_manipulated_resolution_blocks(
-    monkeypatch, changes
-):
+def test_hash_coherent_semantically_manipulated_resolution_blocks(monkeypatch, changes):
     snapshot, release_registry = inputs()
     resolved = _resolved_outcome(snapshot, release_registry)
     changed_record = _rebound_record(resolved.resolution_record, **changes)
@@ -425,16 +383,12 @@ def test_hash_coherent_semantically_manipulated_resolution_blocks(
         lambda *_args: pytest.fail("workflow must not be called"),
     )
     assert_no_partial_artifacts(
-        boundary.execute_registry_backed_pre_eligibility_workflow(
-            snapshot, release_registry
-        )
+        boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     )
 
 
 @pytest.mark.parametrize("field", ["release_sha256", "executable_rule_pack_sha256"])
-def test_release_and_executable_hash_mismatch_in_resolution_is_blocked(
-    monkeypatch, field
-):
+def test_release_and_executable_hash_mismatch_in_resolution_is_blocked(monkeypatch, field):
     snapshot, release_registry = inputs()
     resolved = _resolved_outcome(snapshot, release_registry)
     changed = _rebound_record(resolved.resolution_record, **{field: "d" * 64})
@@ -448,9 +402,7 @@ def test_release_and_executable_hash_mismatch_in_resolution_is_blocked(
         lambda *_args: pytest.fail("workflow must not be called"),
     )
     assert_no_partial_artifacts(
-        boundary.execute_registry_backed_pre_eligibility_workflow(
-            snapshot, release_registry
-        )
+        boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     )
 
 
@@ -458,9 +410,7 @@ def test_release_and_executable_hash_mismatch_in_resolution_is_blocked(
 def test_foreign_proxy_inputs_are_exact_type_rejected(hostile):
     snapshot, release_registry = inputs()
     assert_no_partial_artifacts(
-        boundary.execute_registry_backed_pre_eligibility_workflow(
-            hostile, release_registry
-        )
+        boundary.execute_registry_backed_pre_eligibility_workflow(hostile, release_registry)
     )
     assert_no_partial_artifacts(
         boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, hostile)
@@ -477,17 +427,13 @@ def test_subclass_constructed_property_and_serialization_hostility_are_sanitized
 
     subclass = SnapshotSubclass.model_validate_json(snapshot.model_dump_json())
     assert_no_partial_artifacts(
-        boundary.execute_registry_backed_pre_eligibility_workflow(
-            subclass, release_registry
-        )
+        boundary.execute_registry_backed_pre_eligibility_workflow(subclass, release_registry)
     )
     constructed = PreEligibilityCaseSnapshot.model_construct(
         **{**snapshot.__dict__, "evaluation_context": object()}
     )
     assert_no_partial_artifacts(
-        boundary.execute_registry_backed_pre_eligibility_workflow(
-            constructed, release_registry
-        )
+        boundary.execute_registry_backed_pre_eligibility_workflow(constructed, release_registry)
     )
 
     marker = "C:/customer/private-offer.pdf"
@@ -496,9 +442,7 @@ def test_subclass_constructed_property_and_serialization_hostility_are_sanitized
         raise RuntimeError(marker)
 
     monkeypatch.setattr(PreEligibilityCaseSnapshot, "model_dump_json", explode)
-    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(
-        snapshot, release_registry
-    )
+    outcome = boundary.execute_registry_backed_pre_eligibility_workflow(snapshot, release_registry)
     assert_no_partial_artifacts(outcome)
     assert marker not in outcome.model_dump_json()
 
@@ -508,13 +452,16 @@ def test_workflow_exception_and_partial_result_are_sanitized(monkeypatch):
     marker = "C:/customer/private-offer.pdf"
     for hostile in (RuntimeError(marker), object()):
         if isinstance(hostile, Exception):
+
             def fail(*_args, error=hostile):
                 raise error
 
             replacement = fail
         else:
+
             def replacement(*_args, value=hostile):
                 return value
+
         monkeypatch.setattr(boundary, "execute_pre_eligibility_workflow", replacement)
         outcome = boundary.execute_registry_backed_pre_eligibility_workflow(
             snapshot, release_registry

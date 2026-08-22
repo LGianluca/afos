@@ -10,8 +10,8 @@ from pre_eligibility_api_builders import api_json, api_registry, maximal_api_env
 from release_registry_builders import registry, registry_entry
 
 from app.api.lib.request import MAX_API_REQUEST_BYTES
-from app.api.v1.pre_eligibility import create_pre_eligibility_router
-from app.api.v1.routers.registry_provider import StaticRegistryProvider
+from app.api.v1.dependencies import StaticRegistryProvider
+from app.api.v1.routers.pre_eligibility import create_pre_eligibility_router
 from app.main import create_app
 from app.models.release_registry import RulePackReleaseActivationStatus
 
@@ -44,7 +44,7 @@ def test_valid_request_completes_for_all_states_with_security_headers(value, sta
 
 
 def test_structurally_valid_workflow_block_is_http_200(monkeypatch):
-    import app.workflows.pre_eligibility as workflow
+    import app.services.workflows.pre_eligibility as workflow
 
     monkeypatch.setattr(workflow, "evaluate_pre_eligibility_case", lambda *_args: object())
     response = post_raw(api_json())
@@ -67,7 +67,7 @@ def test_not_found_is_http_200_with_only_its_audit_record():
 
 
 def test_application_service_exception_is_static_internal_error(monkeypatch):
-    import app.api.v1.pre_eligibility as route
+    import app.api.v1.routers.pre_eligibility as route
 
     marker = "C:/customer/private-service-input.pdf"
 
@@ -92,7 +92,7 @@ def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import app.services.pre_eligibility as service
-    import app.workflows.registry_backed_pre_eligibility as workflow
+    import app.services.workflows.registry_backed_pre_eligibility as workflow
 
     marker = "C:/private/resolver-or-serializer-marker.json"
 
@@ -120,11 +120,11 @@ def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
 
 def test_application_service_foreign_subclass_and_constructed_outputs_are_500(monkeypatch):
     import app.services.pre_eligibility as service
-    from app.api.v1.schemas import PreEligibilityApiRequest
+    from app.api.v1.schemas.pre_eligibility import PreEligibilityApiRequest
     from app.models.registry_backed_pre_eligibility import (
         RegistryBackedPreEligibilityOutcome,
     )
-    from app.workflows.registry_backed_pre_eligibility import (
+    from app.services.workflows.registry_backed_pre_eligibility import (
         execute_registry_backed_pre_eligibility_workflow,
     )
 
@@ -327,7 +327,7 @@ def test_present_provider_never_uses_truthiness_and_failure_remains_500() -> Non
 def test_absent_registry_provider_is_pre_body_static_503(
     body, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import app.api.v1.pre_eligibility as route
+    import app.api.v1.routers.pre_eligibility as route
 
     calls: list[str] = []
 
@@ -354,7 +354,7 @@ def test_absent_registry_provider_is_pre_body_static_503(
 def test_absent_registry_provider_precedes_headers_and_request_protocols(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.api.v1.pre_eligibility as route
+    import app.api.v1.routers.pre_eligibility as route
 
     marker = "private-request-protocol-marker"
 

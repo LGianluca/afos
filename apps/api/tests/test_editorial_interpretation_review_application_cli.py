@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from editorial_interpretation_review_application_builders import application_inputs
 
-import app.api.rule_packs.editorial_interpretation_review_application_cli as cli
+import app.rule_packs.editorial_interpretation_review_application_cli as cli
 from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewOutcome,
 )
@@ -23,9 +23,7 @@ def _files(
     outcomes: tuple[EditorialInterpretationReviewOutcome, ...] | None = None,
 ) -> tuple[Path, Path, Path]:
     root = tmp_path / "pack"
-    _draft, _documents, packet, record_set = application_inputs(
-        root, 3, outcomes=outcomes
-    )
+    _draft, _documents, packet, record_set = application_inputs(root, 3, outcomes=outcomes)
     packet_path = tmp_path / "packet.json"
     record_set_path = tmp_path / "record-set.json"
     packet_path.write_bytes(packet.model_dump_json().encode("utf-8"))
@@ -52,9 +50,7 @@ def _args(root: Path, packet: Path, record_set: Path) -> tuple[str, ...]:
     )
 
 
-def test_cli_emits_one_canonical_plan_and_writes_no_files(
-    tmp_path: Path, capsys
-) -> None:
+def test_cli_emits_one_canonical_plan_and_writes_no_files(tmp_path: Path, capsys) -> None:
     root, packet, record_set = _files(tmp_path)
     before = {
         path.relative_to(tmp_path): path.read_bytes()
@@ -63,17 +59,19 @@ def test_cli_emits_one_canonical_plan_and_writes_no_files(
     }
     assert cli.main(_args(root, packet, record_set)) == 0
     captured = capsys.readouterr()
-    plan = EditorialInterpretationReviewApplicationPlanV1.model_validate_json(
-        captured.out
-    )
+    plan = EditorialInterpretationReviewApplicationPlanV1.model_validate_json(captured.out)
     assert captured.err == ""
-    assert captured.out == json.dumps(
-        plan.model_dump(mode="json"),
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    ) + "\n"
+    assert (
+        captured.out
+        == json.dumps(
+            plan.model_dump(mode="json"),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        + "\n"
+    )
     assert len(captured.out.encode("utf-8")) <= cli.MAX_STDOUT_BYTES
     after = {
         path.relative_to(tmp_path): path.read_bytes()
@@ -83,9 +81,7 @@ def test_cli_emits_one_canonical_plan_and_writes_no_files(
     assert after == before
 
 
-def test_cli_returns_two_for_valid_non_approved_record_set(
-    tmp_path: Path, capsys
-) -> None:
+def test_cli_returns_two_for_valid_non_approved_record_set(tmp_path: Path, capsys) -> None:
     outcomes = (
         EditorialInterpretationReviewOutcome.APPROVED,
         EditorialInterpretationReviewOutcome.CHANGES_REQUESTED,
@@ -110,9 +106,7 @@ def test_cli_returns_two_for_valid_non_approved_record_set(
         b"\xff",
     ],
 )
-def test_cli_restricted_json_failures_are_static(
-    tmp_path: Path, capsys, content: bytes
-) -> None:
+def test_cli_restricted_json_failures_are_static(tmp_path: Path, capsys, content: bytes) -> None:
     root, packet, record_set = _files(tmp_path)
     packet.write_bytes(content)
     assert cli.main(_args(root, packet, record_set)) == 1
@@ -121,9 +115,7 @@ def test_cli_restricted_json_failures_are_static(
     assert captured.err == cli.STATIC_ERROR + "\n"
 
 
-def test_cli_rejects_duplicate_flags_relative_paths_and_hard_links(
-    tmp_path: Path, capsys
-) -> None:
+def test_cli_rejects_duplicate_flags_relative_paths_and_hard_links(tmp_path: Path, capsys) -> None:
     root, packet, record_set = _files(tmp_path)
     duplicate = list(_args(root, packet, record_set))
     duplicate[12] = "--plan-id"
@@ -143,9 +135,7 @@ def test_cli_rejects_duplicate_flags_relative_paths_and_hard_links(
     assert captured.err == cli.STATIC_ERROR + "\n"
 
 
-def test_cli_detects_post_read_identity_change(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_cli_detects_post_read_identity_change(tmp_path: Path, monkeypatch, capsys) -> None:
     root, packet, record_set = _files(tmp_path)
     original = cli.build_editorial_interpretation_review_application_plan
 
@@ -154,18 +144,14 @@ def test_cli_detects_post_read_identity_change(
         packet.write_bytes(packet.read_bytes() + b" ")
         return result
 
-    monkeypatch.setattr(
-        cli, "build_editorial_interpretation_review_application_plan", mutate
-    )
+    monkeypatch.setattr(cli, "build_editorial_interpretation_review_application_plan", mutate)
     assert cli.main(_args(root, packet, record_set)) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == cli.STATIC_ERROR + "\n"
 
 
-def test_cli_detects_manifest_change_after_plan(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_cli_detects_manifest_change_after_plan(tmp_path: Path, monkeypatch, capsys) -> None:
     root, packet, record_set = _files(tmp_path)
     original = cli.build_editorial_interpretation_review_application_plan
 
@@ -175,9 +161,7 @@ def test_cli_detects_manifest_change_after_plan(
         manifest.write_bytes(manifest.read_bytes() + b" ")
         return result
 
-    monkeypatch.setattr(
-        cli, "build_editorial_interpretation_review_application_plan", mutate
-    )
+    monkeypatch.setattr(cli, "build_editorial_interpretation_review_application_plan", mutate)
     assert cli.main(_args(root, packet, record_set)) == 1
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -203,9 +187,7 @@ def test_cli_uses_one_binary_stdout_write(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(sys, "stdout", _BinaryStdout(output))
     assert cli.main(_args(root, packet, record_set)) == 0
     assert output.writes == 1
-    EditorialInterpretationReviewApplicationPlanV1.model_validate_json(
-        output.getvalue()
-    )
+    EditorialInterpretationReviewApplicationPlanV1.model_validate_json(output.getvalue())
 
 
 @pytest.mark.parametrize("mode", ["short", "none", "exception"])

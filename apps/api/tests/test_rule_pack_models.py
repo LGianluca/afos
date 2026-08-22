@@ -11,7 +11,7 @@ from rule_pack_builders import (
     valid_source,
 )
 
-from app.api.models.rule_packs import (
+from app.models.rule_packs import (
     DraftRulePackManifest,
     EditorialEvidenceQualification,
     EditorialInterpretation,

@@ -6,22 +6,16 @@ from pathlib import Path
 import yaml
 
 from app.models.rules import RuleState
-from app.api.rule_packs import (
+from app.rule_packs import (
     load_declared_candidate_documents,
     prepare_candidate,
     run_candidate_tests,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.canonical import pack_projection, semantic_sha256
+from app.rule_packs.canonical import pack_projection, semantic_sha256
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-PACK_ROOT = (
-    REPOSITORY_ROOT
-    / "rule-packs"
-    / "it"
-    / "national"
-    / "iperammortamento-2026-2028"
-)
+PACK_ROOT = REPOSITORY_ROOT / "rule-packs" / "it" / "national" / "iperammortamento-2026-2028"
 MANIFEST_PATH = PACK_ROOT / "manifest.yaml"
 
 MANIFEST_RAW_SHA256 = "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
@@ -235,8 +229,7 @@ def test_exact_rule_mapping_versions_and_generic_routing() -> None:
 
     assert actual == EXPECTED_RULES
     assert all(
-        "country_of_production" not in item.rule.fact_path
-        for item in validation.compiled_rules
+        "country_of_production" not in item.rule.fact_path for item in validation.compiled_rules
     )
     assert not any("INV.005" in item.rule.id for item in validation.compiled_rules)
 
@@ -246,16 +239,19 @@ def test_every_qualified_fact_has_exact_fail_closed_policy() -> None:
     for compiled in validation.compiled_rules:
         rule = compiled.rule
         assert rule.requirement_evidence_policy is not None
-        assert tuple(
-            item.key
-            for item in rule.requirement_evidence_policy.allowed_qualifications
-        ) == QUALIFIED_PAIRS
+        assert (
+            tuple(item.key for item in rule.requirement_evidence_policy.allowed_qualifications)
+            == QUALIFIED_PAIRS
+        )
         if rule.applicability.mode == "predicate":
             assert rule.applicability.fact_path == "investment.normative_branch"
             assert rule.applicability_evidence_policy is not None
-            assert tuple(
-                item.key for item in rule.applicability_evidence_policy.allowed_qualifications
-            ) == QUALIFIED_PAIRS
+            assert (
+                tuple(
+                    item.key for item in rule.applicability_evidence_policy.allowed_qualifications
+                )
+                == QUALIFIED_PAIRS
+            )
         else:
             assert rule.applicability_evidence_policy is None
 
@@ -287,8 +283,7 @@ def test_direct_suites_reject_declarations_and_cover_conditional_transitions() -
     assert len(unqualified) == 17
     assert all(item.actual_result.state is RuleState.UNKNOWN for item in unqualified)
     assert all(
-        item.actual_result.reason_code.value == "EVIDENCE_NOT_QUALIFIED"
-        for item in unqualified
+        item.actual_result.reason_code.value == "EVIDENCE_NOT_QUALIFIED" for item in unqualified
     )
     assert all(len(item.actual_result.used_evidence_ids) >= 2 for item in unqualified)
 
@@ -300,12 +295,11 @@ def test_direct_suites_reject_declarations_and_cover_conditional_transitions() -
         assert by_id[f"{prefix}.APPLICABILITY-MISSING"].actual_result.reason_code.value == (
             "APPLICABILITY_UNDETERMINED"
         )
-        assert by_id[f"{prefix}.APPLICABILITY-CONFLICT"].actual_result.state.value == (
-            "CONFLICT"
+        assert by_id[f"{prefix}.APPLICABILITY-CONFLICT"].actual_result.state.value == ("CONFLICT")
+        assert (
+            by_id[f"{prefix}.APPLICABILITY-UNQUALIFIED"].actual_result.reason_code.value
+            == "EVIDENCE_NOT_QUALIFIED"
         )
-        assert by_id[
-            f"{prefix}.APPLICABILITY-UNQUALIFIED"
-        ].actual_result.reason_code.value == "EVIDENCE_NOT_QUALIFIED"
 
 
 def test_aggregate_suite_covers_routes_isolated_failures_and_unresolved_results() -> None:
@@ -399,12 +393,7 @@ def test_inventory_is_exact_and_has_no_orphan_yaml() -> None:
 
 def test_guardrail_documentation_and_aggregate_vectors_are_explicit() -> None:
     architecture = " ".join(
-        (
-            REPOSITORY_ROOT
-            / "docs"
-            / "architecture"
-            / "iperammortamento-2026-rules-v0.md"
-        )
+        (REPOSITORY_ROOT / "docs" / "architecture" / "iperammortamento-2026-rules-v0.md")
         .read_text(encoding="utf-8")
         .split()
     )

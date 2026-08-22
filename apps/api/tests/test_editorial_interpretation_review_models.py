@@ -16,7 +16,7 @@ from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
     EditorialInterpretationReviewRecordSetV1,
 )
-from app.api.rule_packs.editorial_interpretation_review import (
+from app.rule_packs.editorial_interpretation_review import (
     EditorialInterpretationReviewNotProducibleError,
 )
 
@@ -26,15 +26,18 @@ def test_packet_decision_and_record_set_round_trip(tmp_path: Path) -> None:
     decision = decision_for(packet, 0)
     record_set = record_set_for(packet)
 
-    assert EditorialInterpretationReviewPacketV1.model_validate_json(
-        packet.model_dump_json()
-    ) == packet
-    assert EditorialInterpretationReviewDecisionV1.model_validate_json(
-        decision.model_dump_json()
-    ) == decision
-    assert EditorialInterpretationReviewRecordSetV1.model_validate_json(
-        record_set.model_dump_json()
-    ) == record_set
+    assert (
+        EditorialInterpretationReviewPacketV1.model_validate_json(packet.model_dump_json())
+        == packet
+    )
+    assert (
+        EditorialInterpretationReviewDecisionV1.model_validate_json(decision.model_dump_json())
+        == decision
+    )
+    assert (
+        EditorialInterpretationReviewRecordSetV1.model_validate_json(record_set.model_dump_json())
+        == record_set
+    )
     assert record_set.status.value == "COMPLETED"
 
 

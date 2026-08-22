@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import app.api.rule_packs.piemonte_publication_approval as approval_module
-import app.api.rule_packs.piemonte_publication_approval_cli as cli_module
+import app.rule_packs.piemonte_publication_approval as approval_module
+import app.rule_packs.piemonte_publication_approval_cli as cli_module
 from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     ActorKind,
@@ -28,17 +28,17 @@ from app.models.approval_governance import (
 from app.models.piemonte_publication_approval import FinalReviewPacketV0
 from app.models.publication_readiness import PublicationReadinessStatus
 from app.models.rule_pack_test import EditorialRuleTestSuiteV0
-from app.api.rule_packs.approval_governance_hashes import (
+from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from app.api.rule_packs.candidate import (
+from app.rule_packs.candidate import (
     load_declared_candidate_documents,
     prepare_candidate,
 )
-from app.api.rule_packs.loader import parse_editorial_yaml
-from app.api.rule_packs.piemonte_publication_approval import (
+from app.rule_packs.loader import parse_editorial_yaml
+from app.rule_packs.piemonte_publication_approval import (
     PublicationApprovalInputError,
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
@@ -46,23 +46,23 @@ from app.api.rule_packs.piemonte_publication_approval import (
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from app.api.rule_packs.piemonte_publication_approval_cli import (
+from app.rule_packs.piemonte_publication_approval_cli import (
     MAX_STDIN_BYTES,
     _read_bounded_stdin,
 )
-from app.api.rule_packs.piemonte_publication_approval_cli import (
+from app.rule_packs.piemonte_publication_approval_cli import (
     main as cli_main,
 )
-from app.api.rule_packs.piemonte_publication_approval_hashes import (
+from app.rule_packs.piemonte_publication_approval_hashes import (
     final_review_packet_record_sha256,
 )
-from app.api.rule_packs.piemonte_publication_readiness import (
+from app.rule_packs.piemonte_publication_readiness import (
     build_piemonte_publication_policy,
     build_piemonte_publication_readiness,
 )
-from app.api.rule_packs.publication_policy import evaluate_publication_policy
-from app.api.rule_packs.runner import run_candidate_tests
-from app.api.rule_packs.validator import validate_draft_rule_pack
+from app.rule_packs.publication_policy import evaluate_publication_policy
+from app.rule_packs.runner import run_candidate_tests
+from app.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]
@@ -109,9 +109,7 @@ def chain():
         )
         for item in draft.manifest.test_vector_files
     )
-    readiness = build_piemonte_publication_readiness(
-        draft, documents, suites, **METADATA
-    ).bundle
+    readiness = build_piemonte_publication_readiness(draft, documents, suites, **METADATA).bundle
     candidate = prepare_candidate(
         draft,
         documents,
@@ -214,8 +212,7 @@ def test_real_piemonte_packet_is_deterministic_complete_and_golden(chain) -> Non
     assert packet.readiness_status is PublicationReadinessStatus.READY_FOR_HUMAN_REVIEW
     assert len(packet.rules) == len(packet.editorial_decision_references) == 12
     assert all(
-        item.lifecycle_status.value == "APPROVED"
-        for item in packet.editorial_decision_references
+        item.lifecycle_status.value == "APPROVED" for item in packet.editorial_decision_references
     )
     assert (
         packet.declared_case_count,
@@ -349,9 +346,10 @@ def test_only_full_human_confirmed_chain_produces_approval(chain) -> None:
     assert approved.approval_record.approval_record_sha256 == (
         "e4a13dadd1b50d19e64fd6313bed90e974eb3615fc704c17a451c85bd132baf4"
     )
-    assert ApprovalRecordV1.model_validate_json(
-        approved.approval_record.model_dump_json()
-    ) == approved.approval_record
+    assert (
+        ApprovalRecordV1.model_validate_json(approved.approval_record.model_dump_json())
+        == approved.approval_record
+    )
     for attestation in (None, human(packet, automated, decision=ApprovalDecision.REJECT)):
         blocked = approve(chain, automated, attestation)
         assert blocked.status is ApprovalGovernanceOutcomeStatus.BLOCKED
@@ -383,9 +381,7 @@ def test_record_isolately_rejects_packet_evidence_and_attestation_tampering(chai
             item = dict(changed[field][0])
             item["automated_evidence_sha256"] = "0" * 64
             changed[field] = (item,)
-        values = {
-            key: value for key, value in changed.items() if key != "approval_record_sha256"
-        }
+        values = {key: value for key, value in changed.items() if key != "approval_record_sha256"}
         changed["approval_record_sha256"] = approval_record_v1_record_sha256(**values)
         with pytest.raises(ValidationError):
             ApprovalRecordV1.model_validate(changed)
@@ -408,9 +404,7 @@ def test_approval_calls_generic_boundary_once_and_converts_hostile_exception(
         calls["approval"] += 1
         raise RuntimeError("SECRET hostile detail")
 
-    monkeypatch.setattr(
-        approval_module, "build_piemonte_final_review_packet", counted_packet
-    )
+    monkeypatch.setattr(approval_module, "build_piemonte_final_review_packet", counted_packet)
     monkeypatch.setattr(approval_module, "evaluate_approval_governance", hostile)
     outcome = approve(chain, automated, attestation)
     assert calls == {"packet": 1, "approval": 1}
@@ -466,9 +460,7 @@ def test_tampering_model_construct_subclass_and_recalculation_fail_closed(chain)
     class EvidenceSubclass(AutomatedReviewEvidenceV0):
         pass
 
-    evidence_subclass = EvidenceSubclass.model_validate(
-        valid_evidence.model_dump(mode="python")
-    )
+    evidence_subclass = EvidenceSubclass.model_validate(valid_evidence.model_dump(mode="python"))
     with pytest.raises(PublicationApprovalInputError):
         human(packet, evidence_subclass)
 
@@ -489,9 +481,7 @@ def test_renderer_is_pure_escaped_and_does_not_claim_human_review(chain) -> None
     assert "YEPA\\_RESEARCH\\_LLM\\_REVIEWER" in rendered
     assert "YEPA\\_RESEARCH\\_GIANLUCA\\_LAMMINO" in rendered
     with pytest.raises(ValidationError):
-        AutomatedReviewFinding(
-            finding_id="NOTE.HEADING", summary="safe\n# False human approval"
-        )
+        AutomatedReviewFinding(finding_id="NOTE.HEADING", summary="safe\n# False human approval")
 
 
 class _BinaryStdin:
@@ -572,42 +562,48 @@ def test_all_cli_commands_emit_only_expected_artifact_and_call_once(
             chunk_size=17,
         ),
     )
-    assert cli_main(
-        (
-            "packet",
-            "--packet-id",
-            packet.packet_id,
-            "--prepared-at",
-            packet.prepared_at,
-            "--prepared-by",
-            packet.prepared_by,
+    assert (
+        cli_main(
+            (
+                "packet",
+                "--packet-id",
+                packet.packet_id,
+                "--prepared-at",
+                packet.prepared_at,
+                "--prepared-by",
+                packet.prepared_by,
+            )
         )
-    ) == 0
+        == 0
+    )
     assert FinalReviewPacketV0.model_validate_json(capsys.readouterr().out) == packet
     assert packet_calls == 1
 
     monkeypatch.setattr(
         "sys.stdin", _BinaryStdin(_payload(packet=packet, findings=[]), chunk_size=11)
     )
-    assert cli_main(
-        (
-            "automated-evidence",
-            "--evidence-id",
-            "PIEMONTE.VDPMI2026.AUTOMATED-EVIDENCE.001",
-            "--reviewer-id",
-            "YEPA_RESEARCH_LLM_REVIEWER",
-            "--actor-kind",
-            "AUTOMATED_SYSTEM",
-            "--system-id",
-            "AFOS_REVIEW_PIPELINE",
-            "--model-id",
-            "synthetic-test-model",
-            "--assessment",
-            "APPROVE",
-            "--generated-at",
-            "2026-08-02T10:20:00Z",
+    assert (
+        cli_main(
+            (
+                "automated-evidence",
+                "--evidence-id",
+                "PIEMONTE.VDPMI2026.AUTOMATED-EVIDENCE.001",
+                "--reviewer-id",
+                "YEPA_RESEARCH_LLM_REVIEWER",
+                "--actor-kind",
+                "AUTOMATED_SYSTEM",
+                "--system-id",
+                "AFOS_REVIEW_PIPELINE",
+                "--model-id",
+                "synthetic-test-model",
+                "--assessment",
+                "APPROVE",
+                "--generated-at",
+                "2026-08-02T10:20:00Z",
+            )
         )
-    ) == 0
+        == 0
+    )
     automated = AutomatedReviewEvidenceV0.model_validate_json(capsys.readouterr().out)
 
     monkeypatch.setattr("sys.stdin", _BinaryStdin(_payload(packet=packet, evidence=automated)))
@@ -617,25 +613,28 @@ def test_all_cli_commands_emit_only_expected_artifact_and_call_once(
     assert rendered.count("# Piemonte publication verification") == 1
 
     monkeypatch.setattr("sys.stdin", _BinaryStdin(_payload(packet=packet, evidence=automated)))
-    assert cli_main(
-        (
-            "human-attestation",
-            "--attestation-id",
-            "PIEMONTE.VDPMI2026.HUMAN-ATTESTATION.001",
-            "--actor-id",
-            "YEPA_RESEARCH_GIANLUCA_LAMMINO",
-            "--actor-kind",
-            "HUMAN",
-            "--role",
-            "ACCOUNTABLE_PUBLISHER",
-            "--decision",
-            "APPROVE",
-            "--attested-at",
-            "2026-08-02T10:30:00Z",
-            "--decision-record-id",
-            "PIEMONTE.VDPMI2026.APPROVAL-DECISION.001",
+    assert (
+        cli_main(
+            (
+                "human-attestation",
+                "--attestation-id",
+                "PIEMONTE.VDPMI2026.HUMAN-ATTESTATION.001",
+                "--actor-id",
+                "YEPA_RESEARCH_GIANLUCA_LAMMINO",
+                "--actor-kind",
+                "HUMAN",
+                "--role",
+                "ACCOUNTABLE_PUBLISHER",
+                "--decision",
+                "APPROVE",
+                "--attested-at",
+                "2026-08-02T10:30:00Z",
+                "--decision-record-id",
+                "PIEMONTE.VDPMI2026.APPROVAL-DECISION.001",
+            )
         )
-    ) == 0
+        == 0
+    )
     attestation = HumanApprovalAttestationV0.model_validate_json(capsys.readouterr().out)
 
     monkeypatch.setattr(
@@ -654,17 +653,20 @@ def test_all_cli_commands_emit_only_expected_artifact_and_call_once(
             chunk_size=23,
         ),
     )
-    assert cli_main(
-        (
-            "approval",
-            "--approval-record-id",
-            "PIEMONTE.VDPMI2026.APPROVAL.001",
-            "--recorded-at",
-            "2026-08-02T10:35:00Z",
-            "--recorded-by",
-            "YEPA_RESEARCH_GIANLUCA_LAMMINO",
+    assert (
+        cli_main(
+            (
+                "approval",
+                "--approval-record-id",
+                "PIEMONTE.VDPMI2026.APPROVAL.001",
+                "--recorded-at",
+                "2026-08-02T10:35:00Z",
+                "--recorded-by",
+                "YEPA_RESEARCH_GIANLUCA_LAMMINO",
+            )
         )
-    ) == 0
+        == 0
+    )
     approval_output = json.loads(capsys.readouterr().out)
     assert approval_output["status"] == "COMPLETED"
     assert approval_output["approval_record"]["final_review_packet_sha256"] == (
@@ -683,41 +685,47 @@ def test_invalid_cli_input_makes_zero_boundary_calls(monkeypatch, capsys) -> Non
 
     monkeypatch.setattr(cli_module, "build_piemonte_final_review_packet", forbidden)
     monkeypatch.setattr("sys.stdin", _BinaryStdin(b"{}", chunk_size=1))
-    assert cli_main(
-        (
-            "packet",
-            "--packet-id",
-            "PACKET.001",
-            "--prepared-at",
-            "2026-08-02T10:15:00Z",
-            "--prepared-by",
-            "REVIEWER.001",
+    assert (
+        cli_main(
+            (
+                "packet",
+                "--packet-id",
+                "PACKET.001",
+                "--prepared-at",
+                "2026-08-02T10:15:00Z",
+                "--prepared-by",
+                "REVIEWER.001",
+            )
         )
-    ) == 1
+        == 1
+    )
     assert calls == 0
     assert capsys.readouterr().err == "piemonte publication approval input error\n"
 
     monkeypatch.setattr(cli_module, "build_piemonte_human_approval_attestation", forbidden)
     monkeypatch.setattr("sys.stdin", _BinaryStdin(b'{"packet":{},"evidence":null}'))
-    assert cli_main(
-        (
-            "human-attestation",
-            "--attestation-id",
-            "A.001",
-            "--actor-id",
-            "YEPA_RESEARCH_GIANLUCA_LAMMINO",
-            "--actor-kind",
-            "HUMAN",
-            "--role",
-            "ACCOUNTABLE_PUBLISHER",
-            "--decision",
-            "APPROVE",
-            "--attested-at",
-            "2026-08-02T10:30:00Z",
-            "--decision-record-id",
-            "D.001",
+    assert (
+        cli_main(
+            (
+                "human-attestation",
+                "--attestation-id",
+                "A.001",
+                "--actor-id",
+                "YEPA_RESEARCH_GIANLUCA_LAMMINO",
+                "--actor-kind",
+                "HUMAN",
+                "--role",
+                "ACCOUNTABLE_PUBLISHER",
+                "--decision",
+                "APPROVE",
+                "--attested-at",
+                "2026-08-02T10:30:00Z",
+                "--decision-record-id",
+                "D.001",
+            )
         )
-    ) == 1
+        == 1
+    )
     assert calls == 0
     assert capsys.readouterr().err == "piemonte publication approval input error\n"
 

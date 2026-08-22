@@ -15,12 +15,12 @@ from app.models.editorial_review import (
     EditorialReviewPacketOutcome,
     EditorialReviewPacketV0,
 )
-from app.api.rule_packs import (
+from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.editorial_review_hashes import (
+from app.rule_packs.editorial_review_hashes import (
     editorial_interpretation_snapshot_record_sha256,
     editorial_review_decision_record_sha256,
     editorial_review_packet_record_sha256,
@@ -62,7 +62,8 @@ def decision_for(index: int = 0) -> EditorialReviewDecisionV0:
     }
     digest = editorial_review_decision_record_sha256(**values)
     return EditorialReviewDecisionV0(
-        **values, decision_sha256=digest  # type: ignore[arg-type]
+        **values,
+        decision_sha256=digest,  # type: ignore[arg-type]
     )
 
 
@@ -151,9 +152,7 @@ def test_rehashed_packet_scope_tampering_is_rejected() -> None:
 
 @pytest.mark.parametrize("catalog", ["artifacts", "snapshots"])
 @pytest.mark.parametrize("variant", ["missing", "extra", "duplicate", "oversized"])
-def test_rehashed_packet_catalog_shape_tampering_is_rejected(
-    catalog: str, variant: str
-) -> None:
+def test_rehashed_packet_catalog_shape_tampering_is_rejected(catalog: str, variant: str) -> None:
     payload = real_packet().model_dump(mode="python", exclude={"packet_sha256"})
     field = "artifact_catalog" if catalog == "artifacts" else "interpretations"
     values = payload[field]
@@ -215,14 +214,10 @@ def _hash_coherent_binding_tampering(variant: str) -> dict[str, object]:
         snapshots[0]["linked_rule_semantic_sha256"] = "b" * 64
         rehash_snapshot(0)
     elif variant == "duplicate_semantic":
-        snapshots[0]["linked_rule_semantic_sha256"] = snapshots[1][
-            "linked_rule_semantic_sha256"
-        ]
+        snapshots[0]["linked_rule_semantic_sha256"] = snapshots[1]["linked_rule_semantic_sha256"]
         rehash_snapshot(0)
     elif variant == "other_rule_semantic":
-        snapshots[0]["linked_rule_semantic_sha256"], snapshots[1][
-            "linked_rule_semantic_sha256"
-        ] = (
+        snapshots[0]["linked_rule_semantic_sha256"], snapshots[1]["linked_rule_semantic_sha256"] = (
             snapshots[1]["linked_rule_semantic_sha256"],
             snapshots[0]["linked_rule_semantic_sha256"],
         )
@@ -259,6 +254,4 @@ def _hash_coherent_binding_tampering(variant: str) -> dict[str, object]:
 )
 def test_hash_coherent_packet_binding_tampering_is_rejected(variant: str) -> None:
     with pytest.raises(ValidationError):
-        EditorialReviewPacketV0.model_validate(
-            _hash_coherent_binding_tampering(variant)
-        )
+        EditorialReviewPacketV0.model_validate(_hash_coherent_binding_tampering(variant))

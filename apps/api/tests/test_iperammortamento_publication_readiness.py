@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import app.api.rule_packs.iperammortamento_publication_readiness as readiness
-import app.api.rule_packs.iperammortamento_publication_readiness_cli as readiness_cli
-import app.api.rule_packs.iperammortamento_runner as runner_boundary
+import app.rule_packs.iperammortamento_publication_readiness as readiness
+import app.rule_packs.iperammortamento_publication_readiness_cli as readiness_cli
+import app.rule_packs.iperammortamento_runner as runner_boundary
 from app.models.candidate import CandidatePreparationOutcome, PublicationCandidate
 from app.models.publication_policy import (
     BLOCKING_MESSAGES,
@@ -40,32 +40,32 @@ from app.models.runner import (
     TestRunReportStatus,
     build_coverage,
 )
-from app.api.rule_packs.candidate import load_declared_candidate_documents
-from app.api.rule_packs.candidate_hashes import artifact_set_sha256, candidate_record_sha256
-from app.api.rule_packs.iperammortamento_candidate_snapshot import (
+from app.rule_packs.candidate import load_declared_candidate_documents
+from app.rule_packs.candidate_hashes import artifact_set_sha256, candidate_record_sha256
+from app.rule_packs.iperammortamento_candidate_snapshot import (
     build_iperammortamento_candidate_snapshot,
 )
-from app.api.rule_packs.iperammortamento_publication_readiness import (
+from app.rule_packs.iperammortamento_publication_readiness import (
     IperammortamentoPublicationReadinessError,
     IperammortamentoReadinessReasonCode,
     build_iperammortamento_publication_readiness,
     readiness_sha256,
 )
-from app.api.rule_packs.iperammortamento_runner import (
+from app.rule_packs.iperammortamento_runner import (
     IperammortamentoRunnerEnvelope,
     IperammortamentoRunnerError,
     IperammortamentoRunnerReasonCode,
     run_iperammortamento_candidate_snapshot,
     validate_iperammortamento_runner_envelope,
 )
-from app.api.rule_packs.publication_policy_hashes import (
+from app.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
     publication_policy_record_sha256,
 )
-from app.api.rule_packs.runner_hashes import (
+from app.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
-from app.api.rule_packs.validator import validate_draft_rule_pack
+from app.rule_packs.validator import validate_draft_rule_pack
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = REPOSITORY_ROOT / "rule-packs/it/national/iperammortamento-2026-2028"
@@ -123,9 +123,7 @@ def successful_envelope(
 
 
 def _build(envelope: IperammortamentoRunnerEnvelope, **changes: str):
-    return build_iperammortamento_publication_readiness(
-        envelope, **{**METADATA, **changes}
-    )
+    return build_iperammortamento_publication_readiness(envelope, **{**METADATA, **changes})
 
 
 def _assert_code(
@@ -323,9 +321,7 @@ def test_sensitive_digests_use_constant_time_comparisons(
         EVALUATION_SHA256,
         READINESS_SHA256,
     }
-    actual = Counter(
-        pair for pair in compared if pair[0] in governed or pair[1] in governed
-    )
+    actual = Counter(pair for pair in compared if pair[0] in governed or pair[1] in governed)
     expected = Counter(
         {
             # Candidate/report include their historical pre-policy evaluation and
@@ -546,9 +542,7 @@ def test_pr44_digest_guard_map_is_exact_and_reason_aware() -> None:
     assert all(parameter.default is inspect.Parameter.empty for parameter in parameters.values())
     helper_tree = ast.parse(inspect.getsource(readiness._compare_digest_guarded))
     assert [
-        ast.unparse(node.func)
-        for node in ast.walk(helper_tree)
-        if isinstance(node, ast.Call)
+        ast.unparse(node.func) for node in ast.walk(helper_tree) if isinstance(node, ast.Call)
     ] == ["hmac.compare_digest"]
 
 
@@ -695,9 +689,12 @@ def test_public_validator_independently_rejects_rehashed_foreign_run_id(
         candidate=successful_envelope.candidate,
         test_report=changed_report,
     )
-    assert IperammortamentoRunnerEnvelope.model_validate_json(
-        changed.model_dump_json(warnings="error")
-    ) == changed
+    assert (
+        IperammortamentoRunnerEnvelope.model_validate_json(
+            changed.model_dump_json(warnings="error")
+        )
+        == changed
+    )
 
     with pytest.raises(IperammortamentoRunnerError) as raised:
         validate_iperammortamento_runner_envelope(
@@ -706,10 +703,7 @@ def test_public_validator_independently_rejects_rehashed_foreign_run_id(
             expected_executed_at="2026-08-17T11:31:00Z",
             expected_executed_by=ACTOR,
         )
-    assert (
-        raised.value.code
-        is IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH
-    )
+    assert raised.value.code is IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH
 
 
 def test_pr43_rejects_rehashed_foreign_run_id_after_exactly_one_runner_call(
@@ -721,9 +715,10 @@ def test_pr43_rejects_rehashed_foreign_run_id_after_exactly_one_runner_call(
         successful_envelope.test_report,
         run_id="IT.NAT.IPERAMM2026.RUN.FOREIGN",
     )
-    assert TestRunReport.model_validate_json(
-        changed_report.model_dump_json(warnings="error")
-    ) == changed_report
+    assert (
+        TestRunReport.model_validate_json(changed_report.model_dump_json(warnings="error"))
+        == changed_report
+    )
     calls = 0
 
     def substituted(*args, **kwargs):
@@ -741,10 +736,7 @@ def test_pr43_rejects_rehashed_foreign_run_id_after_exactly_one_runner_call(
             executed_at="2026-08-17T11:31:00Z",
             executed_by=ACTOR,
         )
-    assert (
-        raised.value.code
-        is IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH
-    )
+    assert raised.value.code is IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH
     assert calls == 1
 
 
@@ -760,9 +752,10 @@ def test_pr43_rejects_rehashed_report_candidate_sha_after_one_runner_call(
     )
     assert changed_report.candidate_sha256 == foreign_candidate_sha256
     assert changed_report.test_report_sha256 != REPORT_SHA256
-    assert TestRunReport.model_validate_json(
-        changed_report.model_dump_json(warnings="error")
-    ) == changed_report
+    assert (
+        TestRunReport.model_validate_json(changed_report.model_dump_json(warnings="error"))
+        == changed_report
+    )
     calls = 0
 
     def substituted(*args, **kwargs):
@@ -780,10 +773,7 @@ def test_pr43_rejects_rehashed_report_candidate_sha_after_one_runner_call(
             executed_at="2026-08-17T11:31:00Z",
             executed_by=ACTOR,
         )
-    assert (
-        raised.value.code
-        is IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH
-    )
+    assert raised.value.code is IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH
     assert calls == 1
 
 
@@ -952,9 +942,7 @@ def test_rehashed_pre_policy_invariant_mutations_hit_guard_or_strict_round_trip(
     elif mutation == "catalog":
         target = report.candidate_suites[0]
         changed_hash = hashlib.sha256(b"changed-suite").hexdigest()
-        changed_suite = target.model_copy(
-            update={"suite_semantic_sha256": changed_hash}
-        )
+        changed_suite = target.model_copy(update={"suite_semantic_sha256": changed_hash})
         rule_results = tuple(
             item.model_copy(update={"suite_semantic_sha256": changed_hash})
             if item.suite_id == target.suite_id
@@ -1030,17 +1018,13 @@ def test_rehashed_pre_policy_invariant_mutations_hit_guard_or_strict_round_trip(
         )
     else:
         target_kind = "AGGREGATE" if mutation == "counts" else "RULE"
-        removed = next(
-            item for item in report.candidate_suites if item.kind.value == target_kind
-        )
+        removed = next(item for item in report.candidate_suites if item.kind.value == target_kind)
         suites = tuple(item for item in report.candidate_suites if item is not removed)
         rule_results = tuple(
             item for item in report.rule_case_results if item.suite_id != removed.suite_id
         )
         aggregate_results = tuple(
-            item
-            for item in report.aggregate_case_results
-            if item.suite_id != removed.suite_id
+            item for item in report.aggregate_case_results if item.suite_id != removed.suite_id
         )
         total = len(rule_results) + len(aggregate_results)
         report = _rehash_report(
@@ -1065,9 +1049,7 @@ def test_rehashed_pre_policy_invariant_mutations_hit_guard_or_strict_round_trip(
         raise AssertionError("policy called")
 
     monkeypatch.setattr(readiness, "evaluate_publication_policy", forbidden)
-    assert TestRunReport.model_validate_json(
-        report.model_dump_json(warnings="error")
-    ) == report
+    assert TestRunReport.model_validate_json(report.model_dump_json(warnings="error")) == report
     if mutation != "status":
         # Catalog, rule-version, count and coverage changes are valid reports but
         # cannot form a valid envelope without a matching candidate mutation.
@@ -1084,9 +1066,12 @@ def test_rehashed_pre_policy_invariant_mutations_hit_guard_or_strict_round_trip(
         candidate=successful_envelope.candidate,
         test_report=report,
     )
-    assert IperammortamentoRunnerEnvelope.model_validate_json(
-        changed.model_dump_json(warnings="error")
-    ) == changed
+    assert (
+        IperammortamentoRunnerEnvelope.model_validate_json(
+            changed.model_dump_json(warnings="error")
+        )
+        == changed
+    )
     with pytest.raises(IperammortamentoPublicationReadinessError) as raised:
         _build(changed, expected_test_report_sha256=report.test_report_sha256)
     _assert_code(raised, code)
@@ -1190,9 +1175,7 @@ def test_rehashed_policy_evidence_tampering_is_rejected_after_one_call(
         per_rule = per_rule[1:]
     elif mutation == "added":
         per_rule.append(
-            type(per_rule[0])(
-                **{**per_rule[0].model_dump(mode="python"), "rule_id": "ZZZ.FOREIGN"}
-            )
+            type(per_rule[0])(**{**per_rule[0].model_dump(mode="python"), "rule_id": "ZZZ.FOREIGN"})
         )
     elif mutation == "rule_id":
         per_rule[0] = type(per_rule[0])(
@@ -1571,7 +1554,7 @@ def test_cli_accepts_exact_limit_and_rejects_one_more_byte_before_policy(
     (
         b'{"candidate":' + b"9" * 5_000 + b',"test_report":{}}',
         b'{"candidate":' + b"[" * 2_000 + b"0" + b"]" * 2_000 + b',"test_report":{}}',
-        b'{"candidate":[' + b"0," * 100_000 + b"0],\"test_report\":{}}",
+        b'{"candidate":[' + b"0," * 100_000 + b'0],"test_report":{}}',
     ),
     ids=("pathological_integer", "deep", "expansive"),
 )
@@ -1747,11 +1730,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     controlled_root = tmp_path / "controlled"
     controlled_api = controlled_root / "apps" / "api"
     controlled_pack = (
-        controlled_root
-        / "rule-packs"
-        / "it"
-        / "national"
-        / "iperammortamento-2026-2028"
+        controlled_root / "rule-packs" / "it" / "national" / "iperammortamento-2026-2028"
     )
     pr44_cwd = controlled_root / "run" / "pr44"
     shutil.copytree(
@@ -1774,7 +1753,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     candidate_args = (
         sys.executable,
         "-m",
-        "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
+        "app.rule_packs.iperammortamento_candidate_snapshot_cli",
         "--pack-root",
         str(controlled_pack),
         "--candidate-id",
@@ -1787,7 +1766,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     runner_args = (
         sys.executable,
         "-m",
-        "app.api.rule_packs.iperammortamento_runner_cli",
+        "app.rule_packs.iperammortamento_runner_cli",
         "--expected-candidate-id",
         CANDIDATE_ID,
         "--expected-candidate-sha256",
@@ -1802,7 +1781,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     readiness_args = (
         sys.executable,
         "-m",
-        "app.api.rule_packs.iperammortamento_publication_readiness_cli",
+        "app.rule_packs.iperammortamento_publication_readiness_cli",
         *_cli_args(),
     )
     pr42 = subprocess.run(
@@ -1853,9 +1832,11 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     evidence = outcome["publication_policy_outcome"]["evaluation"]["evidence"]
     assert len(report["candidate_rules"]) == len(evidence["per_rule"]) == 17
     assert len(report["candidate_suites"]) == 18
-    assert len(report["rule_case_results"]) == sum(
-        item["direct_case_count"] for item in evidence["per_rule"]
-    ) == 102
+    assert (
+        len(report["rule_case_results"])
+        == sum(item["direct_case_count"] for item in evidence["per_rule"])
+        == 102
+    )
     assert len(report["aggregate_case_results"]) == evidence["aggregate_case_count"] == 26
     assert report["total_case_count"] == report["passed_case_count"] == 128
     assert report["failed_case_count"] == 0

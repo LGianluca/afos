@@ -9,7 +9,7 @@ from pre_eligibility_evaluation_builders import (
     rebound_snapshot,
 )
 
-import app.api.rule_packs.pre_eligibility_evaluation as coordinator
+import app.rule_packs.pre_eligibility_evaluation as coordinator
 from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.pre_eligibility_evaluation import (
     FINDING_MESSAGES,
@@ -33,7 +33,7 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
-from app.api.rule_packs import evaluate_pre_eligibility_case
+from app.rule_packs import evaluate_pre_eligibility_case
 
 
 def _attrs(value):
@@ -57,7 +57,7 @@ def _report_values(report):
 
 
 def _rehashed_report(report, **changes):
-    from app.api.rule_packs.runtime_evaluation_hashes import (
+    from app.rule_packs.runtime_evaluation_hashes import (
         runtime_evaluation_report_record_sha256,
     )
 
@@ -438,7 +438,7 @@ def test_hash_coherent_runtime_rule_catalog_mismatch_is_rejected(monkeypatch, mo
     else:
         identities.reverse()
     values = {**_report_values(report), "evaluated_rules": tuple(identities)}
-    from app.api.rule_packs.runtime_evaluation_hashes import (
+    from app.rule_packs.runtime_evaluation_hashes import (
         runtime_evaluation_report_record_sha256,
     )
 
@@ -501,7 +501,7 @@ def test_runtime_available_evidence_mismatch_is_rejected(monkeypatch, mode):
     else:
         evidence = ("z-evidence", "a-evidence")
     values = {**_report_values(report), "available_evidence_ids": evidence}
-    from app.api.rule_packs.runtime_evaluation_hashes import (
+    from app.rule_packs.runtime_evaluation_hashes import (
         runtime_evaluation_report_record_sha256,
     )
 
@@ -545,11 +545,11 @@ def test_coordinator_calls_only_public_runtime_boundary(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("forbidden workflow called directly")
 
-    import app.api.rule_packs.approval as approval
-    import app.api.rule_packs.candidate as candidate
-    import app.api.rule_packs.publication_policy as publication_policy
-    import app.api.rule_packs.release as release
-    import app.api.rule_packs.runner as runner
+    import app.rule_packs.approval as approval
+    import app.rule_packs.candidate as candidate
+    import app.rule_packs.publication_policy as publication_policy
+    import app.rule_packs.release as release
+    import app.rule_packs.runner as runner
 
     monkeypatch.setattr(candidate, "prepare_candidate", forbidden)
     monkeypatch.setattr(runner, "run_candidate_tests", forbidden)

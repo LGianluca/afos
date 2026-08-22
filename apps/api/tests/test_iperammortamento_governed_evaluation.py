@@ -32,10 +32,10 @@ from governed_evaluation_builders import (
 from pydantic import ValidationError
 
 import app.models.governed_evaluation as governed_models
-import app.api.rule_packs.governed_evaluation as core
-import app.api.rule_packs.governed_evaluation_hashes as core_hashes
-import app.api.rule_packs.iperammortamento_governed_evaluation as boundary
-import app.api.rule_packs.iperammortamento_governed_evaluation_cli as cli
+import app.rule_packs.governed_evaluation as core
+import app.rule_packs.governed_evaluation_hashes as core_hashes
+import app.rule_packs.iperammortamento_governed_evaluation as boundary
+import app.rule_packs.iperammortamento_governed_evaluation_cli as cli
 from app.models.governed_evaluation import (
     EvidenceCompletenessReasonCode,
     EvidenceCompletenessState,
@@ -64,19 +64,19 @@ from app.models.rules import (
     RuleResult,
     RuleState,
 )
-from app.api.rule_packs.governed_evaluation import evaluate_governed_resolved_pack
-from app.api.rule_packs.governed_evaluation_hashes import (
+from app.rule_packs.governed_evaluation import evaluate_governed_resolved_pack
+from app.rule_packs.governed_evaluation_hashes import (
     governed_evaluated_fact_set_sha256,
     governed_evaluation_snapshot_record_sha256,
 )
-from app.api.rule_packs.iperammortamento_governed_evaluation import (
+from app.rule_packs.iperammortamento_governed_evaluation import (
     IperammortamentoGovernedEvaluationInputV1,
     IperammortamentoGovernedEvaluationOutcomeV1,
     IperammortamentoGovernedEvaluationReasonCode,
     IperammortamentoGovernedEvaluationStatus,
     evaluate_iperammortamento_governed_snapshot,
 )
-from app.api.rule_packs.iperammortamento_governed_registry_runtime import (
+from app.rule_packs.iperammortamento_governed_registry_runtime import (
     IperammortamentoAuthorizedResolutionOutcomeV1,
 )
 
@@ -1602,14 +1602,14 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
 
     approval_process, approval_payload = run_step(
         "PR46 approval",
-        "app.api.rule_packs.iperammortamento_publication_approval_cli",
+        "app.rule_packs.iperammortamento_publication_approval_cli",
         approval_tests._cli_args(approval_input),
         approval_input.model_dump_json(warnings="error").encode(),
         approval_tests.IperammortamentoPublicationApprovalOutcomeV1,
     )
     release_process, release_payload = run_step(
         "PR47 release",
-        "app.api.rule_packs.iperammortamento_publication_release_cli",
+        "app.rule_packs.iperammortamento_publication_release_cli",
         release_tests._argv(None, **release_tests.APPROVED_ANCHORS),
         approval_process.stdout,
         release_tests.PublicationReleaseOutcomeV1,
@@ -1625,28 +1625,28 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
     ).encode()
     registry_process, registry_payload = run_step(
         "PR48 registry",
-        "app.api.rule_packs.iperammortamento_governed_registry_cli",
+        "app.rule_packs.iperammortamento_governed_registry_cli",
         registry_tests._cli_args(),
         registry_input,
         pr49_tests.RulePackReleaseRegistryV2,
     )
     activation_process, activation_payload = run_step(
         "PR49 activation",
-        "app.api.rule_packs.iperammortamento_registry_activation_cli",
+        "app.rule_packs.iperammortamento_registry_activation_cli",
         pr49_tests._activation_cli_args(),
         registry_process.stdout,
         pr49_tests.RulePackReleaseActivationOutcomeV1,
     )
     not_found_process, not_found = run_step(
         "PR49 NOT_FOUND",
-        "app.api.rule_packs.iperammortamento_registry_resolution_cli",
+        "app.rule_packs.iperammortamento_registry_resolution_cli",
         pr49_tests._resolution_cli_args(activation_payload, "2026-08-19T23:59:59Z"),
         activation_process.stdout,
         IperammortamentoAuthorizedResolutionOutcomeV1,
     )
     resolution_process, resolution_payload = run_step(
         "PR49 RESOLVED",
-        "app.api.rule_packs.iperammortamento_registry_resolution_cli",
+        "app.rule_packs.iperammortamento_registry_resolution_cli",
         pr49_tests._resolution_cli_args(activation_payload, "2026-08-20T00:00:00Z"),
         activation_process.stdout,
         IperammortamentoAuthorizedResolutionOutcomeV1,
@@ -1663,7 +1663,7 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
     ).encode()
     evaluation_process, evaluation_payload = run_step(
         "PR50 evaluation",
-        "app.api.rule_packs.iperammortamento_governed_evaluation_cli",
+        "app.rule_packs.iperammortamento_governed_evaluation_cli",
         _args(),
         evaluation_input,
         IperammortamentoGovernedEvaluationOutcomeV1,

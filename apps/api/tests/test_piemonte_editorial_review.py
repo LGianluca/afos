@@ -11,8 +11,8 @@ from piemonte_editorial_review_builders import build_pre_application_pack
 from pydantic import ValidationError
 from test_editorial_review_models import _hash_coherent_binding_tampering
 
-import app.api.rule_packs.piemonte_editorial_review as workflow
-import app.api.rule_packs.piemonte_editorial_review_cli as cli
+import app.rule_packs.piemonte_editorial_review as workflow
+import app.rule_packs.piemonte_editorial_review_cli as cli
 from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     EditorialInterpretationSnapshotV0,
@@ -23,20 +23,20 @@ from app.models.editorial_review import (
     EditorialReviewPacketV0,
     EditorialReviewRecordSetV0,
 )
-from app.api.models.rule_packs import DraftRulePackValidation
-from app.api.rule_packs import (
+from app.models.rule_packs import DraftRulePackValidation
+from app.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from app.api.rule_packs.editorial_review_hashes import (
+from app.rule_packs.editorial_review_hashes import (
     editorial_interpretation_snapshot_record_sha256,
     editorial_review_decision_record_sha256,
     editorial_review_packet_record_sha256,
     editorial_review_record_set_record_sha256,
 )
-from app.api.rule_packs.loader import LoadedEditorialDocument
+from app.rule_packs.loader import LoadedEditorialDocument
 
 PACK_ROOT = build_pre_application_pack()
 PACKET_METADATA = {
@@ -81,9 +81,7 @@ def packet_inputs():
 
 def real_packet() -> EditorialReviewPacketV0:
     draft, documents = packet_inputs()
-    outcome = build_piemonte_editorial_review_packet(
-        draft, documents, **PACKET_METADATA
-    )
+    outcome = build_piemonte_editorial_review_packet(draft, documents, **PACKET_METADATA)
     assert outcome.packet is not None
     return outcome.packet
 
@@ -127,9 +125,7 @@ def record_set_json_bytes(packet: EditorialReviewPacketV0 | None = None) -> byte
     return json.dumps(
         {
             "packet": trusted_packet.model_dump(mode="json"),
-            "decisions": [
-                item.model_dump(mode="json") for item in decisions_for(trusted_packet)
-            ],
+            "decisions": [item.model_dump(mode="json") for item in decisions_for(trusted_packet)],
         },
         ensure_ascii=False,
         separators=(",", ":"),
@@ -161,9 +157,7 @@ def rehashed_decision(
 
 def test_real_packet_is_completed_deterministic_and_fully_bound() -> None:
     draft, documents = packet_inputs()
-    first = build_piemonte_editorial_review_packet(
-        draft, documents, **PACKET_METADATA
-    )
+    first = build_piemonte_editorial_review_packet(draft, documents, **PACKET_METADATA)
     second = build_piemonte_editorial_review_packet(
         draft, tuple(reversed(documents)), **PACKET_METADATA
     )
@@ -266,9 +260,7 @@ def test_document_catalog_shape_is_blocked_before_processing(variant: str) -> No
         supplied = (*documents[:-1], documents[0])
     else:
         supplied = (*documents, *documents)
-    outcome = build_piemonte_editorial_review_packet(
-        draft, supplied, **PACKET_METADATA
-    )
+    outcome = build_piemonte_editorial_review_packet(draft, supplied, **PACKET_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.packet is None
     assert outcome.blocking_findings[0].reason_code is (
@@ -280,13 +272,9 @@ def test_modified_document_with_recalculated_hash_is_blocked() -> None:
     draft, documents = packet_inputs()
     target = next(item for item in documents if item.source_file == "rules/SUBJ-001.yaml")
     content = target.content + b"\n# changed\n"
-    changed = replace(
-        target, content=content, source_sha256=hashlib.sha256(content).hexdigest()
-    )
+    changed = replace(target, content=content, source_sha256=hashlib.sha256(content).hexdigest())
     supplied = tuple(changed if item is target else item for item in documents)
-    outcome = build_piemonte_editorial_review_packet(
-        draft, supplied, **PACKET_METADATA
-    )
+    outcome = build_piemonte_editorial_review_packet(draft, supplied, **PACKET_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.packet is None
 
@@ -311,9 +299,7 @@ def test_packet_metadata_is_explicit_and_validated(metadata: dict[str, str]) -> 
 
 def test_all_approve_produces_completed_all_approved_record_set() -> None:
     packet = real_packet()
-    outcome = evaluate_piemonte_editorial_review(
-        packet, decisions_for(packet), **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(packet, decisions_for(packet), **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.COMPLETED
     assert outcome.blocking_findings == ()
     assert outcome.record_set is not None
@@ -369,9 +355,7 @@ def test_duplicate_decision_record_id_is_blocked() -> None:
     decisions[1] = rehashed_decision(
         decisions[1], decision_record_id=decisions[0].decision_record_id
     )
-    outcome = evaluate_piemonte_editorial_review(
-        packet, tuple(decisions), **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(packet, tuple(decisions), **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.record_set is None
 
@@ -389,9 +373,7 @@ def test_decision_binding_mismatches_are_blocked(change: dict[str, object]) -> N
     packet = real_packet()
     decisions = list(decisions_for(packet))
     decisions[0] = rehashed_decision(decisions[0], **change)
-    outcome = evaluate_piemonte_editorial_review(
-        packet, tuple(decisions), **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(packet, tuple(decisions), **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.record_set is None
     assert outcome.blocking_findings[0].reason_code is (
@@ -418,9 +400,7 @@ def test_hash_coherent_packet_snapshot_tampering_invalidates_old_decisions() -> 
         **packet_values,  # type: ignore[arg-type]
         packet_sha256=editorial_review_packet_record_sha256(**packet_values),
     )
-    outcome = evaluate_piemonte_editorial_review(
-        tampered, decisions, **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(tampered, decisions, **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.record_set is None
 
@@ -443,12 +423,8 @@ def test_record_set_boundary_rejects_hash_coherent_packet_tampering(
     variant: str,
 ) -> None:
     real = real_packet()
-    tampered = EditorialReviewPacketV0.model_construct(
-        **_hash_coherent_binding_tampering(variant)
-    )
-    outcome = evaluate_piemonte_editorial_review(
-        tampered, decisions_for(real), **RECORD_METADATA
-    )
+    tampered = EditorialReviewPacketV0.model_construct(**_hash_coherent_binding_tampering(variant))
+    outcome = evaluate_piemonte_editorial_review(tampered, decisions_for(real), **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.record_set is None
     assert outcome.blocking_findings[0].reason_code is (
@@ -458,19 +434,13 @@ def test_record_set_boundary_rejects_hash_coherent_packet_tampering(
 
 def test_hash_coherent_record_set_counter_tampering_is_rejected() -> None:
     packet = real_packet()
-    outcome = evaluate_piemonte_editorial_review(
-        packet, decisions_for(packet), **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(packet, decisions_for(packet), **RECORD_METADATA)
     assert outcome.record_set is not None
-    payload = outcome.record_set.model_dump(
-        mode="python", exclude={"record_set_sha256"}
-    )
+    payload = outcome.record_set.model_dump(mode="python", exclude={"record_set_sha256"})
     payload["approve_count"] = 11
     payload["reject_count"] = 1
     payload["all_approved"] = False
-    payload["record_set_sha256"] = editorial_review_record_set_record_sha256(
-        **payload
-    )
+    payload["record_set_sha256"] = editorial_review_record_set_record_sha256(**payload)
     with pytest.raises(ValidationError):
         EditorialReviewRecordSetV0.model_validate(payload)
 
@@ -526,7 +496,9 @@ def test_untrusted_decision_shapes_are_blocked(variant: str) -> None:
         supplied = HostileDecision()
     decisions[0] = supplied  # type: ignore[assignment]
     outcome = evaluate_piemonte_editorial_review(
-        packet, tuple(decisions), **RECORD_METADATA  # type: ignore[arg-type]
+        packet,
+        tuple(decisions),
+        **RECORD_METADATA,  # type: ignore[arg-type]
     )
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.record_set is None
@@ -542,9 +514,7 @@ def test_sensitive_packet_build_exception_is_sanitized(
         raise RuntimeError("SECRET-PACKET-BUILD-MARKER")
 
     monkeypatch.setattr(workflow, "_build_packet", explode)
-    outcome = build_piemonte_editorial_review_packet(
-        draft, documents, **PACKET_METADATA
-    )
+    outcome = build_piemonte_editorial_review_packet(draft, documents, **PACKET_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.packet is None
     assert "SECRET" not in outcome.model_dump_json()
@@ -560,9 +530,7 @@ def test_sensitive_decision_round_trip_exception_is_sanitized(
         raise RuntimeError("SECRET-DECISION-ROUNDTRIP-MARKER")
 
     monkeypatch.setattr(EditorialReviewDecisionV0, "model_dump_json", explode)
-    outcome = evaluate_piemonte_editorial_review(
-        packet, decisions, **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(packet, decisions, **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.BLOCKED
     assert outcome.record_set is None
     assert "SECRET" not in outcome.model_dump_json()
@@ -574,14 +542,14 @@ def test_boundary_does_not_call_downstream_publication_components(
     def forbidden(*args, **kwargs):
         raise AssertionError("downstream boundary must not be called")
 
-    import app.api.rule_packs.approval as approval
-    import app.api.rule_packs.candidate as candidate
-    import app.api.rule_packs.piemonte_publication_readiness as readiness
-    import app.api.rule_packs.publication_policy as publication_policy
-    import app.api.rule_packs.release as release
-    import app.api.rule_packs.release_registry as registry
-    import app.api.rule_packs.runner as runner
-    import app.api.rule_packs.runtime_evaluation as runtime
+    import app.rule_packs.approval as approval
+    import app.rule_packs.candidate as candidate
+    import app.rule_packs.piemonte_publication_readiness as readiness
+    import app.rule_packs.publication_policy as publication_policy
+    import app.rule_packs.release as release
+    import app.rule_packs.release_registry as registry
+    import app.rule_packs.runner as runner
+    import app.rule_packs.runtime_evaluation as runtime
 
     monkeypatch.setattr(candidate, "prepare_candidate", forbidden)
     monkeypatch.setattr(runner, "run_candidate_tests", forbidden)
@@ -592,9 +560,7 @@ def test_boundary_does_not_call_downstream_publication_components(
     monkeypatch.setattr(registry, "resolve_executable_rule_pack", forbidden)
     monkeypatch.setattr(runtime, "evaluate_executable_rule_pack", forbidden)
     packet = real_packet()
-    outcome = evaluate_piemonte_editorial_review(
-        packet, decisions_for(packet), **RECORD_METADATA
-    )
+    outcome = evaluate_piemonte_editorial_review(packet, decisions_for(packet), **RECORD_METADATA)
     assert outcome.status is EditorialReviewOutcomeStatus.COMPLETED
 
 
@@ -679,7 +645,7 @@ def test_cli_returns_two_for_valid_blocked_outcome(
         b'{"packet":{"value":-Infinity},"decisions":[]}',
         b'{"packet":{"value":1e999},"decisions":[]}',
         b'{"packet":{"value":-1e999},"decisions":[]}',
-        b"\xef\xbb\xbf{\"packet\":{},\"decisions\":[]}",
+        b'\xef\xbb\xbf{"packet":{},"decisions":[]}',
         b'{"packet":{},"decisions":[]} {}',
         b'{"packet":{},"decisions":[]',
         b"\xff",

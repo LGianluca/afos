@@ -10,7 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.models.rule_pack_test import EditorialRuleTestSuiteV0
-from app.api.rule_packs import (
+from app.rule_packs import (
     IssueCode,
     IssueSeverity,
     inspect_rule_pack_root,
@@ -37,9 +37,7 @@ PACK_ROOT = (
     / "piemonte"
     / "voucher-digitalizzazione-pmi-2026"
 )
-EXPECTED_RULE_IDS = {
-    f"IT.PIE.VDPMI2026.SUBJ.{index:03d}" for index in range(1, 13)
-}
+EXPECTED_RULE_IDS = {f"IT.PIE.VDPMI2026.SUBJ.{index:03d}" for index in range(1, 13)}
 REQUIRED_VECTOR_STATES = {
     RuleState.PASS,
     RuleState.FAIL,
@@ -55,9 +53,7 @@ EXPECTED_WARNING_COUNTS = Counter(
 
 
 def _load_with_restricted_safe_loader(relative_path: str) -> object:
-    return parse_editorial_yaml(
-        (PACK_ROOT / relative_path).read_bytes(), source_file=relative_path
-    )
+    return parse_editorial_yaml((PACK_ROOT / relative_path).read_bytes(), source_file=relative_path)
 
 
 def _as_executable_test_rule(rule: Rule) -> Rule:
@@ -67,9 +63,7 @@ def _as_executable_test_rule(rule: Rule) -> Rule:
     return Rule.model_validate_json(json.dumps(payload))
 
 
-def _qualified_boolean_facts(
-    fact_path: str, values: tuple[bool, ...], scenario: str
-) -> FactSet:
+def _qualified_boolean_facts(fact_path: str, values: tuple[bool, ...], scenario: str) -> FactSet:
     facts: list[dict[str, object]] = []
     if values:
         observations = []
@@ -104,9 +98,7 @@ def test_real_pack_is_a_structurally_valid_non_executable_draft() -> None:
     assert result.report.is_structurally_valid
     assert result.report.error_count == 0
     assert result.report.warning_count == 2
-    assert Counter(issue.issue_code for issue in result.report.issues) == (
-        EXPECTED_WARNING_COUNTS
-    )
+    assert Counter(issue.issue_code for issue in result.report.issues) == (EXPECTED_WARNING_COUNTS)
     assert all(issue.severity is IssueSeverity.WARNING for issue in result.report.issues)
     assert not result.report.publication_gate_evaluated
     assert not result.report.is_publishable
@@ -131,27 +123,21 @@ def test_source_interpretation_rule_chain_and_inventory_are_complete() -> None:
     assert manifest.effective_from == date(2026, 10, 22)
     assert manifest.effective_to == date(2026, 12, 15)
 
-    sources = {
-        (source.source_id, source.source_version) for source in manifest.normative_sources
-    }
+    sources = {(source.source_id, source.source_version) for source in manifest.normative_sources}
     interpretations = {
         (item.interpretation_id, item.interpretation_version): item
         for item in manifest.interpretations
     }
     declared_test_paths = {item.path for item in manifest.test_vector_files}
     inventory = set(inspect_rule_pack_root(PACK_ROOT).files)
-    assert declared_test_paths == {
-        f"tests/SUBJ-{index:03d}.yaml" for index in range(1, 13)
-    }
+    assert declared_test_paths == {f"tests/SUBJ-{index:03d}.yaml" for index in range(1, 13)}
     assert inventory == {
         "README.md",
         "manifest.yaml",
         *{f"rules/SUBJ-{index:03d}.yaml" for index in range(1, 13)},
         *declared_test_paths,
     }
-    assert IssueCode.FILE_ORPHAN not in {
-        issue.issue_code for issue in result.report.issues
-    }
+    assert IssueCode.FILE_ORPHAN not in {issue.issue_code for issue in result.report.issues}
 
     for compiled in result.compiled_rules:
         rule = compiled.rule
@@ -191,8 +177,7 @@ def test_editorial_review_findings_v0_are_scoped_and_versioned() -> None:
         for item in manifest.interpretations
     }
     rule_versions = {
-        item.rule.id.rsplit(".", 1)[-1]: item.rule.rule_version
-        for item in result.compiled_rules
+        item.rule.id.rsplit(".", 1)[-1]: item.rule.rule_version for item in result.compiled_rules
     }
     assert interpretation_versions == {
         f"{index:03d}": "0.2.0" if f"{index:03d}" in changed_suffixes else "0.1.0"
@@ -202,12 +187,8 @@ def test_editorial_review_findings_v0_are_scoped_and_versioned() -> None:
 
     rules = {item.rule.id: item.rule for item in result.compiled_rules}
     subj_001 = rules["IT.PIE.VDPMI2026.SUBJ.001"]
-    assert "determinata o verificata secondo la definizione UE" in (
-        subj_001.messages.pass_message
-    )
-    assert "dichiarata" not in " ".join(
-        (subj_001.messages.pass_message, subj_001.messages.fail)
-    )
+    assert "determinata o verificata secondo la definizione UE" in (subj_001.messages.pass_message)
+    assert "dichiarata" not in " ".join((subj_001.messages.pass_message, subj_001.messages.fail))
 
     expected_locators = {
         "002": (
@@ -229,45 +210,46 @@ def test_editorial_review_findings_v0_are_scoped_and_versioned() -> None:
         ),
     }
     interpretations = {
-        item.interpretation_id.rsplit(".", 1)[-1]: item
-        for item in manifest.interpretations
+        item.interpretation_id.rsplit(".", 1)[-1]: item for item in manifest.interpretations
     }
     for suffix in ("002", "003"):
         rule = rules[f"IT.PIE.VDPMI2026.SUBJ.{suffix}"]
-        assert tuple(ref.locator for ref in rule.normative_references) == (
-            expected_locators[suffix]
+        assert (
+            tuple(ref.locator for ref in rule.normative_references) == (expected_locators[suffix])
         )
-        assert tuple(ref.locator for ref in interpretations[suffix].source_refs) == (
-            expected_locators[suffix]
+        assert (
+            tuple(ref.locator for ref in interpretations[suffix].source_refs)
+            == (expected_locators[suffix])
         )
-        assert "sede" in " ".join(
-            (
-                rule.title,
-                rule.messages.pass_message,
-                rule.messages.fail,
-                rule.messages.unknown,
-                rule.messages.conflict,
-            )
-        ).casefold()
+        assert (
+            "sede"
+            in " ".join(
+                (
+                    rule.title,
+                    rule.messages.pass_message,
+                    rule.messages.fail,
+                    rule.messages.unknown,
+                    rule.messages.conflict,
+                )
+            ).casefold()
+        )
     assert "sede legale" not in expected_locators["002"][1].casefold()
     assert "attività" not in expected_locators["003"][1].casefold()
     assert "produttività" not in expected_locators["003"][1].casefold()
 
     subj_008 = rules["IT.PIE.VDPMI2026.SUBJ.008"]
     assert subj_008.fact_path == "applicant.contribution_requirement_is_satisfied"
-    assert tuple(ref.locator for ref in subj_008.normative_references) == (
-        expected_locators["008"]
-    )
-    assert tuple(ref.locator for ref in interpretations["008"].source_refs) == (
-        expected_locators["008"]
+    assert tuple(ref.locator for ref in subj_008.normative_references) == (expected_locators["008"])
+    assert (
+        tuple(ref.locator for ref in interpretations["008"].source_refs)
+        == (expected_locators["008"])
     )
 
     for suffix, locators in expected_locators.items():
         raw = _load_with_restricted_safe_loader(f"tests/SUBJ-{suffix}.yaml")
         suite = EditorialRuleTestSuiteV0.model_validate(raw)
         assert all(
-            tuple(ref.locator for ref in case.expected_result.normative_references)
-            == locators
+            tuple(ref.locator for ref in case.expected_result.normative_references) == locators
             for case in suite.cases
         )
 
@@ -281,12 +263,13 @@ def test_subj_008_covers_durc_and_allegato_g_qualification_paths() -> None:
         if case.expected_result.state is RuleState.PASS
     }
     assert set(pass_cases) == {"SUBJ.008.PASS", "SUBJ.008.PASS.ALLEGATO_G"}
-    assert "DURC regolare" in pass_cases["SUBJ.008.PASS"].facts.facts[
-        0
-    ].observations[0].evidence.locator
-    allegato_evidence = pass_cases[
-        "SUBJ.008.PASS.ALLEGATO_G"
-    ].facts.facts[0].observations[0].evidence
+    assert (
+        "DURC regolare"
+        in pass_cases["SUBJ.008.PASS"].facts.facts[0].observations[0].evidence.locator
+    )
+    allegato_evidence = (
+        pass_cases["SUBJ.008.PASS.ALLEGATO_G"].facts.facts[0].observations[0].evidence
+    )
     normalized_locator = allegato_evidence.locator.casefold()
     for required_text in (
         "esito upstream qualificato e validato",
@@ -315,9 +298,7 @@ def test_all_real_suites_validate_convert_and_match_their_target_rules() -> None
         assert suite.pack_id == "IT.PIE.VDPMI2026"
         assert suite.pack_version == "0.2.1"
         assert len(suite.cases) == (5 if index == 8 else 4)
-        assert {case.expected_result.state for case in suite.cases} == (
-            REQUIRED_VECTOR_STATES
-        )
+        assert {case.expected_result.state for case in suite.cases} == (REQUIRED_VECTOR_STATES)
 
         for case in suite.cases:
             assert case.test_case_id not in global_case_ids
@@ -346,9 +327,7 @@ def test_all_real_suites_validate_convert_and_match_their_target_rules() -> None
                 RuleState.CONFLICT: rule.messages.conflict,
             }[engine_expected.state]
             assert engine_expected.message == expected_message
-            assert evaluate_rule(executable_rule, engine_facts, engine_context) == (
-                engine_expected
-            )
+            assert evaluate_rule(executable_rule, engine_facts, engine_context) == (engine_expected)
 
             if engine_expected.state in {RuleState.PASS, RuleState.FAIL}:
                 assert engine_expected.observed is not None
