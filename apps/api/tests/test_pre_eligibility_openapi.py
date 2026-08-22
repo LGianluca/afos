@@ -100,3 +100,35 @@ def test_service_unavailable_error_model_remains_strict_frozen_and_extra_forbid(
                 "sensitive_detail": "C:/private/customer.json",
             }
         )
+
+
+def test_authentication_v1_openapi_is_explicit_and_does_not_contaminate_v2() -> None:
+    schema = create_app().openapi()
+    auth_operations = {
+        "/v1/auth/register": ("post", "registerAuthenticationV1"),
+        "/v1/auth/login": ("post", "loginAuthenticationV1"),
+        "/v1/auth/logout": ("post", "logoutAuthenticationV1"),
+        "/v1/auth/me": ("get", "readCurrentAuthenticationV1"),
+    }
+    for path, (method, operation_id) in auth_operations.items():
+        operation = schema["paths"][path][method]
+        assert operation["operationId"] == operation_id
+        assert {"500", "503"}.issubset(operation["responses"])
+    register = schema["paths"]["/v1/auth/register"]["post"]
+    login = schema["paths"]["/v1/auth/login"]["post"]
+    logout = schema["paths"]["/v1/auth/logout"]["post"]
+    assert register["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/RegistrationRequest"
+    }
+    assert set(register["responses"]) == {"201", "400", "409", "500", "503"}
+    assert login["responses"]["200"]["headers"]["Set-Cookie"]["schema"] == {"type": "string"}
+    assert "content" not in logout["responses"]["204"]
+    assert set(schema["components"]["schemas"]["UserRead"]["properties"]) == {
+        "user_id",
+        "email",
+        "display_name",
+        "status",
+        "created_at",
+        "updated_at",
+    }
+    assert "/ready" not in schema["paths"]
