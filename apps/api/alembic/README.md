@@ -16,16 +16,20 @@ must not be used to deploy schemas.
 - There is no fallback to `DATABASE_URL`, SQLite, Supabase variables, or another
   environment variable.
 
-The checked-in Compose defaults (`afos`/`afos`) are public development-only
-credentials. They are not secrets and must never be used in production.
+Compose has no database, user, or password defaults. Copy `infra/.env.example`
+to the ignored `infra/.env` and replace its demonstrative password before use.
+`AFOS_DATABASE_URL` is independently required: its user, password and database
+must match the PostgreSQL values. Percent-encode reserved URL characters in the
+URL only; the PostgreSQL password remains the original literal value.
 
 ## Local PostgreSQL with PowerShell
 
 From the repository root:
 
 ```powershell
-docker compose -f compose.postgres.yaml up -d --wait postgres
-$env:AFOS_DATABASE_URL = "postgresql+psycopg://afos:afos@127.0.0.1:5432/afos"
+Copy-Item infra/.env.example infra/.env
+docker compose --env-file infra/.env -f infra/compose.yaml up -d --wait postgres
+$env:AFOS_DATABASE_URL = "postgresql+psycopg://afos_demo:replace-with-a-local-demo-p%40ssword@127.0.0.1:5432/afos_demo"
 $env:AFOS_TEST_DATABASE_URL = $env:AFOS_DATABASE_URL
 ```
 
@@ -33,17 +37,18 @@ The service publishes only on loopback and keeps data in a Compose-project-scope
 named volume. Stop the container while preserving that volume with:
 
 ```powershell
-docker compose -f compose.postgres.yaml stop postgres
+docker compose --env-file infra/.env -f infra/compose.yaml stop postgres
 ```
 
 Remove the container and network, still preserving data, with:
 
 ```powershell
-docker compose -f compose.postgres.yaml down
+docker compose --env-file infra/.env -f infra/compose.yaml down
 ```
 
-Use `docker compose -f compose.postgres.yaml down --volumes` only when deliberately
-discarding the local development database.
+Use `docker compose --env-file infra/.env -f infra/compose.yaml down --volumes`
+only as a separate, deliberate action when discarding the local development
+database.
 
 ## Alembic commands
 

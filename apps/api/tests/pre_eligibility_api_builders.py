@@ -3,7 +3,7 @@ from __future__ import annotations
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from release_registry_builders import registry, registry_entry, release_artifacts
 
-from app.models.pre_eligibility import PreEligibilityApiRequest
+from app.api.v1.schemas import PreEligibilityApiRequest
 from app.models.release import (
     ExecutableRuleEntry,
     ExecutableRulePack,
@@ -46,9 +46,7 @@ def maximal_api_envelope() -> tuple[PreEligibilityApiRequest, RulePackReleaseReg
     for index, original_entry in enumerate(pack.entries):
         path = f"operating_unit.region_code_{index:03}"
         paths.append(path)
-        rule = Rule.model_validate(
-            {**original_entry.rule.model_dump(), "fact_path": path}
-        )
+        rule = Rule.model_validate({**original_entry.rule.model_dump(), "fact_path": path})
         entry_values = {
             name: getattr(original_entry, name)
             for name in ExecutableRuleEntry.model_fields

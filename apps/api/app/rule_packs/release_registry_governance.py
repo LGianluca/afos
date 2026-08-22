@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_serializer, field_validator, model_validator
 
 from app.models.approval_governance import (
     ApprovalRecordV1,
@@ -32,6 +32,7 @@ from app.models.release_governance import (
 )
 from app.models.release_registry import RulePackReleaseActivationStatus
 from app.models.rules import EvaluationContext
+from app.models.test import validate_utc_timestamp
 from app.rule_packs.canonical import canonicalize_semantic_projection
 
 MAX_REGISTRY_ENTRIES_V1 = 1000
@@ -67,6 +68,68 @@ def registry_entry_v1_record_sha256(**values: object) -> str:
 
 def registry_v1_record_sha256(**values: object) -> str:
     return _digest("rule-pack-release-registry", str(values["schema_version"]), values)
+
+
+def registry_entry_v2_record_sha256(**values: object) -> str:
+    return _digest(
+        "rule-pack-release-registry-entry-v2",
+        str(values["schema_version"]),
+        registry_entry_v2_projection(**values),
+    )
+
+
+def registry_v2_record_sha256(**values: object) -> str:
+    return _digest(
+        "rule-pack-release-registry-v2",
+        str(values["schema_version"]),
+        registry_v2_projection(**values),
+    )
+
+
+def _canonical_utc_z(value: datetime) -> str:
+    if (
+        not isinstance(value, datetime)
+        or value.tzinfo is None
+        or value.utcoffset() != timedelta(0)
+        or value.microsecond != 0
+    ):
+        raise ValueError("v2 registry datetime must be UTC-aware with integer seconds")
+    return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_registry_v2_utc_timestamp(value: str) -> datetime:
+    """Parse one already-canonical v2 boundary timestamp into an aware UTC datetime."""
+    canonical = validate_utc_timestamp(value)
+    return datetime.strptime(canonical, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+
+
+def registry_entry_v2_projection(**values: object) -> dict[str, object]:
+    """Project internal v2 datetimes to the authoritative canonical-Z hash shape."""
+    projected = {name: _plain(value) for name, value in values.items()}
+    for name in ("registered_at", "activated_at", "active_from", "active_to"):
+        value = values[name]
+        projected[name] = None if value is None else _canonical_utc_z(value)
+    return projected
+
+
+def registry_v2_projection(**values: object) -> dict[str, object]:
+    """Project a v2 snapshot without relying on Pydantic datetime serialization."""
+    entries = values["entries"]
+    if not isinstance(entries, tuple):
+        raise TypeError("entries must be a tuple")
+
+    def entry_values(entry: object) -> dict[str, object]:
+        if isinstance(entry, RulePackReleaseRegistryEntryV2):
+            return entry.model_dump(mode="python")
+        if isinstance(entry, dict) and all(isinstance(name, str) for name in entry):
+            return entry
+        raise TypeError("entries must contain v2 registry entries or their Python dumps")
+
+    return {
+        "schema_version": values["schema_version"],
+        "registry_id": values["registry_id"],
+        "entries": tuple(registry_entry_v2_projection(**entry_values(entry)) for entry in entries),
+    }
 
 
 def resolution_v1_record_sha256(**values: object) -> str:
@@ -304,6 +367,302 @@ class RulePackReleaseRegistryV1(GovernanceModel):
         return self
 
 
+class RulePackReleaseRegistryEntryV2(GovernanceModel):
+    schema_version: Literal["afos.rule-pack-release-registry-entry/v2"] = (
+        "afos.rule-pack-release-registry-entry/v2"
+    )
+    registry_entry_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    measure_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    measure_version: str = Field(min_length=1, max_length=100)
+    pack_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    pack_version: str = Field(pattern=SEMVER_PATTERN, max_length=100)
+    release_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    release_sha256: str = Field(pattern=SHA256_PATTERN)
+    draft_pack_semantic_sha256: str = Field(pattern=SHA256_PATTERN)
+    executable_rule_pack_sha256: str = Field(pattern=SHA256_PATTERN)
+    approval_record_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    approval_record_sha256: str = Field(pattern=SHA256_PATTERN)
+    governance_profile: GovernanceProfile
+    assurance_level: AssuranceLevel
+    approval_status: ApprovalRecordV1Status
+    registered_at: datetime
+    activation_status: RulePackReleaseActivationStatus
+    activated_at: datetime | None
+    active_from: datetime | None
+    active_to: datetime | None
+    approval_record: ApprovalRecordV1
+    rule_pack_release: RulePackReleaseV1
+    executable_rule_pack: ExecutableRulePackV1
+    registry_entry_sha256: str = Field(pattern=SHA256_PATTERN)
+
+    @field_validator("registered_at", "activated_at", "active_from", "active_to")
+    @classmethod
+    def validate_internal_datetime(cls, value: datetime | None) -> datetime | None:
+        if value is not None:
+            _canonical_utc_z(value)
+        return value
+
+    @field_serializer("registered_at", "activated_at", "active_from", "active_to", when_used="json")
+    def serialize_internal_datetime(self, value: datetime | None) -> str | None:
+        return None if value is None else _canonical_utc_z(value)
+
+    @model_validator(mode="after")
+    def validate_entry(self) -> RulePackReleaseRegistryEntryV2:
+        if (
+            type(self.approval_record) is not ApprovalRecordV1
+            or type(self.rule_pack_release) is not RulePackReleaseV1
+            or type(self.executable_rule_pack) is not ExecutableRulePackV1
+        ):
+            raise ValueError("v2 registry requires exact v1 release artifacts")
+        approval, release, pack = (
+            self.approval_record,
+            self.rule_pack_release,
+            self.executable_rule_pack,
+        )
+        released_at = parse_registry_v2_utc_timestamp(release.released_at)
+        if self.registered_at < released_at:
+            raise ValueError("v2 registration timestamp precedes release")
+        activation = (self.activated_at, self.active_from, self.active_to)
+        if self.activation_status is RulePackReleaseActivationStatus.INACTIVE:
+            if activation != (None, None, None):
+                raise ValueError("inactive v2 registry entry has activation metadata")
+        elif (
+            self.activated_at is None
+            or self.active_from is None
+            or self.activated_at < self.registered_at
+            or self.activated_at > self.active_from  # type: ignore[operator]
+            or (self.active_to is not None and self.active_to <= self.active_from)
+        ):
+            raise ValueError("active v2 registry entry has invalid activation metadata")
+        binding = (
+            self.measure_id,
+            self.measure_version,
+            self.pack_id,
+            self.pack_version,
+            self.release_id,
+            self.draft_pack_semantic_sha256,
+            self.approval_record_id,
+            self.governance_profile,
+            self.assurance_level,
+            self.approval_status,
+        )
+        expected = (
+            pack.measure_id,
+            pack.measure_version,
+            pack.pack_id,
+            pack.pack_version,
+            pack.release_id,
+            pack.draft_pack_semantic_sha256,
+            release.approval_record_id,
+            pack.governance_profile,
+            pack.assurance_level,
+            pack.approval_status,
+        )
+        if binding != expected or (
+            release.release_id,
+            release.governance_profile,
+            release.assurance_level,
+            release.approval_status,
+        ) != (
+            pack.release_id,
+            pack.governance_profile,
+            pack.assurance_level,
+            pack.approval_status,
+        ):
+            raise ValueError("v2 registry entry binding mismatch")
+        approval_binding = (
+            approval.approval_record_id,
+            approval.governance_profile,
+            approval.assurance_level,
+            approval.status,
+            approval.candidate_id,
+            approval.candidate_sha256,
+            approval.test_run_id,
+            approval.test_report_sha256,
+            approval.policy_id,
+            approval.policy_version,
+            approval.policy_sha256,
+            approval.policy_evaluation_id,
+            approval.policy_evaluation_sha256,
+        )
+        release_approval_binding = (
+            release.approval_record_id,
+            release.governance_profile,
+            release.assurance_level,
+            release.approval_status,
+            release.candidate_id,
+            release.candidate_sha256,
+            release.test_run_id,
+            release.test_report_sha256,
+            release.policy_id,
+            release.policy_version,
+            release.policy_sha256,
+            release.policy_evaluation_id,
+            release.policy_evaluation_sha256,
+        )
+        if approval_binding != release_approval_binding:
+            raise ValueError("v2 registry approval binding mismatch")
+        if not all(
+            (
+                hmac.compare_digest(self.release_sha256, pack.release_sha256),
+                hmac.compare_digest(
+                    self.draft_pack_semantic_sha256,
+                    release.draft_pack_semantic_sha256,
+                ),
+                hmac.compare_digest(
+                    self.approval_record_sha256,
+                    approval.approval_record_sha256,
+                ),
+                hmac.compare_digest(
+                    self.approval_record_sha256,
+                    release.approval_record_sha256,
+                ),
+                hmac.compare_digest(
+                    self.executable_rule_pack_sha256,
+                    pack.executable_rule_pack_sha256,
+                ),
+                hmac.compare_digest(release.release_sha256, pack.release_sha256),
+            )
+        ):
+            raise ValueError("v2 registry entry hash binding mismatch")
+        values = self.model_dump(mode="python", exclude={"registry_entry_sha256"})
+        if not hmac.compare_digest(
+            registry_entry_v2_record_sha256(**values), self.registry_entry_sha256
+        ):
+            raise ValueError("v2 registry entry hash mismatch")
+        return self
+
+
+def entry_v2_sort_key(item: RulePackReleaseRegistryEntryV2):
+    return (
+        item.measure_id,
+        item.measure_version,
+        item.registered_at,
+        item.registry_entry_id,
+    )
+
+
+class RulePackReleaseRegistryV2(GovernanceModel):
+    schema_version: Literal["afos.rule-pack-release-registry/v2"] = (
+        "afos.rule-pack-release-registry/v2"
+    )
+    registry_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
+    entries: tuple[RulePackReleaseRegistryEntryV2, ...] = Field(max_length=MAX_REGISTRY_ENTRIES_V1)
+    registry_sha256: str = Field(pattern=SHA256_PATTERN)
+
+    @model_validator(mode="after")
+    def validate_registry(self) -> RulePackReleaseRegistryV2:
+        if type(self.entries) is not tuple or any(
+            type(item) is not RulePackReleaseRegistryEntryV2 for item in self.entries
+        ):
+            raise ValueError("v2 registry requires exact v2 entries")
+        if self.entries != tuple(sorted(self.entries, key=entry_v2_sort_key)):
+            raise ValueError("v2 registry entries must be ordered")
+        if len({item.registry_entry_id for item in self.entries}) != len(self.entries) or len(
+            {item.release_id for item in self.entries}
+        ) != len(self.entries):
+            raise ValueError("v2 registry entry and release identifiers must be unique")
+        active_entries = tuple(
+            item
+            for item in self.entries
+            if item.activation_status is RulePackReleaseActivationStatus.ACTIVE
+        )
+        if any(
+            left.measure_id == right.measure_id
+            and left.measure_version == right.measure_version
+            and (left.active_to is None or right.active_from < left.active_to)
+            and (right.active_to is None or left.active_from < right.active_to)
+            for index, left in enumerate(active_entries)
+            for right in active_entries[index + 1 :]
+        ):
+            raise ValueError("v2 active release intervals overlap")
+        release_bindings: dict[str, tuple[object, ...]] = {}
+        release_digest_bindings: dict[str, tuple[object, ...]] = {}
+        pack_bindings: dict[str, tuple[object, ...]] = {}
+        pack_digest_bindings: dict[str, tuple[object, ...]] = {}
+        approval_bindings: dict[str, tuple[object, ...]] = {}
+        approval_digest_bindings: dict[str, tuple[object, ...]] = {}
+        for entry in self.entries:
+            binding = (
+                entry.measure_id,
+                entry.measure_version,
+                entry.pack_id,
+                entry.pack_version,
+                entry.draft_pack_semantic_sha256,
+                entry.release_sha256,
+                entry.executable_rule_pack_sha256,
+                entry.approval_record_id,
+                entry.approval_record_sha256,
+                entry.governance_profile,
+                entry.assurance_level,
+                entry.approval_status,
+            )
+            checks = (
+                (release_bindings, entry.release_id),
+                (release_digest_bindings, entry.release_sha256),
+                (pack_bindings, f"{entry.pack_id}\0{entry.pack_version}"),
+                (pack_digest_bindings, entry.executable_rule_pack_sha256),
+                (approval_bindings, entry.approval_record_id),
+                (approval_digest_bindings, entry.approval_record_sha256),
+            )
+            if any(table.setdefault(key, binding) != binding for table, key in checks):
+                raise ValueError("v2 registry artifact has incompatible bindings")
+        values = self.model_dump(mode="python", exclude={"registry_sha256"})
+        if not hmac.compare_digest(registry_v2_record_sha256(**values), self.registry_sha256):
+            raise ValueError("v2 registry hash mismatch")
+        return self
+
+
+def build_governed_registry_genesis_v2(
+    approval_record: ApprovalRecordV1,
+    rule_pack_release: RulePackReleaseV1,
+    executable_rule_pack: ExecutableRulePackV1,
+    *,
+    registry_entry_id: str,
+    registry_id: str,
+    registered_at: datetime,
+) -> RulePackReleaseRegistryV2:
+    """Build one immutable, inactive governed registry genesis snapshot."""
+    entry_values = {
+        "schema_version": "afos.rule-pack-release-registry-entry/v2",
+        "registry_entry_id": registry_entry_id,
+        "measure_id": executable_rule_pack.measure_id,
+        "measure_version": executable_rule_pack.measure_version,
+        "pack_id": executable_rule_pack.pack_id,
+        "pack_version": executable_rule_pack.pack_version,
+        "release_id": executable_rule_pack.release_id,
+        "release_sha256": executable_rule_pack.release_sha256,
+        "draft_pack_semantic_sha256": executable_rule_pack.draft_pack_semantic_sha256,
+        "executable_rule_pack_sha256": executable_rule_pack.executable_rule_pack_sha256,
+        "approval_record_id": approval_record.approval_record_id,
+        "approval_record_sha256": approval_record.approval_record_sha256,
+        "governance_profile": executable_rule_pack.governance_profile,
+        "assurance_level": executable_rule_pack.assurance_level,
+        "approval_status": executable_rule_pack.approval_status,
+        "registered_at": registered_at,
+        "activation_status": RulePackReleaseActivationStatus.INACTIVE,
+        "activated_at": None,
+        "active_from": None,
+        "active_to": None,
+        "approval_record": approval_record,
+        "rule_pack_release": rule_pack_release,
+        "executable_rule_pack": executable_rule_pack,
+    }
+    entry = RulePackReleaseRegistryEntryV2(
+        **entry_values,
+        registry_entry_sha256=registry_entry_v2_record_sha256(**entry_values),
+    )
+    registry_values = {
+        "schema_version": "afos.rule-pack-release-registry/v2",
+        "registry_id": registry_id,
+        "entries": (entry,),
+    }
+    return RulePackReleaseRegistryV2(
+        **registry_values,
+        registry_sha256=registry_v2_record_sha256(**registry_values),
+    )
+
+
 class RulePackReleaseResolutionRequestV1(GovernanceModel):
     schema_version: Literal["afos.rule-pack-release-resolution-request/v1"] = (
         "afos.rule-pack-release-resolution-request/v1"
@@ -454,8 +813,7 @@ def preflight_governed_registry(registry: RulePackReleaseRegistryV1) -> None:
             type(approval.human_attestations) is not tuple
             or type(approval.automated_review_evidence) is not tuple
             or any(
-                type(item) is not HumanApprovalAttestationV0
-                for item in approval.human_attestations
+                type(item) is not HumanApprovalAttestationV0 for item in approval.human_attestations
             )
             or any(
                 type(item) is not AutomatedReviewEvidenceV0
@@ -498,7 +856,8 @@ def resolve_executable_rule_pack_v1(registry, request) -> RulePackReleaseResolut
     except Exception:
         return _blocked(RegistryBlockingReasonV1.INPUT_REQUEST_INCOHERENT)
     active_registry_entries = tuple(
-        entry for entry in registry.entries
+        entry
+        for entry in registry.entries
         if entry.activation_status is RulePackReleaseActivationStatus.ACTIVE
     )
     if any(

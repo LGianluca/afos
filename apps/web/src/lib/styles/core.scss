@@ -1,0 +1,52 @@
+@use "./variables.scss" as var;
+
+/** Core Elements */
+:root,
+html,
+body {
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  overflow-x: hidden;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+label {
+  margin-bottom: var.$spaceXS;
+}
+
+input,
+select {
+  height: var.$inputHeight;
+  font-size: var.$fsSmall;
+  margin-bottom: var.$spaceS;
+  padding: var.$spaceS var.$spaceXS;
+}
+
+textarea {
+  height: var.$textareaHeight;
+  min-height: var.$textareaMinHeight;
+  margin-bottom: var.$spaceM;
+}
+
+input,
+select,
+textarea {
+  border: none;
+  border-radius: var.$radiusXXS;
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": "afos.rule/v0",
+  "id": "IT.NAT.IPERAMM2026.SUBJ.002.FER",
+  "rule_version": "0.1.0",
+  "measure_id": "IT.NAT.IPERAMM2026",
+  "interpretation_id": "IT.NAT.IPERAMM2026.INT.SUBJ.002",
+  "interpretation_version": "0.1.1",
+  "lifecycle_status": "DRAFT",
+  "binding_level": "UNVALIDATED",
+  "title": "Localizzazione qualificata dell'investimento FER",
+  "fact_path": "investment.fer_siting_is_qualified",
+  "operator": "equals",
+  "expected": {
+    "type": "boolean",
+    "value": true
+  },
+  "severity": "HARD",
+  "applicability": {
+    "mode": "predicate",
+    "fact_path": "investment.normative_branch",
+    "operator": "equals",
+    "expected": {
+      "type": "string",
+      "value": "FER"
+    }
+  },
+  "requirement_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "applicability_evidence_policy": {
+    "allowed_qualifications": [
+      {
+        "source_type": "DOCUMENT",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "HUMAN_VERIFIED"
+      },
+      {
+        "source_type": "OFFICIAL_REGISTRY",
+        "extraction_method": "REGISTRY_IMPORTED"
+      }
+    ]
+  },
+  "messages": {
+    "pass_message": "Requisito soddisfatto: localizzazione qualificata dell'investimento fer.",
+    "fail": "Requisito non soddisfatto: localizzazione qualificata dell'investimento fer.",
+    "unknown": "Il fatto qualificato richiesto per «Localizzazione qualificata dell'investimento FER» non è determinabile.",
+    "not_applicable": "La regola «Localizzazione qualificata dell'investimento FER» non è applicabile al ramo normativo qualificato.",
+    "conflict": "Le evidenze qualificate per «Localizzazione qualificata dell'investimento FER» sono discordanti."
+  },
+  "normative_references": [
+    {
+      "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
+      "source_version": "MIMIT_07.05.2026_CC_778",
+      "locator": "Articolo 8, comma 1, alternative di localizzazione degli investimenti FER distinte dalla definizione della struttura produttiva"
+    }
+  ],
+  "effective_from": "2026-01-01",
+  "effective_to": "2028-09-30"
+}

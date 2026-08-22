@@ -1,0 +1,99 @@
+/**
+* Default classes for position placement properties.
+*
+* Classes Name  --->  side-{VALUE}
+*/
+
+@use "./variables.scss" as var;
+
+/** Top */
+.top-0 {
+    top: 0px;
+}
+.top-1 {
+    top: var.$spaceXXS;
+}
+.top-2 {
+    top: var.$spaceXS;
+}
+.top-3 {
+    top: var.$spaceS;
+}
+.top-4 {
+    top: var.$spaceM
+}
+.top-5 {
+    top: var.$spaceL;
+}
+
+/** Right */
+.right-0 {
+    right: 0px;
+}
+.right-1 {
+    right: var.$spaceXXS;
+}
+.right-2 {
+    right: var.$spaceXS;
+}
+.right-3 {
+    right: var.$spaceS;
+}
+.right-4 {
+    right: var.$spaceM
+}
+.right-5 {
+    right: var.$spaceL;
+}
+
+/** Bottom */
+.bottom-0 {
+    bottom: 0px;
+}
+.bottom-1 {
+    bottom: var.$spaceXXS;
+}
+.bottom-2 {
+    bottom: var.$spaceXS;
+}
+.bottom-3 {
+    bottom: var.$spaceS;
+}
+.bottom-4 {
+    bottom: var.$spaceM
+}
+.bottom-5 {
+    bottom: var.$spaceL;
+}
+
+/** Left */
+.left-0 {
+    left: 0px;
+}
+.left-1 {
+    left: var.$spaceXXS;
+}
+.left-2 {
+    left: var.$spaceXS;
+}
+.left-3 {
+    left: var.$spaceS;
+}
+.left-4 {
+    left: var.$spaceM
+}
+.left-5 {
+    left: var.$spaceL;
+}
+
+
+/** Insets **/
+.inset-0 {
+    inset: 0;
+}
+
+/** Placing **/
+
+.p-center {
+    place-items: center;
+}

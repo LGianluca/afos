@@ -1,16 +1,22 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "afos-api"
 version = "0.1.0"
 description = "AFOS domain API and deterministic Rule Engine"
-requires-python = ">=3.12"
+requires-python = ">=3.13,<3.14"
 dependencies = [
-  "alembic>=1.14,<2",
-  "fastapi>=0.115,<1",
-  "pydantic>=2.10,<3",
+  "alembic==1.18.4",
+  "argon2-cffi==25.1.0",
+  "email-validator==2.3.0",
+  "fastapi==0.136.1",
+  "pydantic==2.13.3",
   "PyYAML==6.0.3",
-  "psycopg[binary]>=3.2,<4",
-  "SQLAlchemy>=2.0,<3",
-  "uvicorn[standard]>=0.34,<1",
+  "psycopg[binary]==3.3.3",
+  "SQLAlchemy==2.0.49",
+  "uvicorn==0.46.0",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +36,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

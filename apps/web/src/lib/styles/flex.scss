@@ -1,0 +1,102 @@
+/**
+* Default classes for flex property.
+*
+* "flex" ---> display: flex.
+* "f-{DIRECTION/WRAP}" ---> flex-direction & flex-wrap properties.
+* "j-{POSITION}" ---> justify-content properties.
+* "a-{POSITION}" ---> align-items properties.
+*
+* There is also a specific class, used frequently: flex-center-all.
+* It automatically set display: flex, assigning "center" to both (align-items, justify-content) properties
+*/
+
+/** Flex */
+.f-row,
+.f-column,
+.r-reverse,
+.c-reverse,
+.f-wrap,
+.f-nowrap,
+.flex {
+  display: flex;
+}
+
+/** Flex Direction */
+.f-row {
+  flex-direction: row;
+}
+
+.f-column {
+  flex-direction: column;
+}
+
+.r-reverse {
+  flex-direction: row-reverse;
+}
+
+.c-reverse {
+  flex-direction: column-reverse;
+}
+
+/** Flex Wrap */
+.f-wrap {
+  flex-wrap: wrap;
+}
+
+.f-nowrap {
+  flex-wrap: nowrap;
+}
+
+/** Justify Content */
+.j-start {
+  justify-content: flex-start;
+}
+
+.j-center {
+  justify-content: center;
+}
+
+.j-end {
+  justify-content: flex-end;
+}
+
+.j-between {
+  justify-content: space-between;
+}
+
+.j-around {
+  justify-content: space-around;
+}
+
+/** Align Items */
+.a-start {
+    align-items: flex-start;
+}
+
+.a-center {
+  align-items: center;
+}
+
+.a-end {
+    align-items: flex-end;
+}
+
+.a-baseline {
+  align-items: baseline;
+}
+
+/** Position */
+.f-0 {
+  flex: 1;
+}
+
+.f-1 {
+  flex: 1;
+}
+
+/** Presets */
+.flex-center-all {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}

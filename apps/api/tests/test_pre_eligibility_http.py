@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_json, api_registry, maximal_api_envelope
 from release_registry_builders import registry, registry_entry
 
-from app.api.v1.pre_eligibility import MAX_API_REQUEST_BYTES, create_pre_eligibility_router
+from app.api.shared.request import MAX_API_REQUEST_BYTES
+from app.api.v1.pre_eligibility import create_pre_eligibility_router
 from app.api.v1.registry_provider import StaticRegistryProvider
 from app.main import create_app
 from app.models.release_registry import RulePackReleaseActivationStatus
@@ -54,11 +55,7 @@ def test_structurally_valid_workflow_block_is_http_200(monkeypatch):
 
 def test_not_found_is_http_200_with_only_its_audit_record():
     inactive = registry(
-        (
-            registry_entry(
-                activation_status=RulePackReleaseActivationStatus.INACTIVE
-            ),
-        )
+        (registry_entry(activation_status=RulePackReleaseActivationStatus.INACTIVE),)
     )
     response = post_raw(api_json(), TestClient(create_app(registry=inactive)))
     assert response.status_code == 200
@@ -77,7 +74,7 @@ def test_application_service_exception_is_static_internal_error(monkeypatch):
     def explode(*_args):
         raise RuntimeError(marker)
 
-    monkeypatch.setattr(route, "execute_registry_backed_pre_eligibility_workflow", explode)
+    monkeypatch.setattr(route, "execute_legacy_pre_eligibility", explode)
     response = post_raw(api_json())
     assert response.status_code == 500
     assert response.json() == {
@@ -94,7 +91,7 @@ def test_application_service_exception_is_static_internal_error(monkeypatch):
 def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.api.v1.pre_eligibility as route
+    import app.application.pre_eligibility as service
     import app.workflows.registry_backed_pre_eligibility as workflow
 
     marker = "C:/private/resolver-or-serializer-marker.json"
@@ -112,7 +109,7 @@ def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
     assert marker not in str(resolution_blocked.headers)
 
     monkeypatch.setattr(workflow, "resolve_executable_rule_pack", original_resolver)
-    monkeypatch.setattr(route.RegistryBackedPreEligibilityOutcome, "model_validate_json", explode)
+    monkeypatch.setattr(service.RegistryBackedPreEligibilityOutcome, "model_validate_json", explode)
     serialization_failed = post_raw(api_json())
     assert serialization_failed.status_code == 500
     assert serialization_failed.json()["code"] == "INTERNAL_ERROR"
@@ -122,8 +119,8 @@ def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
 
 
 def test_application_service_foreign_subclass_and_constructed_outputs_are_500(monkeypatch):
-    import app.api.v1.pre_eligibility as route
-    from app.models.pre_eligibility import PreEligibilityApiRequest
+    import app.application.pre_eligibility as service
+    from app.api.v1.schemas import PreEligibilityApiRequest
     from app.models.registry_backed_pre_eligibility import (
         RegistryBackedPreEligibilityOutcome,
     )
@@ -132,9 +129,7 @@ def test_application_service_foreign_subclass_and_constructed_outputs_are_500(mo
     )
 
     request = PreEligibilityApiRequest.model_validate_json(api_json())
-    valid = execute_registry_backed_pre_eligibility_workflow(
-        request.snapshot, api_registry()
-    )
+    valid = execute_registry_backed_pre_eligibility_workflow(request.snapshot, api_registry())
 
     class OutcomeSubclass(RegistryBackedPreEligibilityOutcome):
         pass
@@ -145,7 +140,7 @@ def test_application_service_foreign_subclass_and_constructed_outputs_are_500(mo
     )
     for hostile in (object(), subclass, constructed):
         monkeypatch.setattr(
-            route,
+            service,
             "execute_registry_backed_pre_eligibility_workflow",
             lambda *_args, value=hostile: value,
         )
@@ -340,10 +335,8 @@ def test_absent_registry_provider_is_pre_body_static_503(
         calls.append("downstream")
         raise AssertionError("request processing must not start")
 
-    monkeypatch.setattr(route, "_has_supported_content_type", downstream)
-    monkeypatch.setattr(route, "_bounded_body", downstream)
-    monkeypatch.setattr(route, "load_server_controlled_registry", downstream)
-    monkeypatch.setattr(route, "execute_registry_backed_pre_eligibility_workflow", downstream)
+    monkeypatch.setattr(route, "parse_restricted_json_object", downstream)
+    monkeypatch.setattr(route, "execute_legacy_pre_eligibility", downstream)
     marker = "not-json-private-marker"
     response = post_raw(body, TestClient(create_app()))
     assert response.status_code == 503
@@ -372,14 +365,9 @@ def test_absent_registry_provider_precedes_headers_and_request_protocols(
     def downstream(*_args, **_kwargs):
         raise AssertionError(marker)
 
-    monkeypatch.setattr(route, "_has_supported_content_type", downstream)
-    monkeypatch.setattr(route, "_bounded_body", downstream)
+    monkeypatch.setattr(route, "parse_restricted_json_object", downstream)
     monkeypatch.setattr(route.PreEligibilityApiRequest, "model_validate_json", downstream)
-    monkeypatch.setattr(
-        route.RegistryBackedPreEligibilityOutcome, "model_validate_json", downstream
-    )
-    monkeypatch.setattr(route, "load_server_controlled_registry", downstream)
-    monkeypatch.setattr(route, "execute_registry_backed_pre_eligibility_workflow", downstream)
+    monkeypatch.setattr(route, "execute_legacy_pre_eligibility", downstream)
     first = asyncio.run(
         route._create_pre_eligibility_dossier(ExplosiveBoundary(), ExplosiveBoundary(), None)
     )
@@ -414,9 +402,7 @@ def test_absent_registry_provider_precedes_transport_variants() -> None:
 def test_incoherent_registry_provider_is_static_500(monkeypatch):
     valid = api_registry()
     incoherent_client = TestClient(create_app(registry=valid))
-    incoherent = type(valid).model_construct(
-        **{**valid.__dict__, "registry_sha256": "0" * 64}
-    )
+    incoherent = type(valid).model_construct(**{**valid.__dict__, "registry_sha256": "0" * 64})
 
     monkeypatch.setattr(StaticRegistryProvider, "__call__", lambda _self: incoherent)
     response = post_raw(api_json(), incoherent_client)

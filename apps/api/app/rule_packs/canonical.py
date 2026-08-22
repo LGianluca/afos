@@ -12,6 +12,21 @@ from pydantic import BaseModel
 from app.models.rule_packs import CompiledEditorialRule, DraftRulePackManifest
 
 
+def evidence_policy_projection(policy: BaseModel) -> dict[str, object]:
+    qualifications = policy.model_dump(mode="python")["allowed_qualifications"]
+    return {
+        "allowed_qualifications": tuple(
+            sorted(
+                qualifications,
+                key=lambda item: (
+                    item["source_type"].value,
+                    item["extraction_method"].value,
+                ),
+            )
+        )
+    }
+
+
 def canonicalize_semantic_projection(projection: object) -> bytes:
     normalized = _to_json_value(projection)
     return json.dumps(
@@ -48,6 +63,15 @@ def editorial_rule_projection(
                     ),
                 )
             )
+        for field_name in (
+            "requirement_evidence_policy",
+            "applicability_evidence_policy",
+        ):
+            policy = getattr(rule, field_name, None)
+            if policy is None:
+                rule_payload.pop(field_name, None)
+            else:
+                rule_payload[field_name] = evidence_policy_projection(policy)
     else:
         rule_payload = rule
     return {

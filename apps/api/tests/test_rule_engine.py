@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
+from app.models.rules import EvidenceQualification, QualifiedEvidencePolicy
 from app.rules import (
     AlwaysApplicability,
     BindingLevel,
@@ -75,6 +76,54 @@ def evidence(evidence_id: str) -> EvidenceRef:
     )
 
 
+def paired_evidence(
+    evidence_id: str,
+    source_type: SourceType,
+    extraction_method: ExtractionMethod,
+) -> EvidenceRef:
+    document_fields = (
+        {
+            "document_id": f"document-{evidence_id}",
+            "document_version": "v1",
+            "page": 1,
+        }
+        if source_type is SourceType.DOCUMENT
+        else {}
+    )
+    return EvidenceRef(
+        evidence_id=evidence_id,
+        source_id=f"source-{evidence_id}",
+        source_type=source_type,
+        extraction_method=extraction_method,
+        **document_fields,
+    )
+
+
+def paired_observation(
+    value: object,
+    evidence_id: str,
+    source_type: SourceType,
+    extraction_method: ExtractionMethod,
+) -> Observation:
+    return Observation(
+        value=value,  # type: ignore[arg-type]
+        evidence=paired_evidence(evidence_id, source_type, extraction_method),
+        observed_at=datetime(2026, 7, 30, 12, 0, tzinfo=UTC),
+        observation_version="obs-v1",
+    )
+
+
+def qualified_policy(
+    *pairs: tuple[SourceType, ExtractionMethod],
+) -> QualifiedEvidencePolicy:
+    return QualifiedEvidencePolicy(
+        allowed_qualifications=tuple(
+            EvidenceQualification(source_type=source, extraction_method=method)
+            for source, method in pairs
+        )
+    )
+
+
 def observation(value: object, evidence_id: str = "ev-001") -> Observation:
     return Observation(
         value=value,  # type: ignore[arg-type]
@@ -103,6 +152,8 @@ def make_rule(
     normative_references: tuple[NormativeReference, ...] = (NORMATIVE_REFERENCE,),
     effective_from: date = date(2026, 1, 1),
     effective_to: date | None = None,
+    requirement_evidence_policy: QualifiedEvidencePolicy | None = None,
+    applicability_evidence_policy: QualifiedEvidencePolicy | None = None,
 ) -> Rule:
     if expected is None and operator is not Operator.EXISTS:
         expected = string_value("expected")
@@ -116,6 +167,8 @@ def make_rule(
         operator=operator,
         expected=expected,  # type: ignore[arg-type]
         applicability=applicability or AlwaysApplicability(mode="always"),  # type: ignore[arg-type]
+        requirement_evidence_policy=requirement_evidence_policy,
+        applicability_evidence_policy=applicability_evidence_policy,
         messages=MESSAGES,
         normative_references=normative_references,
         effective_from=effective_from,
@@ -421,9 +474,7 @@ def test_false_applicability_is_not_applicable() -> None:
         operator=Operator.EQUALS,
         expected=BooleanValue(type="boolean", value=True),
     )
-    facts = fact_set(
-        fact("company.active", observation(BooleanValue(type="boolean", value=False)))
-    )
+    facts = fact_set(fact("company.active", observation(BooleanValue(type="boolean", value=False))))
     result = evaluate_rule(make_rule(applicability=applicability), facts, CONTEXT)
     assert result.state is RuleState.NOT_APPLICABLE
     assert result.reason_code is ReasonCode.APPLICABILITY_NOT_MET
@@ -488,19 +539,13 @@ def test_draft_rule_is_rejected_as_not_executable() -> None:
 
 def test_unvalidated_rule_is_rejected_as_not_executable() -> None:
     with pytest.raises(RuleNotExecutableError):
-        evaluate_rule(
-            make_rule(binding_level=BindingLevel.UNVALIDATED), FactSet(facts=()), CONTEXT
-        )
+        evaluate_rule(make_rule(binding_level=BindingLevel.UNVALIDATED), FactSet(facts=()), CONTEXT)
 
 
 def test_incomplete_normative_reference_is_rejected_as_not_executable() -> None:
-    pending = NormativeReference(
-        source_id="PENDING", source_version="PENDING", locator="PENDING"
-    )
+    pending = NormativeReference(source_id="PENDING", source_version="PENDING", locator="PENDING")
     with pytest.raises(RuleNotExecutableError):
-        evaluate_rule(
-            make_rule(normative_references=(pending,)), FactSet(facts=()), CONTEXT
-        )
+        evaluate_rule(make_rule(normative_references=(pending,)), FactSet(facts=()), CONTEXT)
 
 
 def test_rule_before_effective_period_is_not_applicable() -> None:
@@ -685,9 +730,7 @@ def test_rule_result_rejects_applicability_not_met_without_evidence() -> None:
         operator=Operator.EQUALS,
         expected=BooleanValue(type="boolean", value=True),
     )
-    facts = fact_set(
-        fact("company.active", observation(BooleanValue(type="boolean", value=False)))
-    )
+    facts = fact_set(fact("company.active", observation(BooleanValue(type="boolean", value=False))))
     payload = evaluate_rule(make_rule(applicability=applicability), facts, CONTEXT).model_dump()
     payload["applicability_evidence_ids"] = ()
     with pytest.raises(ValidationError, match="requires applicability evidence"):
@@ -764,9 +807,7 @@ def test_rule_result_rejects_blank_message() -> None:
     ("field_name", "invalid_value"),
     (("rule_id", "invalid rule"), ("rule_version", "v1.0.0")),
 )
-def test_rule_result_rejects_invalid_rule_identity(
-    field_name: str, invalid_value: str
-) -> None:
+def test_rule_result_rejects_invalid_rule_identity(field_name: str, invalid_value: str) -> None:
     payload = valid_pass_result().model_dump()
     payload[field_name] = invalid_value
     with pytest.raises(ValidationError):
@@ -779,3 +820,261 @@ def test_repeated_evaluation_has_identical_payload() -> None:
     first = evaluate_rule(rule, facts, CONTEXT)
     second = evaluate_rule(rule, facts, CONTEXT)
     assert first.model_dump(mode="json") == second.model_dump(mode="json")
+
+
+QUALIFIED_DOCUMENT_POLICY = qualified_policy((SourceType.DOCUMENT, ExtractionMethod.HUMAN_VERIFIED))
+
+
+def test_qualified_evidence_policy_is_strict_frozen_and_extra_forbid() -> None:
+    with pytest.raises(ValidationError):
+        QualifiedEvidencePolicy(allowed_qualifications=[])  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        QualifiedEvidencePolicy.model_validate({"allowed_qualifications": (), "unexpected": True})
+    with pytest.raises(ValidationError):
+        QUALIFIED_DOCUMENT_POLICY.allowed_qualifications = ()  # type: ignore[misc]
+
+
+def test_qualified_evidence_policy_rejects_duplicates_and_canonicalizes_order() -> None:
+    pair = EvidenceQualification(
+        source_type=SourceType.DOCUMENT,
+        extraction_method=ExtractionMethod.HUMAN_VERIFIED,
+    )
+    with pytest.raises(ValidationError, match="unique"):
+        QualifiedEvidencePolicy(allowed_qualifications=(pair, pair))
+    reverse = qualified_policy(
+        (SourceType.OFFICIAL_REGISTRY, ExtractionMethod.REGISTRY_IMPORTED),
+        (SourceType.DOCUMENT, ExtractionMethod.HUMAN_VERIFIED),
+    )
+    assert tuple(item.key for item in reverse.allowed_qualifications) == (
+        ("DOCUMENT", "HUMAN_VERIFIED"),
+        ("OFFICIAL_REGISTRY", "REGISTRY_IMPORTED"),
+    )
+
+
+def test_qualified_evidence_policy_round_trip_is_complete() -> None:
+    assert (
+        QualifiedEvidencePolicy.model_validate_json(QUALIFIED_DOCUMENT_POLICY.model_dump_json())
+        == QUALIFIED_DOCUMENT_POLICY
+    )
+
+
+def test_requirement_policy_allows_only_the_exact_declared_pair() -> None:
+    rule = make_rule(
+        expected=string_value("yes"),
+        requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY,
+    )
+    allowed = fact_set(
+        fact(
+            rule.fact_path,
+            paired_observation(
+                string_value("yes"),
+                "ev-qualified",
+                SourceType.DOCUMENT,
+                ExtractionMethod.HUMAN_VERIFIED,
+            ),
+        )
+    )
+    result = evaluate_rule(rule, allowed, CONTEXT)
+    assert result.state is RuleState.PASS
+    assert result.used_evidence_ids == ("ev-qualified",)
+    result = evaluate_rule(
+        rule,
+        fact_set(fact(rule.fact_path, observation(string_value("yes")))),
+        CONTEXT,
+    )
+    assert result.state is RuleState.UNKNOWN
+    assert result.reason_code is ReasonCode.EVIDENCE_NOT_QUALIFIED
+    assert result.evaluation_stage is RuleEvaluationStage.REQUIREMENT
+    assert result.used_evidence_ids == ("ev-001",)
+
+
+def test_policy_does_not_authorize_the_cartesian_product_of_pair_components() -> None:
+    policy = qualified_policy(
+        (SourceType.DOCUMENT, ExtractionMethod.HUMAN_VERIFIED),
+        (SourceType.HUMAN_DECLARATION, ExtractionMethod.HUMAN_DECLARED),
+    )
+    rule = make_rule(expected=string_value("yes"), requirement_evidence_policy=policy)
+    cross_pair = paired_observation(
+        string_value("yes"),
+        "ev-cross",
+        SourceType.HUMAN_DECLARATION,
+        ExtractionMethod.HUMAN_VERIFIED,
+    )
+    result = evaluate_rule(rule, fact_set(fact(rule.fact_path, cross_pair)), CONTEXT)
+    assert result.state is RuleState.UNKNOWN
+    assert result.reason_code is ReasonCode.EVIDENCE_NOT_QUALIFIED
+
+
+def test_mixed_qualified_and_unqualified_observations_fail_closed() -> None:
+    rule = make_rule(
+        expected=string_value("yes"),
+        requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY,
+    )
+    facts = fact_set(
+        fact(
+            rule.fact_path,
+            paired_observation(
+                string_value("yes"),
+                "ev-a-qualified",
+                SourceType.DOCUMENT,
+                ExtractionMethod.HUMAN_VERIFIED,
+            ),
+            observation(string_value("yes"), "ev-b-unqualified"),
+        )
+    )
+    original = facts.model_dump(mode="json")
+    result = evaluate_rule(rule, facts, CONTEXT)
+    assert result.state is RuleState.UNKNOWN
+    assert result.reason_code is ReasonCode.EVIDENCE_NOT_QUALIFIED
+    assert result.used_evidence_ids == ("ev-a-qualified", "ev-b-unqualified")
+    assert facts.model_dump(mode="json") == original
+
+
+@pytest.mark.parametrize(
+    ("value", "qualified_reason", "unqualified_reason"),
+    (
+        (None, ReasonCode.NULL_VALUE, ReasonCode.EVIDENCE_NOT_QUALIFIED),
+        (integer_value(1), ReasonCode.TYPE_MISMATCH, ReasonCode.EVIDENCE_NOT_QUALIFIED),
+    ),
+)
+def test_qualification_precedes_null_and_type_resolution(
+    value: object,
+    qualified_reason: ReasonCode,
+    unqualified_reason: ReasonCode,
+) -> None:
+    rule = make_rule(
+        expected=string_value("yes"),
+        requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY,
+    )
+    qualified = paired_observation(
+        value,
+        "ev-qualified",
+        SourceType.DOCUMENT,
+        ExtractionMethod.HUMAN_VERIFIED,
+    )
+    unqualified = observation(value, "ev-unqualified")
+    assert (
+        evaluate_rule(rule, fact_set(fact(rule.fact_path, qualified)), CONTEXT).reason_code
+        is qualified_reason
+    )
+    assert (
+        evaluate_rule(rule, fact_set(fact(rule.fact_path, unqualified)), CONTEXT).reason_code
+        is unqualified_reason
+    )
+
+
+def test_all_qualified_observations_retain_legacy_conflict_resolution() -> None:
+    rule = make_rule(
+        expected=string_value("yes"),
+        requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY,
+    )
+    facts = fact_set(
+        fact(
+            rule.fact_path,
+            paired_observation(
+                string_value("yes"),
+                "ev-a",
+                SourceType.DOCUMENT,
+                ExtractionMethod.HUMAN_VERIFIED,
+            ),
+            paired_observation(
+                string_value("no"),
+                "ev-b",
+                SourceType.DOCUMENT,
+                ExtractionMethod.HUMAN_VERIFIED,
+            ),
+        )
+    )
+    result = evaluate_rule(rule, facts, CONTEXT)
+    assert result.state is RuleState.CONFLICT
+    assert result.reason_code is ReasonCode.EVIDENCE_CONFLICT
+    assert result.conflicting_evidence_ids == ("ev-a", "ev-b")
+
+
+def test_policy_preserves_missing_fact_precedence() -> None:
+    result = evaluate_rule(
+        make_rule(requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY),
+        FactSet(facts=()),
+        CONTEXT,
+    )
+    assert result.reason_code is ReasonCode.MISSING_FACT
+
+
+def test_applicability_policy_is_scoped_to_applicability_only() -> None:
+    applicability = PredicateApplicability(
+        mode="predicate",
+        fact_path="company.active",
+        operator=Operator.EQUALS,
+        expected=BooleanValue(type="boolean", value=True),
+    )
+    rule = make_rule(
+        expected=string_value("yes"),
+        applicability=applicability,
+        applicability_evidence_policy=QUALIFIED_DOCUMENT_POLICY,
+    )
+    facts = fact_set(
+        fact("company.active", observation(BooleanValue(type="boolean", value=True), "ev-app")),
+        fact(rule.fact_path, observation(string_value("yes"), "ev-requirement")),
+    )
+    result = evaluate_rule(rule, facts, CONTEXT)
+    assert result.state is RuleState.UNKNOWN
+    assert result.reason_code is ReasonCode.EVIDENCE_NOT_QUALIFIED
+    assert result.evaluation_stage is RuleEvaluationStage.APPLICABILITY
+    assert result.applicability_evidence_ids == ("ev-app",)
+
+
+def test_requirement_policy_does_not_apply_to_applicability() -> None:
+    applicability = PredicateApplicability(
+        mode="predicate",
+        fact_path="company.active",
+        operator=Operator.EQUALS,
+        expected=BooleanValue(type="boolean", value=True),
+    )
+    rule = make_rule(
+        expected=string_value("yes"),
+        applicability=applicability,
+        requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY,
+    )
+    facts = fact_set(
+        fact("company.active", observation(BooleanValue(type="boolean", value=True), "ev-app")),
+        fact(rule.fact_path, observation(string_value("yes"), "ev-requirement")),
+    )
+    result = evaluate_rule(rule, facts, CONTEXT)
+    assert result.reason_code is ReasonCode.EVIDENCE_NOT_QUALIFIED
+    assert result.evaluation_stage is RuleEvaluationStage.REQUIREMENT
+    assert result.used_evidence_ids == ("ev-app", "ev-requirement")
+
+
+def test_applicability_policy_requires_predicate_applicability() -> None:
+    with pytest.raises(ValidationError, match="requires predicate"):
+        make_rule(applicability_evidence_policy=QUALIFIED_DOCUMENT_POLICY)
+
+
+@pytest.mark.parametrize(
+    "state", (RuleState.PASS, RuleState.FAIL, RuleState.NOT_APPLICABLE, RuleState.CONFLICT)
+)
+def test_evidence_not_qualified_reason_is_unknown_only(state: RuleState) -> None:
+    payload = valid_pass_result().model_dump()
+    payload.update(
+        state=state,
+        reason_code=ReasonCode.EVIDENCE_NOT_QUALIFIED,
+        evaluation_stage=RuleEvaluationStage.REQUIREMENT,
+    )
+    with pytest.raises(ValidationError, match="incompatible"):
+        RuleResult.model_validate(payload)
+
+
+def test_evidence_not_qualified_rejects_temporal_stage_and_missing_ids() -> None:
+    result = evaluate_rule(
+        make_rule(requirement_evidence_policy=QUALIFIED_DOCUMENT_POLICY),
+        fact_set(fact("company.value", observation(string_value("expected")))),
+        CONTEXT,
+    )
+    payload = result.model_dump()
+    payload["evaluation_stage"] = RuleEvaluationStage.TEMPORAL
+    with pytest.raises(ValidationError, match="evaluation_stage"):
+        RuleResult.model_validate(payload)
+    payload = result.model_dump()
+    payload["used_evidence_ids"] = ()
+    with pytest.raises(ValidationError, match="require used evidence"):
+        RuleResult.model_validate(payload)

@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
 from alembic.config import Config
@@ -14,6 +15,12 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
 from sqlalchemy.exc import InvalidRequestError
 
+import app.db.models.document  # noqa: F401
+import app.db.models.dossier  # noqa: F401
+import app.db.models.password_credential  # noqa: F401
+import app.db.models.projects  # noqa: F401
+import app.db.models.tenancy  # noqa: F401
+import app.db.models.user  # noqa: F401
 from alembic import command
 from app.db.base import NAMING_CONVENTION, Base
 from app.db.session import (
@@ -23,10 +30,11 @@ from app.db.session import (
     database_url_from_env,
     session_scope,
 )
+from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260810_0001"
+REVISION = "20260821_0006"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -127,9 +135,7 @@ def test_database_url_reads_exactly_once_and_never_falls_back() -> None:
     assert environment.reads == 1
 
     with pytest.raises(DatabaseConfigurationError):
-        database_url_from_env(
-            {"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"}
-        )
+        database_url_from_env({"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"})
 
 
 def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
@@ -148,7 +154,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
     def hostile_parser(value: str) -> object:
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.db.session.make_url", hostile_parser)
+    monkeypatch.setattr("app.db.config.make_url", hostile_parser)
     with pytest.raises(DatabaseConfigurationError) as parser_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(parser_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -158,7 +164,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def drivername(self) -> str:
             raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileUrl())
+    monkeypatch.setattr("app.db.config.make_url", lambda value: HostileUrl())
     with pytest.raises(DatabaseConfigurationError) as object_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql://host/database"})
     assert str(object_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -171,7 +177,7 @@ def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
         def render_as_string(self, *, hide_password: bool) -> object:
             return object()
 
-    monkeypatch.setattr("app.db.session.make_url", lambda value: HostileRenderedUrl())
+    monkeypatch.setattr("app.db.config.make_url", lambda value: HostileRenderedUrl())
     with pytest.raises(DatabaseConfigurationError) as render_error:
         database_url_from_env({"AFOS_DATABASE_URL": "postgresql+psycopg://host/database"})
     assert str(render_error.value) == "AFOS_DATABASE_URL is not a valid database URL"
@@ -207,7 +213,7 @@ def test_engine_factory_sanitizes_configuration_failures(
         "app.db.session.create_engine",
         Mock(side_effect=RuntimeError(marker)),
     )
-    with pytest.raises(DatabaseConfigurationError) as captured:
+    with pytest.raises(PersistenceInitializationError) as captured:
         create_engine_from_url("postgresql+psycopg://user:password@localhost/afos")
     assert str(captured.value) == "PostgreSQL engine configuration is invalid"
     assert marker not in str(captured.value)
@@ -220,6 +226,7 @@ def test_session_factory_has_explicit_transaction_configuration() -> None:
     assert factory.kw["bind"] is engine
     assert factory.kw["autoflush"] is False
     assert factory.kw["expire_on_commit"] is False
+    assert factory.kw["close_resets_only"] is False
 
 
 class FakeSession:
@@ -290,8 +297,8 @@ def test_session_scope_cleanup_failures_never_hide_original_error() -> None:
     assert captured.value is application_error
     assert session.calls == ["rollback", "close"]
     assert getattr(application_error, "__notes__", []) == [
-        "AFOS database rollback also failed",
-        "AFOS database session close also failed",
+        "AFOS persistence rollback also failed",
+        "AFOS persistence close also failed",
     ]
 
 
@@ -343,15 +350,26 @@ def test_check_constraints_require_explicit_names() -> None:
     assert str(check.name) == "ck_named_check_positive_value"
 
 
-def test_alembic_configuration_and_empty_baseline_are_exact() -> None:
+def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
     config = Config(str(ALEMBIC_CONFIG))
     scripts = ScriptDirectory.from_config(config)
     revision = scripts.get_current_head()
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision is None
-    assert Base.metadata.tables == {}
+    assert script.down_revision == "20260821_0005"
+    assert set(Base.metadata.tables) == {
+        "users",
+        "password_credentials",
+        "user_sessions",
+        "organizations",
+        "organization_memberships",
+        "workspaces",
+        "workspace_memberships",
+        "projects",
+        "dossiers",
+        "documents",
+    }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
 
@@ -359,14 +377,57 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     output = StringIO()
-    monkeypatch.setenv(
-        "AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos"
-    )
+    monkeypatch.setenv("AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos")
     command.upgrade(Config(str(ALEMBIC_CONFIG), output_buffer=output), "head", sql=True)
     sql = output.getvalue()
     assert REVISION in sql
     assert "CREATE TABLE alembic_version" in sql
-    assert "CREATE TABLE" not in sql.replace("CREATE TABLE alembic_version", "")
+    for table_name in Base.metadata.tables:
+        assert f"CREATE TABLE {table_name}" in sql
+    for constraint_name in (
+        "pk_users",
+        "uq_users_email_normalized",
+        "ck_users_email_normalized_lowercase",
+        "pk_password_credentials",
+        "fk_password_credentials_user_id_users",
+        "ck_password_credentials_password_hash_argon2id",
+        "pk_user_sessions",
+        "fk_user_sessions_user_id_users",
+        "uq_user_sessions_token_digest",
+    ):
+        assert f"CONSTRAINT {constraint_name}" in sql
+    assert "CREATE INDEX ix_projects_org_workspace_project" in sql
+    assert "CREATE INDEX ix_dossiers_org_workspace_project_dossier" in sql
+    assert "CREATE INDEX ix_documents_scope_document" in sql
+    assert "CREATE TABLE user_sessions" in sql
+    assert "CREATE TABLE projects" in sql
+    assert "CREATE TABLE dossiers" in sql
+    assert "CREATE TABLE documents" in sql
+    assert "password_reset_tokens" not in sql
+
+
+def test_offline_downgrade_removes_only_the_foundation_in_dependency_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    output = StringIO()
+    monkeypatch.setenv("AFOS_DATABASE_URL", "postgresql+psycopg://user:password@unreachable/afos")
+    command.downgrade(
+        Config(str(ALEMBIC_CONFIG), output_buffer=output),
+        "20260810_0002:base",
+        sql=True,
+    )
+    sql = output.getvalue()
+    drops = [
+        "DROP TABLE password_credentials",
+        "DROP TABLE users",
+        "DROP TYPE user_status",
+    ]
+    assert all(statement in sql for statement in drops)
+    assert [sql.index(statement) for statement in drops] == sorted(
+        sql.index(statement) for statement in drops
+    )
+    assert "user_sessions" not in sql
+    assert "password_reset_tokens" not in sql
 
 
 def test_import_does_not_read_environment_or_create_engine() -> None:
@@ -384,7 +445,12 @@ def forbidden_engine(*args, **kwargs):
 
 os.environ = HostileEnvironment()
 sqlalchemy.create_engine = forbidden_engine
+import app.core.identity
+import app.core.security
 import app.db
+import app.db.models.password_credential
+import app.db.models.user
+import app.persistence
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
@@ -418,10 +484,24 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
     config = Config(str(ALEMBIC_CONFIG))
     engine = create_engine_from_url(database_url_from_env())
     try:
-        assert inspect(engine).get_table_names() == []
+        if inspect(engine).get_table_names():
+            command.downgrade(config, "base")
+        assert inspect(engine).get_table_names() in ([], ["alembic_version"])
 
         command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "user_sessions",
+            "users",
+            "password_credentials",
+            "organizations",
+            "organization_memberships",
+            "workspaces",
+            "workspace_memberships",
+            "projects",
+            "dossiers",
+            "documents",
+        }
         assert _current_revision(engine) == REVISION
 
         command.downgrade(config, "base")
@@ -429,7 +509,115 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
         assert _current_revision(engine) is None
 
         command.upgrade(config, "head")
-        assert inspect(engine).get_table_names() == ["alembic_version"]
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "user_sessions",
+            "users",
+            "password_credentials",
+            "organizations",
+            "organization_memberships",
+            "workspaces",
+            "workspace_memberships",
+            "projects",
+            "dossiers",
+            "documents",
+        }
         assert _current_revision(engine) == REVISION
+    finally:
+        engine.dispose()
+
+
+def test_real_postgresql_auth_migration_backfills_character_limits_and_downgrades(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    test_database_url = _configured_test_database_url()
+    monkeypatch.setenv("AFOS_DATABASE_URL", test_database_url)
+    config = Config(str(ALEMBIC_CONFIG))
+    engine = create_engine_from_url(database_url_from_env())
+    unicode_domain = "b\u00fccher.example"
+    idna_domain = unicode_domain.encode("idna").decode("ascii")
+    assert idna_domain == "xn--bcher-kva.example"
+    idna_suffix = f"@{idna_domain}"
+
+    def email_of_length(length: int) -> str:
+        if length == 1:
+            return "a"
+        return ("a" * (length - len(idna_suffix))) + idna_suffix
+
+    rows = [
+        (UUID(int=4), email_of_length(320)),
+        (UUID(int=2), email_of_length(200)),
+        (UUID(int=1), email_of_length(1)),
+        (UUID(int=3), email_of_length(201)),
+    ]
+    try:
+        if inspect(engine).get_table_names():
+            command.downgrade(config, "base")
+        command.upgrade(config, "20260810_0002")
+        with engine.begin() as connection:
+            for user_id, email in rows:
+                connection.execute(
+                    text(
+                        "INSERT INTO users "
+                        "(user_id, email_normalized, status) "
+                        "VALUES (:user_id, :email, CAST('ACTIVE' AS user_status))"
+                    ),
+                    {"user_id": user_id, "email": email},
+                )
+
+        command.upgrade(config, REVISION)
+        with engine.connect() as connection:
+            migrated = {
+                row.user_id: (row.email_normalized, row.display_name)
+                for row in connection.execute(
+                    text(
+                        "SELECT user_id, email_normalized, display_name "
+                        "FROM users ORDER BY user_id DESC"
+                    )
+                )
+            }
+            lengths = connection.execute(
+                text(
+                    "SELECT user_id, char_length(display_name), octet_length(display_name) "
+                    "FROM users"
+                )
+            ).all()
+            unicode_probe = connection.execute(
+                text(
+                    "SELECT left(:value, 200), "
+                    "char_length(left(:value, 200)), "
+                    "octet_length(left(:value, 200))"
+                ),
+                {"value": "\u00e0" * 201},
+            ).one()
+        assert set(migrated) == {user_id for user_id, _email in rows}
+        for user_id, email in rows:
+            stored_email, display_name = migrated[user_id]
+            assert stored_email == email
+            assert display_name == email[:200]
+            assert display_name is not None
+            assert len(display_name) == min(len(email), 200)
+        assert all(
+            character_length == octet_length for _, character_length, octet_length in lengths
+        )
+        assert any("xn--bcher-kva" in email for _user_id, email in rows)
+        assert unicode_probe == ("\u00e0" * 200, 200, 400)
+
+        command.downgrade(config, "20260810_0002")
+        columns = {column["name"] for column in inspect(engine).get_columns("users")}
+        credential_columns = {
+            column["name"] for column in inspect(engine).get_columns("password_credentials")
+        }
+        assert "display_name" not in columns
+        assert "failed_login_count" not in credential_columns
+        assert "locked_until" not in credential_columns
+        assert "user_sessions" not in inspect(engine).get_table_names()
+        with engine.connect() as connection:
+            preserved = dict(
+                connection.execute(
+                    text("SELECT user_id, email_normalized FROM users ORDER BY user_id")
+                ).all()
+            )
+        assert preserved == {user_id: email for user_id, email in rows}
     finally:
         engine.dispose()

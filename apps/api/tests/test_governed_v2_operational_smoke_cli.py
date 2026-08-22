@@ -10,17 +10,15 @@ from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry as governed_registry
 
 import app.governed_v2_operational_smoke_cli as cli
+from app.api.shared.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
 from app.models.case_intake import CasePreparationStatus
-from app.schemas.pre_eligibility import API_ERROR_MESSAGES, ApiError, ApiErrorCode
 from app.schemas.system import HealthResponse
 from app.workflows.governed_pre_eligibility import (
     execute_governed_pre_eligibility_workflow,
 )
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-PIEMONTE_PACK_ROOT = (
-    REPOSITORY_ROOT / "rule-packs/it/piemonte/voucher-digitalizzazione-pmi-2026"
-)
+PIEMONTE_PACK_ROOT = REPOSITORY_ROOT / "rule-packs/it/piemonte/voucher-digitalizzazione-pmi-2026"
 SENSITIVE_MARKER = "C:/private/registry-001/secret-response-marker"
 
 
@@ -216,9 +214,7 @@ class _FakeHttpResponse:
     def __init__(self, status=200, body=b"{}", headers=None, read_error=None):
         self.status = status
         self._body = body
-        self._headers = (
-            [("Content-Type", "application/json")] if headers is None else headers
-        )
+        self._headers = [("Content-Type", "application/json")] if headers is None else headers
         self._read_error = read_error
 
     def getheaders(self):
@@ -492,6 +488,7 @@ def test_valid_v2_status_and_artifact_failures_return_two(tmp_path, monkeypatch,
                 response(200, mutated),
             )
         )
+
         def next_reply(*_args, _replies=replies, **_kwargs):
             return next(_replies)
 

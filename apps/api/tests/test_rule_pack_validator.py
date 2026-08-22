@@ -105,9 +105,7 @@ def test_reports_missing_declared_rule_file(tmp_path: Path) -> None:
 
 def test_reports_rule_source_hash_mismatch(tmp_path: Path) -> None:
     manifest = valid_manifest("a" * 64)
-    result = validate_draft_rule_pack(
-        write_pack(tmp_path / "pack", manifest_changes=manifest)
-    )
+    result = validate_draft_rule_pack(write_pack(tmp_path / "pack", manifest_changes=manifest))
     assert IssueCode.SOURCE_HASH_MISMATCH in issue_codes(result)
     assert result.compiled_rules == ()
 
@@ -142,9 +140,7 @@ def test_reports_missing_or_version_mismatched_interpretation(tmp_path: Path) ->
 def test_reports_interpretation_source_not_found(tmp_path: Path) -> None:
     interpretation = valid_interpretation()
     interpretation["source_refs"][0]["source_id"] = "SOURCE.404"  # type: ignore[index]
-    root = write_pack(
-        tmp_path / "pack", manifest_changes={"interpretations": [interpretation]}
-    )
+    root = write_pack(tmp_path / "pack", manifest_changes={"interpretations": [interpretation]})
     result = validate_draft_rule_pack(root)
     assert IssueCode.INTERPRETATION_SOURCE_NOT_FOUND in issue_codes(result)
     assert IssueCode.RULE_SOURCE_NOT_LINKED_BY_INTERPRETATION in issue_codes(result)
@@ -173,8 +169,7 @@ def test_pending_source_and_draft_interpretation_are_warnings(tmp_path: Path) ->
     assert all(
         issue.severity is IssueSeverity.WARNING
         for issue in result.report.issues
-        if issue.issue_code
-        in {IssueCode.SOURCE_PENDING, IssueCode.INTERPRETATION_NOT_APPROVED}
+        if issue.issue_code in {IssueCode.SOURCE_PENDING, IssueCode.INTERPRETATION_NOT_APPROVED}
     )
     assert result.report.is_structurally_valid
     assert len(result.compiled_rules) == 1
@@ -240,9 +235,7 @@ def test_invalid_declared_rule_path_is_sanitized_end_to_end(
 ) -> None:
     manifest = valid_manifest()
     manifest["rule_files"][0]["path"] = declared_path  # type: ignore[index]
-    result = validate_draft_rule_pack(
-        write_pack(tmp_path / "pack", manifest_changes=manifest)
-    )
+    result = validate_draft_rule_pack(write_pack(tmp_path / "pack", manifest_changes=manifest))
     assert expected_code in issue_codes(result)
     serialized = json.dumps(result.report.model_dump(mode="json"), ensure_ascii=False)
     assert declared_path not in serialized
@@ -251,12 +244,8 @@ def test_invalid_declared_rule_path_is_sanitized_end_to_end(
 
 def test_test_vector_declared_under_rules_is_sanitized_end_to_end(tmp_path: Path) -> None:
     manifest = valid_manifest()
-    manifest["test_vector_files"] = [
-        {"path": "rules/test.yaml", "source_sha256": "a" * 64}
-    ]
-    result = validate_draft_rule_pack(
-        write_pack(tmp_path / "pack", manifest_changes=manifest)
-    )
+    manifest["test_vector_files"] = [{"path": "rules/test.yaml", "source_sha256": "a" * 64}]
+    result = validate_draft_rule_pack(write_pack(tmp_path / "pack", manifest_changes=manifest))
     assert IssueCode.PATH_INVALID in issue_codes(result)
     serialized = json.dumps(result.report.model_dump(mode="json"))
     assert "rules/test.yaml" not in serialized
@@ -293,9 +282,7 @@ def test_issue_limit_is_deterministic_and_preserves_publication_warning(
     second = validate_draft_rule_pack(root, limits=LoaderLimits(max_issues=3)).report
     assert len(first.issues) == 3
     assert IssueCode.ISSUE_LIMIT_EXCEEDED in {issue.issue_code for issue in first.issues}
-    assert IssueCode.PUBLICATION_GATE_NOT_EVALUATED in {
-        issue.issue_code for issue in first.issues
-    }
+    assert IssueCode.PUBLICATION_GATE_NOT_EVALUATED in {issue.issue_code for issue in first.issues}
     assert not first.is_structurally_valid
     assert first.model_dump(mode="json") == second.model_dump(mode="json")
 
@@ -314,3 +301,62 @@ def test_manual_incoherent_draft_validation_is_rejected(tmp_path: Path) -> None:
             manifest=invalid.manifest,
             compiled_rules=valid.compiled_rules,
         )
+
+
+def test_validator_compiles_both_qualified_evidence_policies(tmp_path: Path) -> None:
+    root = write_pack(
+        tmp_path / "pack",
+        rule_changes={
+            "applicability": {
+                "mode": "predicate",
+                "fact_path": "company.active",
+                "operator": "equals",
+                "expected": {"type": "boolean", "value": True},
+            },
+            "requirement_evidence_policy": {
+                "allowed_qualifications": [
+                    {"source_type": "DOCUMENT", "extraction_method": "HUMAN_VERIFIED"}
+                ]
+            },
+            "applicability_evidence_policy": {
+                "allowed_qualifications": [
+                    {
+                        "source_type": "OFFICIAL_REGISTRY",
+                        "extraction_method": "REGISTRY_IMPORTED",
+                    }
+                ]
+            },
+        },
+    )
+    result = validate_draft_rule_pack(root)
+    assert result.report.is_structurally_valid
+    rule = result.compiled_rules[0].rule
+    assert rule.requirement_evidence_policy is not None
+    assert rule.applicability_evidence_policy is not None
+    assert rule.requirement_evidence_policy.allowed_qualifications[0].key == (
+        "DOCUMENT",
+        "HUMAN_VERIFIED",
+    )
+    assert rule.applicability_evidence_policy.allowed_qualifications[0].key == (
+        "OFFICIAL_REGISTRY",
+        "REGISTRY_IMPORTED",
+    )
+
+
+def test_validator_rejects_cartesian_policy_shape_without_leaking_input(
+    tmp_path: Path,
+) -> None:
+    marker = "SENSITIVE_POLICY_MARKER"
+    root = write_pack(
+        tmp_path / "pack",
+        rule_changes={
+            "requirement_evidence_policy": {
+                "allowed_source_types": ["DOCUMENT"],
+                "allowed_extraction_methods": ["HUMAN_VERIFIED"],
+                marker: marker,
+            }
+        },
+    )
+    result = validate_draft_rule_pack(root)
+    assert IssueCode.SCHEMA_INVALID in issue_codes(result)
+    assert marker not in json.dumps(result.report.model_dump(mode="json"))

@@ -23,14 +23,18 @@ from app.models.rules import (
     BooleanValue,
     DateValue,
     DecimalValue,
+    EvidenceQualification,
+    ExtractionMethod,
     IntegerValue,
     LifecycleStatus,
     NormativeReference,
     Operator,
     PredicateApplicability,
+    QualifiedEvidencePolicy,
     Rule,
     RuleMessages,
     Severity,
+    SourceType,
     StringValue,
 )
 
@@ -97,9 +101,7 @@ class IssueCode(StrEnum):
     INTERPRETATION_VERSION_MISMATCH = "INTERPRETATION_VERSION_MISMATCH"
     INTERPRETATION_SOURCE_NOT_FOUND = "INTERPRETATION_SOURCE_NOT_FOUND"
     INTERPRETATION_NOT_APPROVED = "INTERPRETATION_NOT_APPROVED"
-    RULE_SOURCE_NOT_LINKED_BY_INTERPRETATION = (
-        "RULE_SOURCE_NOT_LINKED_BY_INTERPRETATION"
-    )
+    RULE_SOURCE_NOT_LINKED_BY_INTERPRETATION = "RULE_SOURCE_NOT_LINKED_BY_INTERPRETATION"
     ISSUE_LIMIT_EXCEEDED = "ISSUE_LIMIT_EXCEEDED"
 
 
@@ -207,18 +209,14 @@ class RuleFileDeclaration(FileDeclaration):
     @field_validator("path")
     @classmethod
     def validate_rule_path(cls, value: str) -> str:
-        return validate_safe_relative_path(
-            value, required_directory="rules", require_yaml=True
-        )
+        return validate_safe_relative_path(value, required_directory="rules", require_yaml=True)
 
 
 class TestVectorFileDeclaration(FileDeclaration):
     @field_validator("path")
     @classmethod
     def validate_test_path(cls, value: str) -> str:
-        return validate_safe_relative_path(
-            value, required_directory="tests", require_yaml=True
-        )
+        return validate_safe_relative_path(value, required_directory="tests", require_yaml=True)
 
 
 class NormativeSource(RulePackModel):
@@ -412,6 +410,65 @@ EditorialTypedValue = Annotated[
 EditorialExpectedValue = EditorialTypedValue | tuple[EditorialTypedValue, ...] | None
 
 
+class EditorialEvidenceQualification(RulePackModel):
+    source_type: SourceType
+    extraction_method: ExtractionMethod
+
+    @field_validator("source_type", mode="before")
+    @classmethod
+    def parse_source_type(cls, value: object) -> SourceType:
+        if type(value) is SourceType:
+            return value
+        if type(value) is not str:
+            raise ValueError("source_type must be an exact string or enum")
+        return SourceType(value)
+
+    @field_validator("extraction_method", mode="before")
+    @classmethod
+    def parse_extraction_method(cls, value: object) -> ExtractionMethod:
+        if type(value) is ExtractionMethod:
+            return value
+        if type(value) is not str:
+            raise ValueError("extraction_method must be an exact string or enum")
+        return ExtractionMethod(value)
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return (self.source_type.value, self.extraction_method.value)
+
+    def to_engine(self) -> EvidenceQualification:
+        return EvidenceQualification(
+            source_type=self.source_type,
+            extraction_method=self.extraction_method,
+        )
+
+
+class EditorialQualifiedEvidencePolicy(RulePackModel):
+    allowed_qualifications: tuple[EditorialEvidenceQualification, ...] = Field(min_length=1)
+
+    @field_validator("allowed_qualifications", mode="before")
+    @classmethod
+    def parse_qualifications(cls, value: object) -> object:
+        return _tuple_from_list(value)
+
+    @field_validator("allowed_qualifications")
+    @classmethod
+    def require_exact_unique_canonical_pairs(
+        cls, value: tuple[EditorialEvidenceQualification, ...]
+    ) -> tuple[EditorialEvidenceQualification, ...]:
+        if any(type(item) is not EditorialEvidenceQualification for item in value):
+            raise ValueError("evidence qualifications require exact model instances")
+        keys = tuple(item.key for item in value)
+        if len(keys) != len(set(keys)):
+            raise ValueError("evidence qualification pairs must be unique")
+        return tuple(sorted(value, key=lambda item: item.key))
+
+    def to_engine(self) -> QualifiedEvidencePolicy:
+        return QualifiedEvidencePolicy(
+            allowed_qualifications=tuple(item.to_engine() for item in self.allowed_qualifications)
+        )
+
+
 class EditorialNormativeReference(RulePackModel):
     source_id: str = Field(min_length=1)
     source_version: str = Field(min_length=1)
@@ -499,6 +556,12 @@ class EditorialRule(RulePackModel):
     expected: EditorialExpectedValue = None
     severity: Severity = Severity.HARD
     applicability: EditorialApplicability
+    requirement_evidence_policy: EditorialQualifiedEvidencePolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    applicability_evidence_policy: EditorialQualifiedEvidencePolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     messages: EditorialRuleMessages
     normative_references: tuple[EditorialNormativeReference, ...] = Field(min_length=1)
     effective_from: date
@@ -548,6 +611,10 @@ class EditorialRule(RulePackModel):
     def validate_period(self) -> EditorialRule:
         if self.effective_to is not None and self.effective_to < self.effective_from:
             raise ValueError("effective_to cannot precede effective_from")
+        if self.applicability_evidence_policy is not None and isinstance(
+            self.applicability, EditorialAlwaysApplicability
+        ):
+            raise ValueError("applicability evidence policy requires predicate applicability")
         reference_keys = [
             (reference.source_id, reference.source_version, reference.locator)
             for reference in self.normative_references
@@ -569,6 +636,16 @@ class EditorialRule(RulePackModel):
             expected=_expected_to_engine(self.expected),
             severity=self.severity,
             applicability=applicability,
+            requirement_evidence_policy=(
+                None
+                if self.requirement_evidence_policy is None
+                else self.requirement_evidence_policy.to_engine()
+            ),
+            applicability_evidence_policy=(
+                None
+                if self.applicability_evidence_policy is None
+                else self.applicability_evidence_policy.to_engine()
+            ),
             messages=self.messages.to_engine(),
             normative_references=tuple(
                 reference.to_engine() for reference in self.normative_references
@@ -654,9 +731,7 @@ class CompiledEditorialRule(RulePackModel):
 
     @model_validator(mode="after")
     def enforce_draft_boundary(self) -> CompiledEditorialRule:
-        validate_safe_relative_path(
-            self.source_file, required_directory="rules", require_yaml=True
-        )
+        validate_safe_relative_path(self.source_file, required_directory="rules", require_yaml=True)
         if (
             self.rule.lifecycle_status is not LifecycleStatus.DRAFT
             or self.rule.binding_level is not BindingLevel.UNVALIDATED

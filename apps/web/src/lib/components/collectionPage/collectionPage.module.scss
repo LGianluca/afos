@@ -1,0 +1,145 @@
+@use "../../styles/variables.scss" as var;
+@use "../../styles/primitives.scss" as prim;
+
+.page {
+  @include prim.route-page;
+}
+
+.inner {
+  @include prim.route-inner($width: wide);
+}
+
+.eyebrow {
+  @include prim.eyebrow($tone: accent, $font: sans);
+}
+
+.page h1 {
+  font-weight: 600;
+}
+
+.lede {
+  max-width: var.$ledeWidth;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.6rem 0 0;
+}
+
+.card {
+  min-height: 140px;
+  border: 1px solid var(--line);
+  border-radius: var.$surfaceRadiusCard;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: var.$surfaceShadowLow;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+
+.card::after {
+  position: absolute;
+  top: -45%;
+  right: -32%;
+  width: 55%;
+  height: 180%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    color-mix(in srgb, var(--text) 5%, transparent),
+    transparent
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-60%) rotate(8deg);
+  transition:
+    opacity 0.2s,
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 18px 42px -30px rgb(5 12 26 / 0.76);
+  transform: translateY(-2px);
+}
+
+.card:hover::after,
+.card:focus-visible::after {
+  opacity: 1;
+  transform: translateX(130%) rotate(8deg);
+}
+
+.card h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.status {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.45rem;
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.61rem;
+  transition:
+    border-color 0.18s,
+    color 0.18s,
+    background-color 0.18s;
+}
+
+.card:hover .status {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: var(--accent-soft);
+}
+
+.card > p {
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+
+.card > strong {
+  margin: 0.85rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.card > small {
+  margin-top: auto;
+  padding-top: 0.8rem;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.61rem;
+}
+
+@media (width <= 700px) {
+  .page {
+    padding: 2.5rem var.$mobileGutterWide;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner,
+  .card {
+    animation: none;
+    transition: none;
+  }
+}

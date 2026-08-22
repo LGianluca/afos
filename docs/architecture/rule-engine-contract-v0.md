@@ -79,6 +79,23 @@ Una regola non eseguibile viene rifiutata con `RuleNotExecutableError`: non prod
 un risultato decisionale. Una configurazione operatore/expected incompatibile viene
 rifiutata durante la validazione Pydantic.
 
+### Qualified evidence policy
+
+Una `Rule` può dichiarare due allowlist opzionali e indipendenti di coppie esatte
+`(source_type, extraction_method)`: `applicability_evidence_policy` per il predicato
+di applicabilità e `requirement_evidence_policy` per il requisito principale. La
+prima è vietata con applicability `always`.
+
+Le coppie sono uniche e ordinate canonicamente. Il matching non produce un prodotto
+cartesiano. Se una qualsiasi osservazione attiva non è ammessa, il fatto intero
+produce `UNKNOWN / EVIDENCE_NOT_QUALIFIED`, nello stage interessato, conservando negli
+ID usati tutte le evidenze esaminate. Un fatto mancante mantiene `MISSING_FACT`; per un
+fatto presente la qualifica precede null, conflitto e type mismatch.
+
+I campi assenti preservano il comportamento e le preimage legacy. Il contratto
+completo, inclusi separazione delle posizioni e propagazione negli hash, è in
+[`qualified-rule-evidence-policy-v0.md`](qualified-rule-evidence-policy-v0.md).
+
 ### Applicability
 
 Sono ammesse soltanto due forme:
@@ -229,6 +246,7 @@ quelli con `evaluation_stage = REQUIREMENT`.
 ## Invarianti fail-closed
 
 - Missing, null, conflitto e type mismatch non producono `PASS`.
+- Una singola osservazione attiva non qualificata rende l'intero fatto `UNKNOWN`.
 - Nessun `PASS` o `FAIL` può esistere senza evidenza usata.
 - Nessun `RuleResult` può esistere senza almeno un riferimento normativo completo.
 - La presenza di un hard fail rende obbligatorio l'esito aggregato `NOT_ELIGIBLE`.

@@ -7,9 +7,9 @@ from pre_eligibility_evaluation_builders import evaluation_inputs
 from pydantic import ValidationError
 
 import app.models.pre_eligibility as application_models
+from app.api.v1.schemas import PreEligibilityApiRequest
 from app.models.pre_eligibility import (
     WORKFLOW_FINDING_MESSAGES,
-    PreEligibilityApiRequest,
     PreEligibilityWorkflowFinding,
     PreEligibilityWorkflowOutcome,
     PreEligibilityWorkflowReasonCode,

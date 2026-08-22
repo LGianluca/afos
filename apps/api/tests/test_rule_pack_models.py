@@ -13,11 +13,14 @@ from rule_pack_builders import (
 
 from app.models.rule_packs import (
     DraftRulePackManifest,
+    EditorialEvidenceQualification,
     EditorialInterpretation,
+    EditorialQualifiedEvidencePolicy,
     EditorialRule,
     NormativeSource,
 )
-from app.rules import BindingLevel, LifecycleStatus, Operator
+from app.models.rules import QualifiedEvidencePolicy
+from app.rules import BindingLevel, ExtractionMethod, LifecycleStatus, Operator, SourceType
 
 
 def test_valid_draft_manifest_accepts_placeholders() -> None:
@@ -209,3 +212,109 @@ def test_editorial_rule_converts_explicitly_to_strict_rule() -> None:
     assert rule.operator is Operator.EQUALS
     assert isinstance(rule.normative_references, tuple)
     assert not rule.is_executable
+
+
+def evidence_policy_payload() -> dict[str, object]:
+    return {
+        "allowed_qualifications": [
+            {"source_type": "DOCUMENT", "extraction_method": "HUMAN_VERIFIED"},
+            {
+                "source_type": "OFFICIAL_REGISTRY",
+                "extraction_method": "REGISTRY_IMPORTED",
+            },
+        ]
+    }
+
+
+def test_editorial_evidence_policy_rejects_empty_duplicate_and_cartesian_shapes() -> None:
+    with pytest.raises(ValidationError):
+        EditorialQualifiedEvidencePolicy.model_validate({"allowed_qualifications": []})
+    duplicate = evidence_policy_payload()
+    duplicate["allowed_qualifications"] = duplicate["allowed_qualifications"] * 2  # type: ignore[operator]
+    with pytest.raises(ValidationError, match="unique"):
+        EditorialQualifiedEvidencePolicy.model_validate(duplicate)
+    with pytest.raises(ValidationError):
+        EditorialQualifiedEvidencePolicy.model_validate(
+            {
+                "allowed_source_types": ["DOCUMENT", "OFFICIAL_REGISTRY"],
+                "allowed_extraction_methods": ["HUMAN_VERIFIED", "REGISTRY_IMPORTED"],
+            }
+        )
+
+
+def test_editorial_evidence_policy_is_canonical_and_rejects_hostile_subclasses() -> None:
+    payload = evidence_policy_payload()
+    payload["allowed_qualifications"].reverse()  # type: ignore[union-attr]
+    policy = EditorialQualifiedEvidencePolicy.model_validate(payload)
+    assert tuple(item.key for item in policy.allowed_qualifications) == (
+        ("DOCUMENT", "HUMAN_VERIFIED"),
+        ("OFFICIAL_REGISTRY", "REGISTRY_IMPORTED"),
+    )
+
+    class HostileString(str):
+        pass
+
+    with pytest.raises(ValidationError, match="exact string"):
+        EditorialEvidenceQualification.model_validate(
+            {
+                "source_type": HostileString("DOCUMENT"),
+                "extraction_method": "HUMAN_VERIFIED",
+            }
+        )
+
+
+def test_editorial_rule_maps_both_policies_without_loss() -> None:
+    payload = valid_rule()
+    payload["applicability"] = {
+        "mode": "predicate",
+        "fact_path": "company.active",
+        "operator": "equals",
+        "expected": {"type": "boolean", "value": True},
+    }
+    payload["requirement_evidence_policy"] = evidence_policy_payload()
+    payload["applicability_evidence_policy"] = {
+        "allowed_qualifications": [
+            {
+                "source_type": "HUMAN_DECLARATION",
+                "extraction_method": "HUMAN_VERIFIED",
+            }
+        ]
+    }
+    editorial = EditorialRule.model_validate(payload)
+    rebuilt = EditorialRule.model_validate_json(editorial.model_dump_json())
+    rule = rebuilt.to_engine()
+    assert isinstance(rule.requirement_evidence_policy, QualifiedEvidencePolicy)
+    assert tuple(item.key for item in rule.requirement_evidence_policy.allowed_qualifications) == (
+        ("DOCUMENT", "HUMAN_VERIFIED"),
+        ("OFFICIAL_REGISTRY", "REGISTRY_IMPORTED"),
+    )
+    assert rule.applicability_evidence_policy is not None
+    assert rule.applicability_evidence_policy.allowed_qualifications[0].key == (
+        "HUMAN_DECLARATION",
+        "HUMAN_VERIFIED",
+    )
+    assert type(rule).model_validate_json(rule.model_dump_json()) == rule
+
+
+def test_editorial_applicability_policy_requires_predicate() -> None:
+    payload = valid_rule()
+    payload["applicability_evidence_policy"] = evidence_policy_payload()
+    with pytest.raises(ValidationError, match="requires predicate"):
+        EditorialRule.model_validate(payload)
+
+
+def test_engine_policy_models_require_exact_enum_types() -> None:
+    with pytest.raises(ValidationError):
+        QualifiedEvidencePolicy.model_validate(
+            {
+                "allowed_qualifications": (
+                    {
+                        "source_type": "DOCUMENT",
+                        "extraction_method": "HUMAN_VERIFIED",
+                    },
+                )
+            }
+        )
+    policy = EditorialQualifiedEvidencePolicy.model_validate(evidence_policy_payload()).to_engine()
+    assert policy.allowed_qualifications[0].source_type is SourceType.DOCUMENT
+    assert policy.allowed_qualifications[0].extraction_method is ExtractionMethod.HUMAN_VERIFIED

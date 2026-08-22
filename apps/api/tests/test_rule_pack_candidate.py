@@ -9,13 +9,22 @@ import pytest
 from pydantic import ValidationError
 from rule_pack_builders import (
     approved_interpretation,
+    completed_approval_record,
+    completed_policy_evaluation,
+    completed_publication_release,
+    completed_test_report,
+    prepared_candidate,
+    runtime_evaluation_context,
+    runtime_fact_set,
     valid_aggregate_test_suite,
+    valid_publication_policy,
     valid_rule,
     valid_rule_test_case,
     valid_rule_test_suite,
     write_pack,
 )
 
+import app.rule_packs.release as release_module
 from app.models.candidate import (
     CandidateArtifactRef,
     CandidatePreparationOutcome,
@@ -28,10 +37,11 @@ from app.models.rule_packs import (
     CompiledEditorialRule,
     DraftRulePackValidation,
 )
-from app.models.rules import BindingLevel, LifecycleStatus, Rule
+from app.models.rules import BindingLevel, FactSet, LifecycleStatus, Rule
 from app.rule_packs import (
     CandidatePreparationReasonCode,
     CandidatePreparationStatus,
+    evaluate_executable_rule_pack,
     load_declared_candidate_documents,
     prepare_candidate,
     validate_draft_rule_pack,
@@ -756,3 +766,261 @@ def test_candidate_global_case_limit(tmp_path: Path, count: int, ready: bool) ->
     assert (outcome.report.status is CandidatePreparationStatus.READY) is ready
     if not ready:
         assert CandidatePreparationReasonCode.CANDIDATE_CASE_LIMIT_EXCEEDED in codes(outcome)
+
+
+QUALIFIED_HUMAN_DECLARATION_POLICY = {
+    "allowed_qualifications": [
+        {
+            "source_type": "HUMAN_DECLARATION",
+            "extraction_method": "HUMAN_DECLARED",
+        }
+    ]
+}
+QUALIFIED_DOCUMENT_POLICY = {
+    "allowed_qualifications": [{"source_type": "DOCUMENT", "extraction_method": "HUMAN_VERIFIED"}]
+}
+
+
+def test_candidate_snapshot_preserves_each_policy_and_changes_hash(tmp_path: Path) -> None:
+    baseline = prepared_candidate(tmp_path / "baseline")
+    requirement = prepared_candidate(
+        tmp_path / "requirement",
+        rule_changes={"requirement_evidence_policy": QUALIFIED_HUMAN_DECLARATION_POLICY},
+    )
+    applicability = prepared_candidate(
+        tmp_path / "applicability",
+        rule_changes={
+            "applicability": {
+                "mode": "predicate",
+                "fact_path": "operating_unit.region_code",
+                "operator": "equals",
+                "expected": {"type": "string", "value": "IT-21"},
+            },
+            "applicability_evidence_policy": QUALIFIED_HUMAN_DECLARATION_POLICY,
+        },
+    )
+    assert requirement.rules[0].rule.requirement_evidence_policy is not None
+    assert applicability.rules[0].rule.applicability_evidence_policy is not None
+    assert PublicationCandidate.model_validate_json(requirement.model_dump_json()) == requirement
+    assert (
+        len(
+            {
+                baseline.candidate_sha256,
+                requirement.candidate_sha256,
+                applicability.candidate_sha256,
+            }
+        )
+        == 3
+    )
+
+
+def _document_qualified_suite() -> dict[str, object]:
+    suite = valid_rule_test_suite()
+    case = suite["cases"][0]  # type: ignore[index]
+    evidence = case["facts"]["facts"][0]["observations"][0]["evidence"]  # type: ignore[index]
+    evidence.update(  # type: ignore[union-attr]
+        source_type="DOCUMENT",
+        document_id="document-001",
+        document_version="v1",
+        page=1,
+        extraction_method="HUMAN_VERIFIED",
+    )
+    applicability_fact = json.loads(json.dumps(case["facts"]["facts"][0]))  # type: ignore[index]
+    applicability_fact["path"] = "company.active"
+    applicability_fact["observations"][0]["value"] = {"type": "boolean", "value": True}
+    applicability_fact["observations"][0]["evidence"]["evidence_id"] = "ev-app-001"
+    case["facts"]["facts"].append(applicability_fact)  # type: ignore[index]
+    expected = case["expected_result"]  # type: ignore[index]
+    expected["applicability_evidence_ids"] = ["ev-app-001"]  # type: ignore[index]
+    expected["used_evidence_ids"] = ["ev-001", "ev-app-001"]  # type: ignore[index]
+    return suite
+
+
+def _released_policy_pack(
+    tmp_path: Path,
+    *,
+    requirement_policy: dict[str, object] = QUALIFIED_DOCUMENT_POLICY,
+):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    candidate = prepared_candidate(
+        tmp_path / "qualified",
+        suites={"rules.yaml": _document_qualified_suite()},
+        rule_changes={
+            "applicability": {
+                "mode": "predicate",
+                "fact_path": "company.active",
+                "operator": "equals",
+                "expected": {"type": "boolean", "value": True},
+            },
+            "requirement_evidence_policy": requirement_policy,
+            "applicability_evidence_policy": QUALIFIED_DOCUMENT_POLICY,
+        },
+    )
+    report = completed_test_report(candidate)
+    publication_policy = valid_publication_policy()
+    evaluation = completed_policy_evaluation(candidate, report, publication_policy)
+    approval = completed_approval_record(candidate, report, publication_policy, evaluation)
+    outcome = completed_publication_release(
+        candidate, report, publication_policy, evaluation, approval
+    )
+    assert outcome.rule_pack_release is not None
+    assert outcome.executable_rule_pack is not None
+    return candidate, outcome
+
+
+def test_release_and_executable_hashes_are_policy_sensitive_end_to_end(
+    tmp_path: Path,
+) -> None:
+    first_policy: dict[str, object] = {
+        "allowed_qualifications": [
+            {
+                "source_type": "DOCUMENT",
+                "extraction_method": "HUMAN_VERIFIED",
+            },
+            {
+                "source_type": "OFFICIAL_REGISTRY",
+                "extraction_method": "REGISTRY_IMPORTED",
+            },
+        ]
+    }
+    changed_policy = copy.deepcopy(first_policy)
+    changed_policy["allowed_qualifications"][1] = {  # type: ignore[index]
+        "source_type": "HUMAN_DECLARATION",
+        "extraction_method": "HUMAN_DECLARED",
+    }
+    first_candidate, first = _released_policy_pack(
+        tmp_path / "first", requirement_policy=first_policy
+    )
+    changed_candidate, changed = _released_policy_pack(
+        tmp_path / "changed", requirement_policy=changed_policy
+    )
+    first_release = first.rule_pack_release
+    changed_release = changed.rule_pack_release
+    first_pack = first.executable_rule_pack
+    changed_pack = changed.executable_rule_pack
+    assert all(
+        item is not None
+        for item in (
+            first_release,
+            changed_release,
+            first_pack,
+            changed_pack,
+        )
+    )
+    assert first_candidate.candidate_sha256 != changed_candidate.candidate_sha256
+    assert first_release.release_sha256 != changed_release.release_sha256  # type: ignore[union-attr]
+    assert first_pack.entries[0].executable_rule_sha256 != (  # type: ignore[union-attr]
+        changed_pack.entries[0].executable_rule_sha256  # type: ignore[union-attr]
+    )
+    assert first_pack.executable_rule_pack_sha256 != (  # type: ignore[union-attr]
+        changed_pack.executable_rule_pack_sha256  # type: ignore[union-attr]
+    )
+
+
+def test_promotion_release_and_executable_entry_preserve_all_rule_fields(
+    tmp_path: Path,
+) -> None:
+    candidate, outcome = _released_policy_pack(tmp_path)
+    runtime_rule = outcome.executable_rule_pack.entries[0].rule  # type: ignore[union-attr]
+    source = candidate.rules[0].rule.model_dump(mode="json")
+    promoted = runtime_rule.model_dump(mode="json")
+    promoted["lifecycle_status"] = source["lifecycle_status"]
+    promoted["binding_level"] = source["binding_level"]
+    assert promoted == source
+    assert runtime_rule.requirement_evidence_policy is not None
+    assert runtime_rule.applicability_evidence_policy is not None
+    assert outcome.rule_pack_release.executable_catalog_sha256 == (  # type: ignore[union-attr]
+        outcome.executable_rule_pack.executable_catalog_sha256  # type: ignore[union-attr]
+    )
+
+
+@pytest.mark.parametrize("tamper", ["added", "removed", "modified", "swapped"])
+def test_promotion_rejects_any_evidence_policy_tampering(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tamper: str
+) -> None:
+    if tamper == "added":
+        candidate = prepared_candidate(tmp_path / tamper)
+    else:
+        candidate = prepared_candidate(
+            tmp_path / tamper,
+            suites={"rules.yaml": _document_qualified_suite()},
+            rule_changes={
+                "applicability": {
+                    "mode": "predicate",
+                    "fact_path": "company.active",
+                    "operator": "equals",
+                    "expected": {"type": "boolean", "value": True},
+                },
+                "requirement_evidence_policy": QUALIFIED_DOCUMENT_POLICY,
+                "applicability_evidence_policy": QUALIFIED_HUMAN_DECLARATION_POLICY,
+            },
+        )
+    actual_rule = Rule
+
+    class TamperingRule:
+        @classmethod
+        def model_validate_json(cls, raw: str) -> Rule:
+            payload = json.loads(raw)
+            if tamper == "added":
+                payload["requirement_evidence_policy"] = QUALIFIED_DOCUMENT_POLICY
+            elif tamper == "removed":
+                payload.pop("requirement_evidence_policy")
+            elif tamper == "modified":
+                payload["requirement_evidence_policy"]["allowed_qualifications"][0][
+                    "extraction_method"
+                ] = "HUMAN_DECLARED"
+            else:
+                requirement = payload["requirement_evidence_policy"]
+                payload["requirement_evidence_policy"] = payload["applicability_evidence_policy"]
+                payload["applicability_evidence_policy"] = requirement
+            return actual_rule.model_validate_json(json.dumps(payload))
+
+    monkeypatch.setattr(release_module, "Rule", TamperingRule)
+    with pytest.raises(ValueError, match="promoted rule invariants"):
+        release_module._promote_rule(candidate.rules[0])
+
+
+def test_released_runtime_enforces_promoted_policy_for_unknown_pass_and_fail(
+    tmp_path: Path,
+) -> None:
+    _, outcome = _released_policy_pack(tmp_path)
+    pack = outcome.executable_rule_pack
+    assert pack is not None
+
+    def document_facts(value: str, *, qualified: bool = True) -> FactSet:
+        payload = runtime_fact_set(value=value).model_dump(mode="json")
+        evidence = payload["facts"][0]["observations"][0]["evidence"]
+        if qualified:
+            evidence.update(
+                source_type="DOCUMENT",
+                document_id="runtime-document-001",
+                document_version="v1",
+                page=1,
+                extraction_method="HUMAN_VERIFIED",
+            )
+        applicability = json.loads(json.dumps(payload["facts"][0]))
+        applicability["path"] = "company.active"
+        applicability["observations"][0]["value"] = {
+            "type": "boolean",
+            "value": True,
+        }
+        applicability["observations"][0]["evidence"]["evidence_id"] = "runtime-app-evidence-001"
+        payload["facts"].append(applicability)
+        return FactSet.model_validate_json(json.dumps(payload))
+
+    unqualified = evaluate_executable_rule_pack(
+        pack, document_facts("IT-21", qualified=False), runtime_evaluation_context()
+    )
+    assert unqualified.report is not None
+    unknown = unqualified.report.rule_results[0]
+    assert unknown.state.value == "UNKNOWN"
+    assert unknown.reason_code.value == "EVIDENCE_NOT_QUALIFIED"
+
+    passed = evaluate_executable_rule_pack(
+        pack, document_facts("IT-21"), runtime_evaluation_context()
+    )
+    failed = evaluate_executable_rule_pack(
+        pack, document_facts("IT-99"), runtime_evaluation_context()
+    )
+    assert passed.report is not None and passed.report.rule_results[0].state.value == "PASS"
+    assert failed.report is not None and failed.report.rule_results[0].state.value == "FAIL"

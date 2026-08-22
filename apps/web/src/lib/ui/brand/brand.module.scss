@@ -1,0 +1,28 @@
+.brandRow {
+  color: var(--text);
+}
+
+.brand {
+  min-width: 0;
+  line-height: 1;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.brandRow small {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.logoDark {
+  display: none;
+}
+
+:global(html.dark) .logoLight {
+  display: none;
+}
+
+:global(html.dark) .logoDark {
+  display: block;
+}

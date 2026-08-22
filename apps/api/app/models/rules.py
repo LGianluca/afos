@@ -53,6 +53,7 @@ class ReasonCode(StrEnum):
     MISSING_FACT = "MISSING_FACT"
     NULL_VALUE = "NULL_VALUE"
     TYPE_MISMATCH = "TYPE_MISMATCH"
+    EVIDENCE_NOT_QUALIFIED = "EVIDENCE_NOT_QUALIFIED"
     APPLICABILITY_NOT_MET = "APPLICABILITY_NOT_MET"
     APPLICABILITY_UNDETERMINED = "APPLICABILITY_UNDETERMINED"
     EVIDENCE_CONFLICT = "EVIDENCE_CONFLICT"
@@ -109,6 +110,39 @@ class ExtractionMethod(StrEnum):
     DOCUMENT_EXTRACTED = "DOCUMENT_EXTRACTED"
     HUMAN_VERIFIED = "HUMAN_VERIFIED"
     REGISTRY_IMPORTED = "REGISTRY_IMPORTED"
+
+
+class EvidenceQualification(RuleEngineModel):
+    """One exact provenance pair admitted by a qualified-evidence policy."""
+
+    source_type: SourceType
+    extraction_method: ExtractionMethod
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return (self.source_type.value, self.extraction_method.value)
+
+
+class QualifiedEvidencePolicy(RuleEngineModel):
+    """Canonical allowlist of exact evidence provenance pairs."""
+
+    allowed_qualifications: tuple[EvidenceQualification, ...] = Field(min_length=1)
+
+    @field_validator("allowed_qualifications")
+    @classmethod
+    def require_exact_unique_canonical_pairs(
+        cls, value: tuple[EvidenceQualification, ...]
+    ) -> tuple[EvidenceQualification, ...]:
+        if any(type(item) is not EvidenceQualification for item in value):
+            raise ValueError("evidence qualifications require exact model instances")
+        keys = tuple(item.key for item in value)
+        if len(keys) != len(set(keys)):
+            raise ValueError("evidence qualification pairs must be unique")
+        return tuple(sorted(value, key=lambda item: item.key))
+
+    def allows(self, evidence: EvidenceRef) -> bool:
+        key = (evidence.source_type.value, evidence.extraction_method.value)
+        return any(item.key == key for item in self.allowed_qualifications)
 
 
 class StringValue(RuleEngineModel):
@@ -336,6 +370,12 @@ class Rule(RuleEngineModel):
     expected: ExpectedValue = None
     severity: Severity = Severity.HARD
     applicability: Applicability
+    requirement_evidence_policy: QualifiedEvidencePolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    applicability_evidence_policy: QualifiedEvidencePolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     messages: RuleMessages
     normative_references: tuple[NormativeReference, ...]
     effective_from: date
@@ -353,6 +393,10 @@ class Rule(RuleEngineModel):
         _validate_operator_expected(self.operator, self.expected)
         if self.effective_to is not None and self.effective_to < self.effective_from:
             raise ValueError("effective_to cannot precede effective_from")
+        if self.applicability_evidence_policy is not None and isinstance(
+            self.applicability, AlwaysApplicability
+        ):
+            raise ValueError("applicability evidence policy requires predicate applicability")
         return self
 
     @property
@@ -391,6 +435,7 @@ class RuleResult(RuleEngineModel):
                 ReasonCode.MISSING_FACT,
                 ReasonCode.NULL_VALUE,
                 ReasonCode.TYPE_MISMATCH,
+                ReasonCode.EVIDENCE_NOT_QUALIFIED,
                 ReasonCode.APPLICABILITY_UNDETERMINED,
             },
             RuleState.NOT_APPLICABLE: {
@@ -407,6 +452,7 @@ class RuleResult(RuleEngineModel):
             RuleEvaluationStage.APPLICABILITY: {
                 ReasonCode.APPLICABILITY_NOT_MET,
                 ReasonCode.APPLICABILITY_UNDETERMINED,
+                ReasonCode.EVIDENCE_NOT_QUALIFIED,
                 ReasonCode.EVIDENCE_CONFLICT,
             },
             RuleEvaluationStage.REQUIREMENT: {
@@ -415,6 +461,7 @@ class RuleResult(RuleEngineModel):
                 ReasonCode.MISSING_FACT,
                 ReasonCode.NULL_VALUE,
                 ReasonCode.TYPE_MISMATCH,
+                ReasonCode.EVIDENCE_NOT_QUALIFIED,
                 ReasonCode.EVIDENCE_CONFLICT,
             },
         }
@@ -450,10 +497,18 @@ class RuleResult(RuleEngineModel):
             raise ValueError("rule results require complete normative references")
         if self.state in {RuleState.PASS, RuleState.FAIL} and not self.used_evidence_ids:
             raise ValueError("PASS and FAIL results require used evidence")
-        if self.reason_code in {ReasonCode.NULL_VALUE, ReasonCode.TYPE_MISMATCH} and not (
-            self.used_evidence_ids
+        if (
+            self.reason_code
+            in {
+                ReasonCode.NULL_VALUE,
+                ReasonCode.TYPE_MISMATCH,
+                ReasonCode.EVIDENCE_NOT_QUALIFIED,
+            }
+            and not self.used_evidence_ids
         ):
-            raise ValueError("NULL_VALUE and TYPE_MISMATCH require used evidence")
+            raise ValueError(
+                "NULL_VALUE, TYPE_MISMATCH and EVIDENCE_NOT_QUALIFIED require used evidence"
+            )
         if (
             self.reason_code is ReasonCode.APPLICABILITY_NOT_MET
             and not self.applicability_evidence_ids
@@ -464,9 +519,7 @@ class RuleResult(RuleEngineModel):
             and not self.applicability_evidence_ids
             and (self.observed is not None or self.used_evidence_ids)
         ):
-            raise ValueError(
-                "APPLICABILITY_UNDETERMINED can omit evidence only for a missing fact"
-            )
+            raise ValueError("APPLICABILITY_UNDETERMINED can omit evidence only for a missing fact")
         return self
 
 
@@ -562,18 +615,14 @@ class AggregateResult(RuleEngineModel):
                 and self.total_rules != 0
             ):
                 raise ValueError("NO_RULE_RESULTS requires an empty result set")
-            if (
-                self.aggregate_reason_code is AggregateReasonCode.NO_APPLICABLE_REQUIREMENTS
-                and (
-                    self.total_rules == 0
-                    or self.counts.not_applicable != self.total_rules
-                    or self.applicable_rule_ids
-                )
+            if self.aggregate_reason_code is AggregateReasonCode.NO_APPLICABLE_REQUIREMENTS and (
+                self.total_rules == 0
+                or self.counts.not_applicable != self.total_rules
+                or self.applicable_rule_ids
             ):
                 raise ValueError("NO_APPLICABLE_REQUIREMENTS requires only non-applicable rules")
-            if (
-                self.aggregate_reason_code is AggregateReasonCode.UNRESOLVED_RULE_RESULTS
-                and not (self.unknown_rule_ids or self.conflicting_rule_ids)
+            if self.aggregate_reason_code is AggregateReasonCode.UNRESOLVED_RULE_RESULTS and not (
+                self.unknown_rule_ids or self.conflicting_rule_ids
             ):
                 raise ValueError("UNRESOLVED_RULE_RESULTS requires unknown or conflicting rules")
         return self

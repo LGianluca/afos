@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 
 from app.models.approval import (
@@ -90,26 +91,18 @@ def build_publication_release(
             policy_evaluation.model_dump_json()
         )
     except Exception:  # noqa: BLE001 - untrusted boundary is sanitized
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.INPUT_POLICY_EVALUATION_INCOHERENT
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.INPUT_POLICY_EVALUATION_INCOHERENT)
     try:
         approval_v = ApprovalRecord.model_validate_json(approval_record.model_dump_json())
     except Exception:  # noqa: BLE001 - untrusted boundary is sanitized
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.INPUT_APPROVAL_RECORD_INCOHERENT
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.INPUT_APPROVAL_RECORD_INCOHERENT)
 
     if not _contracts_supported(candidate_v, report_v, policy_v, evaluation_v, approval_v):
         return _blocked(PublicationReleaseBlockingReasonCode.CONTRACT_VERSION_UNSUPPORTED)
-    if not _artifact_identity_matches(
-        candidate_v, report_v, policy_v, evaluation_v, approval_v
-    ):
+    if not _artifact_identity_matches(candidate_v, report_v, policy_v, evaluation_v, approval_v):
         return _blocked(PublicationReleaseBlockingReasonCode.ARTIFACT_IDENTITY_MISMATCH)
     if not _catalog_matches(candidate_v, report_v):
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.CANDIDATE_REPORT_CATALOG_MISMATCH
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.CANDIDATE_REPORT_CATALOG_MISMATCH)
 
     try:
         replay = evaluate_publication_policy(
@@ -128,9 +121,7 @@ def build_publication_release(
     except Exception:  # noqa: BLE001 - hostile replay is sanitized
         policy_replay_matches = False
     if not policy_replay_matches:
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.POLICY_EVALUATION_REPLAY_MISMATCH
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.POLICY_EVALUATION_REPLAY_MISMATCH)
 
     try:
         approval_replay = evaluate_approval_record(
@@ -151,9 +142,7 @@ def build_publication_release(
     except Exception:  # noqa: BLE001 - hostile replay is sanitized
         approval_replay_matches = False
     if not approval_replay_matches:
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.APPROVAL_RECORD_REPLAY_MISMATCH
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.APPROVAL_RECORD_REPLAY_MISMATCH)
 
     if released_at < approval_v.recorded_at or any(
         released_at < item.attested_at for item in approval_v.attestations
@@ -190,9 +179,7 @@ def build_publication_release(
             for item in entries
         )
     except Exception:  # noqa: BLE001 - no catalog detail crosses the boundary
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.EXECUTABLE_CATALOG_BUILD_FAILED
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.EXECUTABLE_CATALOG_BUILD_FAILED)
 
     release_values = {
         "schema_version": "afos.rule-pack-release/v0",
@@ -242,12 +229,8 @@ def build_publication_release(
     }
     try:
         pack_digest = executable_rule_pack_record_sha256(**pack_values)
-        executable_pack = ExecutableRulePack(
-            **pack_values, executable_rule_pack_sha256=pack_digest
-        )
-        executable_pack = ExecutableRulePack.model_validate_json(
-            executable_pack.model_dump_json()
-        )
+        executable_pack = ExecutableRulePack(**pack_values, executable_rule_pack_sha256=pack_digest)
+        executable_pack = ExecutableRulePack.model_validate_json(executable_pack.model_dump_json())
         return PublicationReleaseOutcome(
             status=PublicationReleaseOutcomeStatus.RELEASED,
             rule_pack_release=release,
@@ -256,9 +239,7 @@ def build_publication_release(
             blocking_findings=(),
         )
     except Exception:  # noqa: BLE001 - no executable pack detail crosses the boundary
-        return _blocked(
-            PublicationReleaseBlockingReasonCode.EXECUTABLE_RULE_PACK_BUILD_FAILED
-        )
+        return _blocked(PublicationReleaseBlockingReasonCode.EXECUTABLE_RULE_PACK_BUILD_FAILED)
 
 
 def _metadata_valid(*values: object) -> bool:
@@ -395,9 +376,7 @@ def _release_violations(
     return tuple(
         sorted(
             (
-                PublicationReleaseViolation(
-                    reason_code=code, message=VIOLATION_MESSAGES[code]
-                )
+                PublicationReleaseViolation(reason_code=code, message=VIOLATION_MESSAGES[code])
                 for code in codes
             ),
             key=violation_sort_key,
@@ -413,50 +392,15 @@ def _promote_rule(snapshot) -> ExecutableRuleEntry:
         or source.is_executable
     ):
         raise ValueError("source rule is not promotable")
-    promoted = Rule(
-        id=source.id,
-        rule_version=source.rule_version,
-        lifecycle_status=LifecycleStatus.APPROVED,
-        binding_level=BindingLevel.VALIDATED,
-        title=source.title,
-        fact_path=source.fact_path,
-        operator=source.operator,
-        expected=source.expected,
-        severity=source.severity,
-        applicability=source.applicability,
-        messages=source.messages,
-        normative_references=source.normative_references,
-        effective_from=source.effective_from,
-        effective_to=source.effective_to,
-    )
-    promoted = Rule.model_validate_json(promoted.model_dump_json())
-    unchanged = (
-        source.id,
-        source.rule_version,
-        source.title,
-        source.fact_path,
-        source.operator,
-        source.expected,
-        source.severity,
-        source.applicability,
-        source.messages,
-        source.normative_references,
-        source.effective_from,
-        source.effective_to,
-    ) == (
-        promoted.id,
-        promoted.rule_version,
-        promoted.title,
-        promoted.fact_path,
-        promoted.operator,
-        promoted.expected,
-        promoted.severity,
-        promoted.applicability,
-        promoted.messages,
-        promoted.normative_references,
-        promoted.effective_from,
-        promoted.effective_to,
-    )
+    original = source.model_dump(mode="json")
+    payload = dict(original)
+    payload["lifecycle_status"] = LifecycleStatus.APPROVED.value
+    payload["binding_level"] = BindingLevel.VALIDATED.value
+    promoted = Rule.model_validate_json(json.dumps(payload, ensure_ascii=False))
+    restored = promoted.model_dump(mode="json")
+    restored["lifecycle_status"] = original["lifecycle_status"]
+    restored["binding_level"] = original["binding_level"]
+    unchanged = restored == original
     if not unchanged or not promoted.is_executable:
         raise ValueError("promoted rule invariants are not satisfied")
     values = {
@@ -474,15 +418,11 @@ def _promote_rule(snapshot) -> ExecutableRuleEntry:
 
 
 def _blocked(code: PublicationReleaseBlockingReasonCode) -> PublicationReleaseOutcome:
-    finding = PublicationReleaseBlockingFinding(
-        reason_code=code, message=BLOCKING_MESSAGES[code]
-    )
+    finding = PublicationReleaseBlockingFinding(reason_code=code, message=BLOCKING_MESSAGES[code])
     return PublicationReleaseOutcome(
         status=PublicationReleaseOutcomeStatus.BLOCKED,
         rule_pack_release=None,
         executable_rule_pack=None,
         release_violations=(),
-        blocking_findings=tuple(
-            sorted({finding}, key=blocking_finding_sort_key)
-        ),
+        blocking_findings=tuple(sorted({finding}, key=blocking_finding_sort_key)),
     )
