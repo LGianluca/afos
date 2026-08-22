@@ -11,16 +11,6 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.services.projects import (
-    ProjectConflictError,
-    ProjectNotFoundError,
-    ProjectRecord,
-    ProjectService,
-)
-from app.services.projects import (
-    ProjectStatus as ApplicationProjectStatus,
-)
-from app.services.tenancy import WorkspaceAccess, WorkspaceRecord
 from app.db.models.projects import Project
 from app.db.models.projects import ProjectStatus as DatabaseProjectStatus
 from app.db.models.tenancy import (
@@ -33,6 +23,16 @@ from app.db.models.user import User, UserStatus
 from app.db.models.user_session import UserSession
 from app.db.session import acquire_session
 from app.persistence.errors import PersistenceOperationError
+from app.services.projects import (
+    ProjectConflictError,
+    ProjectNotFoundError,
+    ProjectRecord,
+    ProjectService,
+)
+from app.services.projects import (
+    ProjectStatus as ApplicationProjectStatus,
+)
+from app.services.tenancy import WorkspaceAccess, WorkspaceRecord
 
 _OPERATION_FAILED = "project persistence operation failed"
 _COMMIT_FAILED = "project persistence commit failed"
@@ -197,11 +197,7 @@ class SQLAlchemyProjectTransaction:
                 .with_for_update(of=WorkspaceMembership)
             )
 
-            if (
-                organization is None
-                or organization_membership is None
-                or workspace is None
-            ):
+            if organization is None or organization_membership is None or workspace is None:
                 return None
 
             return WorkspaceAccess(
@@ -209,9 +205,7 @@ class SQLAlchemyProjectTransaction:
                 organization_status=organization.status,
                 actor_organization_role=organization_membership.role,
                 actor_workspace_role=(
-                    None
-                    if workspace_membership is None
-                    else workspace_membership.role
+                    None if workspace_membership is None else workspace_membership.role
                 ),
             )
 
@@ -228,19 +222,12 @@ class SQLAlchemyProjectTransaction:
             )
             .join(
                 OrganizationMembership,
-                OrganizationMembership.organization_id
-                == Workspace.organization_id,
+                OrganizationMembership.organization_id == Workspace.organization_id,
             )
             .outerjoin(
                 WorkspaceMembership,
-                (
-                    WorkspaceMembership.organization_id
-                    == Workspace.organization_id
-                )
-                & (
-                    WorkspaceMembership.workspace_id
-                    == Workspace.workspace_id
-                )
+                (WorkspaceMembership.organization_id == Workspace.organization_id)
+                & (WorkspaceMembership.workspace_id == Workspace.workspace_id)
                 & (WorkspaceMembership.user_id == actor_user_id),
             )
             .where(
@@ -406,7 +393,4 @@ def create_project_service(session_factory: object) -> ProjectService:
     if not callable(session_factory):
         raise TypeError("project session factory is not callable")
     typed_session_factory = cast(Callable[[], Session], session_factory)
-    return ProjectService(
-        create_project_transaction_factory(typed_session_factory)
-    )
-
+    return ProjectService(create_project_transaction_factory(typed_session_factory))

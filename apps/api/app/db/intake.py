@@ -11,6 +11,13 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.db.models.document import Document
+from app.db.models.document import DocumentStatus as DbDocumentStatus
+from app.db.models.dossier import Dossier
+from app.db.models.dossier import DossierStatus as DbDossierStatus
+from app.db.projects import SQLAlchemyProjectTransaction
+from app.db.session import acquire_session
+from app.persistence.errors import PersistenceOperationError
 from app.services.intake import (
     DocumentRecord,
     DossierRecord,
@@ -24,13 +31,6 @@ from app.services.intake import (
 from app.services.intake import (
     DossierStatus as AppDossierStatus,
 )
-from app.db.models.document import Document
-from app.db.models.document import DocumentStatus as DbDocumentStatus
-from app.db.models.dossier import Dossier
-from app.db.models.dossier import DossierStatus as DbDossierStatus
-from app.db.projects import SQLAlchemyProjectTransaction
-from app.db.session import acquire_session
-from app.persistence.errors import PersistenceOperationError
 
 _FAILED = "intake persistence operation failed"
 _COMMIT_FAILED = "intake persistence commit failed"
