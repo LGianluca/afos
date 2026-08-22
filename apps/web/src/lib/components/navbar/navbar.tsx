@@ -107,7 +107,7 @@ export function Navbar({ onNavigate, chats, projects }: NavbarProps) {
               onClick={onNavigate}
             >
               <strong>{project.name}</strong>
-              <small>{project.company}</small>
+              <small>{project.status}</small>
             </Link>
           </li>
         );

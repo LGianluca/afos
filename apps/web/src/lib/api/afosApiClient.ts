@@ -18,6 +18,12 @@ import type {
   OrganizationList,
   WorkspaceList,
 } from "@/lib/types/api/tenancy.types";
+import type {
+  CreateProjectRequest,
+  ProjectList,
+  ProjectRead,
+  UpdateProjectRequest,
+} from "@/lib/types/api/projects.types";
 
 const API_PREFIX = "/api/afos";
 
@@ -59,6 +65,14 @@ function post<T>(path: string, payload?: object) {
   });
 }
 
+function patch<T>(path: string, payload: object) {
+  return request<T>(path, { method: "PATCH", body: JSON.stringify(payload) });
+}
+
+function remove(path: string) {
+  return request<void>(path, { method: "DELETE" });
+}
+
 function listPath(path: string, cursor?: string) {
   if (!cursor) return path;
   return `${path}?${new URLSearchParams({ cursor })}`;
@@ -80,6 +94,38 @@ export const afosApi = {
     listWorkspaces: (organizationId: string, cursor?: string) =>
       request<WorkspaceList>(
         listPath(`/v1/organizations/${organizationId}/workspaces`, cursor),
+      ),
+  },
+  projects: {
+    list: (organizationId: string, workspaceId: string, cursor?: string) =>
+      request<ProjectList>(
+        listPath(
+          `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects`,
+          cursor,
+        ),
+      ),
+    create: (organizationId: string, workspaceId: string, payload: CreateProjectRequest) =>
+      post<ProjectRead>(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects`,
+        payload,
+      ),
+    read: (organizationId: string, workspaceId: string, projectId: string) =>
+      request<ProjectRead>(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
+      ),
+    update: (
+      organizationId: string,
+      workspaceId: string,
+      projectId: string,
+      payload: UpdateProjectRequest,
+    ) =>
+      patch<ProjectRead>(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
+        payload,
+      ),
+    archive: (organizationId: string, workspaceId: string, projectId: string) =>
+      remove(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
       ),
   },
   preEligibility: {

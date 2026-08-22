@@ -40,7 +40,7 @@ export default async function ChatPage({
       title={chat?.title ?? request ?? copy.chatRoute.newConversation}
       subtitle={
         project
-          ? `${project.company} · ${project.measure}`
+          ? `${project.name} · ${project.status}`
           : copy.chatRoute.orchestrator
       }
       intro={copy.chatRoute.intro}

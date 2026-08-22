@@ -1,22 +1,5 @@
 import type { ReactNode } from "react";
-
-export type ProjectStatus =
-  | "In analisi"
-  | "In preparazione"
-  | "In rendicontazione"
-  | "Presentato";
-
-export type Project = {
-  id: string;
-  name: string;
-  company: string;
-  measure: string;
-  status: ProjectStatus;
-  documentCount: number;
-  chatCount: number;
-  lastActivity: string;
-  chatId?: string;
-};
+import type { ProjectView } from "./viewModels.types";
 
 export type Chat = {
   id: string;
@@ -60,7 +43,7 @@ export interface SidebarProps {
   open: boolean;
   onNavigate: () => void;
   chats: Chat[];
-  projects: Project[];
+  projects: ProjectView[];
 }
 
 export interface NavbarSectionConfig {
@@ -72,7 +55,7 @@ export interface NavbarSectionConfig {
 export interface NavbarProps {
   onNavigate: () => void;
   chats: Chat[];
-  projects: Project[];
+  projects: ProjectView[];
 }
 
 export type Metric = { label: string; value: string };

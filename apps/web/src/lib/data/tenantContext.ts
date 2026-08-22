@@ -31,7 +31,7 @@ export interface TenantContextApi {
   };
 }
 
-async function listAll<T extends { items: unknown[]; next_cursor: string | null }>(
+export async function listAllPages<T extends { items: unknown[]; next_cursor: string | null }>(
   listPage: (cursor?: string) => Promise<T>,
 ): Promise<T["items"]> {
   const items: T["items"][number][] = [];
@@ -56,11 +56,11 @@ export async function resolveTenantContext(
   api: TenantContextApi,
 ): Promise<TenantContext> {
   const user = await api.auth.me();
-  const organizations = await listAll((cursor) => api.tenancy.listOrganizations(cursor));
+  const organizations = await listAllPages((cursor) => api.tenancy.listOrganizations(cursor));
   const organization = organizations.find((item) => item.status === "ACTIVE");
   if (!organization) return { kind: "no-organization", user };
 
-  const workspaces = await listAll((cursor) =>
+  const workspaces = await listAllPages((cursor) =>
     api.tenancy.listWorkspaces(organization.organization_id, cursor),
   );
   const workspace = workspaces.find((item) => item.status === "ACTIVE");

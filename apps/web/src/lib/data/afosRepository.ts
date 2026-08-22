@@ -4,9 +4,9 @@ import type {
   AgentPlan,
   Artifact,
   Chat,
-  Project,
   WorkspaceDocument,
 } from "@/lib/types/ui.types";
+import type { ProjectView } from "@/lib/types/viewModels.types";
 import type { GovernedPreEligibilityOutcome } from "@/lib/types/api/preEligibility.types";
 import type { TenantContext } from "./tenantContext";
 
@@ -19,17 +19,17 @@ export interface WorkspaceContextData {
 
 export interface ShellData {
   tenant: TenantContext;
-  projects: Project[];
+  projects: ProjectView[];
   chats: Chat[];
   context: WorkspaceContextData;
 }
 
 export interface AfosRepository {
   getCurrentUser(): Promise<UserRead>;
-  listProjects(): Promise<Project[]>;
-  getProject(id: string): Promise<Project | undefined>;
+  listProjects(): Promise<ProjectView[]>;
+  getProject(id: string): Promise<ProjectView | undefined>;
   listChats(): Promise<Chat[]>;
   getChat(id: string): Promise<Chat | undefined>;
-  getShellData(tenant: TenantContext): Promise<ShellData>;
+  getShellData(tenant: TenantContext, projects: ProjectView[]): Promise<ShellData>;
   evaluatePreEligibility(request: string): Promise<GovernedPreEligibilityOutcome>;
 }

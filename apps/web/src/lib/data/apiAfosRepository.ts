@@ -16,9 +16,9 @@ export function createApiAfosRepository(): AfosRepository {
     getProject: async () => undefined,
     listChats: async () => [],
     getChat: async () => undefined,
-    getShellData: async (tenant) => ({
+    getShellData: async (tenant, projects) => ({
       tenant,
-      projects: [],
+      projects,
       chats: [],
       context: {
         agentPlan: { interpretedRequest: "", steps: [] },
