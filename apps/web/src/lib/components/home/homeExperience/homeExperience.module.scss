@@ -1,0 +1,286 @@
+@use "../../../styles/variables.scss" as var;
+@use "../../../styles/primitives.scss" as prim;
+
+.background {
+  --pointer-x: 50%;
+  --pointer-y: 18rem;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(
+    360px circle at var(--pointer-x) var(--pointer-y),
+    color-mix(in srgb, var(--accent) 9%, transparent),
+    transparent 72%
+  );
+}
+
+.background::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    color-mix(in srgb, var(--text) 2.4%, transparent) 48%,
+    transparent 72%
+  );
+  content: "";
+  transform: translateX(-100%);
+  animation: home-sheen 18s ease-in-out infinite;
+}
+
+.background i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  opacity: 0.26;
+  filter: blur(42px);
+  animation: ambient-float 20s ease-in-out infinite;
+}
+
+.background i:nth-child(1) {
+  width: 22rem;
+  height: 22rem;
+  top: -10rem;
+  left: 20%;
+  background: rgb(30 92 229 / 0.28);
+}
+.background i:nth-child(2) {
+  width: 18rem;
+  height: 18rem;
+  top: 22rem;
+  right: -9rem;
+  background: rgb(108 70 95 / 0.16);
+  animation-delay: -7s;
+  animation-duration: 26s;
+}
+.background i:nth-child(3) {
+  width: 14rem;
+  height: 14rem;
+  bottom: -8rem;
+  left: 6%;
+  background: rgb(199 61 85 / 0.09);
+  animation-delay: -13s;
+  animation-duration: 30s;
+}
+
+.team {
+  position: relative;
+  z-index: 1;
+  width: min(100%, var.$contentWidth);
+  min-height: 178px;
+  margin: 3.5rem auto 0;
+  border: 0;
+  border-radius: 0;
+  padding: 2rem 0;
+  background: transparent;
+}
+
+.team::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface) 62%, transparent),
+    color-mix(in srgb, var(--surface) 40%, transparent)
+  );
+  box-shadow:
+    inset 0 1px color-mix(in srgb, var(--text) 4%, transparent),
+    0 18px 46px -40px rgb(5 12 26 / 0.72);
+  content: "";
+  backdrop-filter: blur(var.$backdropBlur);
+}
+
+.team h2 {
+  margin: 0 1.75rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.team > p {
+  margin: 0.55rem 1.75rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.team ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 1.2rem 1.75rem 0;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+  font-size: 0.75rem;
+}
+.team li {
+  display: flex;
+}
+
+.agent {
+  border: 0;
+  border-radius: 0.35rem;
+  margin: -0.2rem -0.35rem;
+  padding: 0.2rem 0.35rem;
+  color: var(--muted);
+  background: transparent;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.agent:hover,
+.agent:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  transform: translateY(-1px);
+}
+
+.dialogBackdrop {
+  @include prim.modal-backdrop($z: 100, $pad: 1.25rem);
+}
+
+.dialog {
+  @include prim.dialog-surface(
+    $width: 520px,
+    $radius: var.$surfaceRadiusLarge,
+    $shadow: var.$surfaceShadowDialog,
+    $glow: 16%
+  );
+  padding: 2rem;
+  color: var(--text);
+}
+
+.dialog h2 {
+  margin: 1rem 0 0.75rem;
+  font-size: 1.55rem;
+  letter-spacing: -0.04em;
+}
+.dialog > p:not(.eyebrow) {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+.dialog > small {
+  display: block;
+  margin-top: 1.4rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.eyebrow {
+  @include prim.eyebrow($tone: muted, $font: sans);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.eyebrow span {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.dialogClose {
+  display: grid;
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  right: 1rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  transition:
+    color 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+
+.dialogClose:hover {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--line));
+  color: var(--text);
+  transform: rotate(4deg);
+}
+.dialogClose svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@keyframes ambient-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.5rem, -1rem, 0) scale(1.08);
+  }
+}
+@keyframes home-sheen {
+  0%,
+  72%,
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  92% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+@keyframes dialogFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dialogRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (width <= 700px) {
+  .team {
+    padding: 1.5rem 0;
+  }
+  .team h2,
+  .team > p,
+  .team > ul {
+    margin-right: 1.25rem;
+    margin-left: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent,
+  .dialog,
+  .dialogBackdrop,
+  .background::after,
+  .background i {
+    transition: none;
+    animation: none;
+  }
+}

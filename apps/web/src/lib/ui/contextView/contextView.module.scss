@@ -1,0 +1,256 @@
+@use "../../styles/primitives.scss" as prim;
+@use "../../styles/variables.scss" as var;
+
+.panel {
+  animation: panel-rise 0.22s ease-out backwards;
+}
+
+.plan,
+.agentCard {
+  @include prim.surface-card;
+}
+
+.planTitle,
+.planStepIndex {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+}
+
+.planTitle {
+  font-size: 0.57rem;
+  letter-spacing: 0.06em;
+}
+
+.planRequest {
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.planSteps {
+  border-top: 1px solid var(--line);
+}
+
+.planStep {
+  color: var(--muted);
+  font-size: 0.65rem;
+  line-height: 1.35;
+}
+
+.planStepIndex {
+  font-size: 0.56rem;
+}
+
+.agentsTitle,
+.agentName,
+.agentOutcome {
+  color: var(--text);
+}
+
+.agentsTitle {
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.agentCard {
+  @include prim.interactive-surface-card;
+
+  font-size: 0.75rem;
+}
+
+.agentName {
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.agentRole,
+.agentActivity,
+.agentDependency {
+  color: var(--muted);
+}
+
+.agentRole {
+  font-size: 0.63rem;
+}
+
+.agentActivity {
+  font-size: 0.71rem;
+  line-height: 1.45;
+}
+
+.agentOutcome {
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.agentDependency {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.58rem;
+}
+
+.agentStatus {
+  max-width: 10rem;
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.56rem;
+  font-style: normal;
+  text-align: right;
+}
+
+.agentStatusMarker {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: var.$radiusMAX;
+  background: currentcolor;
+}
+
+.agentStatusCompleted {
+  color: #63c79c;
+}
+
+.agentStatusActive {
+  color: #5a8dff;
+}
+
+.agentStatusWaiting {
+  color: #e0aa50;
+}
+
+.agentStatusQueued {
+  color: var(--muted);
+}
+
+.documentCard {
+  grid-template-columns: 18px minmax(0, 1fr);
+
+  @include prim.interactive-surface-card;
+}
+
+.documentIcon,
+.artifactIcon {
+  width: var.$spaceL;
+  height: var.$spaceL;
+  flex: 0 0 var.$spaceL;
+}
+
+.documentIcon {
+  color: var(--muted);
+}
+
+.documentName {
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.documentMeta {
+  color: var(--muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.58rem;
+}
+
+.documentStatus {
+  flex: 0 0 auto;
+  align-self: start;
+  border: 1px solid;
+  border-radius: var.$radiusMAX;
+  padding: 0.2rem 0.43rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.55rem;
+  font-style: normal;
+}
+
+.documentStatusVerified {
+  border-color: rgb(99 199 156 / 0.35);
+  color: #63c79c;
+  background: rgb(99 199 156 / 0.1);
+}
+
+.documentStatusInReview {
+  border-color: rgb(90 141 255 / 0.35);
+  color: #5a8dff;
+  background: rgb(90 141 255 / 0.1);
+}
+
+.documentStatusIntegrationRequired {
+  border-color: rgb(224 170 80 / 0.45);
+  color: #e0aa50;
+  background: rgb(224 170 80 / 0.12);
+}
+
+.documentStatusMissing {
+  border-color: rgb(242 115 106 / 0.4);
+  color: #f2736a;
+  background: rgb(242 115 106 / 0.1);
+}
+
+.documentStatusUploaded {
+  border-color: #334565;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface-alt) 82%, transparent);
+}
+
+.documentNote {
+  border: 1px solid color-mix(in srgb, #e0aa50 40%, var(--line));
+  border-radius: var.$radiusS;
+  color: var(--muted);
+  background: color-mix(in srgb, #e0aa50 7%, transparent);
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.resultsIntro,
+.artifactContent,
+.artifactSummary {
+  color: var(--muted);
+}
+
+.resultsIntro,
+.artifactSummary {
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.artifactButton {
+  text-align: left;
+
+  @include prim.interactive-surface-card(var(--accent-soft));
+}
+
+.artifactIcon {
+  color: var(--accent);
+  stroke-width: 1.8;
+}
+
+.artifactContent {
+  font-size: 0.7rem;
+}
+
+.artifactTitle {
+  color: var(--text);
+  font-size: 0.75rem;
+}
+
+.artifactMeta {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.59rem;
+}
+
+.artifactSummary {
+  font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .plan,
+  .agentCard,
+  .documentCard,
+  .artifactButton {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
