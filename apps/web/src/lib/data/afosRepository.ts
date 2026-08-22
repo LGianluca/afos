@@ -8,6 +8,7 @@ import type {
   WorkspaceDocument,
 } from "@/lib/types/ui.types";
 import type { GovernedPreEligibilityOutcome } from "@/lib/types/api/preEligibility.types";
+import type { TenantContext } from "./tenantContext";
 
 export interface WorkspaceContextData {
   agentPlan: AgentPlan;
@@ -17,6 +18,7 @@ export interface WorkspaceContextData {
 }
 
 export interface ShellData {
+  tenant: TenantContext;
   projects: Project[];
   chats: Chat[];
   context: WorkspaceContextData;
@@ -28,6 +30,6 @@ export interface AfosRepository {
   getProject(id: string): Promise<Project | undefined>;
   listChats(): Promise<Chat[]>;
   getChat(id: string): Promise<Chat | undefined>;
-  getShellData(): Promise<ShellData>;
+  getShellData(tenant: TenantContext): Promise<ShellData>;
   evaluatePreEligibility(request: string): Promise<GovernedPreEligibilityOutcome>;
 }

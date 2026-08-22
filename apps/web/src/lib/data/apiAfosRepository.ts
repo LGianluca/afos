@@ -1,16 +1,5 @@
 import { afosApi } from "@/lib/api/afosApiClient";
-import type { AfosRepository, ShellData } from "./afosRepository";
-
-const emptyShellData: ShellData = {
-  projects: [],
-  chats: [],
-  context: {
-    agentPlan: { interpretedRequest: "", steps: [] },
-    agents: [],
-    documents: [],
-    artifacts: [],
-  },
-};
+import type { AfosRepository } from "./afosRepository";
 
 function unsupportedCapability(capability: string): never {
   throw new Error(`${capability} is not available yet`);
@@ -27,7 +16,17 @@ export function createApiAfosRepository(): AfosRepository {
     getProject: async () => undefined,
     listChats: async () => [],
     getChat: async () => undefined,
-    getShellData: async () => emptyShellData,
+    getShellData: async (tenant) => ({
+      tenant,
+      projects: [],
+      chats: [],
+      context: {
+        agentPlan: { interpretedRequest: "", steps: [] },
+        agents: [],
+        documents: [],
+        artifacts: [],
+      },
+    }),
     evaluatePreEligibility: async () =>
       unsupportedCapability("Governed pre-eligibility evaluation"),
   };

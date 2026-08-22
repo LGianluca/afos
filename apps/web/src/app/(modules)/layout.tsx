@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAfosRepository } from "@/lib/data";
 import { ModulesShell } from "@/lib/components/modulesShell/modulesShell";
+import { TenantOnboarding } from "@/lib/components/tenantOnboarding/tenantOnboarding";
+import { resolveServerTenantContext } from "@/lib/data/serverTenantContext";
 
 type ModulesLayoutProps = { children: ReactNode };
 
@@ -50,6 +52,14 @@ export default async function ModulesLayout({ children }: ModulesLayoutProps) {
     redirect("/landing");
   }
 
-  const shellData = await getAfosRepository().getShellData();
+  const tenant = await resolveServerTenantContext();
+  const shellData = await getAfosRepository().getShellData(tenant);
+  if (tenant.kind !== "ready") {
+    return (
+      <ModulesShell data={shellData}>
+        <TenantOnboarding tenant={tenant} />
+      </ModulesShell>
+    );
+  }
   return <ModulesShell data={shellData}>{children}</ModulesShell>;
 }

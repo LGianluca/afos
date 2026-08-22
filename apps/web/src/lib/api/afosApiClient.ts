@@ -14,6 +14,10 @@ import type {
   ApiErrorResponse,
   HealthResponse,
 } from "@/lib/types/api/system.types";
+import type {
+  OrganizationList,
+  WorkspaceList,
+} from "@/lib/types/api/tenancy.types";
 
 const API_PREFIX = "/api/afos";
 
@@ -55,6 +59,11 @@ function post<T>(path: string, payload?: object) {
   });
 }
 
+function listPath(path: string, cursor?: string) {
+  if (!cursor) return path;
+  return `${path}?${new URLSearchParams({ cursor })}`;
+}
+
 export const afosApi = {
   health: () => request<HealthResponse>("/health"),
   auth: {
@@ -64,6 +73,14 @@ export const afosApi = {
       post<LoginResponse>("/v1/auth/login", payload),
     logout: () => post<void>("/v1/auth/logout"),
     me: () => request<UserRead>("/v1/auth/me"),
+  },
+  tenancy: {
+    listOrganizations: (cursor?: string) =>
+      request<OrganizationList>(listPath("/v1/organizations", cursor)),
+    listWorkspaces: (organizationId: string, cursor?: string) =>
+      request<WorkspaceList>(
+        listPath(`/v1/organizations/${organizationId}/workspaces`, cursor),
+      ),
   },
   preEligibility: {
     legacy: (payload: LegacyPreEligibilityRequest) =>
