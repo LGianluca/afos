@@ -36,6 +36,133 @@ def _operations() -> list[tuple[str, str, str]]:
 def test_composition_root_registers_exactly_the_approved_operations() -> None:
     assert _operations() == [
         ("/health", "GET", "health_health_get"),
+        ("/v1/auth/login", "POST", "loginAuthenticationV1"),
+        ("/v1/auth/logout", "POST", "logoutAuthenticationV1"),
+        ("/v1/auth/me", "GET", "readCurrentAuthenticationV1"),
+        ("/v1/auth/register", "POST", "registerAuthenticationV1"),
+        ("/v1/organizations", "GET", "listOrganizationsV1"),
+        ("/v1/organizations", "POST", "createOrganizationV1"),
+        ("/v1/organizations/{organization_id}", "GET", "readOrganizationV1"),
+        (
+            "/v1/organizations/{organization_id}/members",
+            "GET",
+            "listOrganizationMembersV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/members",
+            "POST",
+            "addOrganizationMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/members/{user_id}",
+            "DELETE",
+            "removeOrganizationMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/members/{user_id}",
+            "PATCH",
+            "changeOrganizationRoleV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces",
+            "GET",
+            "listWorkspacesV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces",
+            "POST",
+            "createWorkspaceV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}",
+            "GET",
+            "readWorkspaceV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
+            "GET",
+            "listWorkspaceMembersV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
+            "DELETE",
+            "removeWorkspaceMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
+            "PUT",
+            "putWorkspaceMemberV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
+            "GET",
+            "listProjectsV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
+            "POST",
+            "createProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+            "DELETE",
+            "archiveProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+            "GET",
+            "readProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+            "PATCH",
+            "updateProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
+            "GET",
+            "listDossiersV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
+            "POST",
+            "createDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+            "DELETE",
+            "archiveDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+            "GET",
+            "readDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+            "PATCH",
+            "updateDossierV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+            "GET",
+            "listDocumentsV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+            "POST",
+            "registerDocumentV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
+            "DELETE",
+            "archiveDocumentV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
+            "GET",
+            "readDocumentV1",
+        ),
         (
             "/v1/pre-eligibility/dossiers",
             "POST",
@@ -62,22 +189,40 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
     )
     assert set(first["paths"]) == {
         "/health",
+        "/v1/auth/login",
+        "/v1/auth/logout",
+        "/v1/auth/me",
+        "/v1/auth/register",
+        "/v1/organizations",
+        "/v1/organizations/{organization_id}",
+        "/v1/organizations/{organization_id}/members",
+        "/v1/organizations/{organization_id}/members/{user_id}",
+        "/v1/organizations/{organization_id}/workspaces",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members/{user_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
         "/v1/pre-eligibility/dossiers",
         "/v2/pre-eligibility/dossiers",
     }
     serialized_paths = json.dumps(first["paths"]).lower()
-    for excluded in ("/auth", "docker", "/v3", "readiness"):
+    for excluded in ("password-reset", "email-verification", "oauth", "/v3", "readiness"):
         assert excluded not in serialized_paths
 
 
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 3
-    assert len(schema["components"]["schemas"]) == 61
-    assert len(canonical) == 57_901
+    assert len(schema["paths"]) == 21
+    assert len(schema["components"]["schemas"]) == 104
+    assert len(canonical) == 180_803
     assert hashlib.sha256(canonical).hexdigest() == (
-        "fbacbcf01294ff4eef9cb4ec986bdd83f440a5cb3bcbccdf069e511fb8f71427"
+        "e94c39c9be4c36127461d7253932b01b1f9f88e11b13623e72bd7c53104b9e7d"
     )
 
 
