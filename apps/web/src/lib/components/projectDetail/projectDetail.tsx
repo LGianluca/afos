@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { afosApi } from "@/lib/api/afosApiClient";
+import Link from "next/link";
 import type { ProjectView } from "@/lib/types/viewModels.types";
 
 export function ProjectDetail({
@@ -49,6 +50,7 @@ export function ProjectDetail({
       <p>{project.status}</p>
       <h1>{project.name}</h1>
       <p>Aggiornato {new Date(project.updatedAt).toLocaleString("it-IT")}</p>
+      <Link href={`/projects/${project.id}/dossiers`}>Apri dossier</Link>
       <form onSubmit={rename}>
         <label htmlFor="project-display-name">Nome progetto</label>
         <input

@@ -10,6 +10,7 @@ import type {
   OrganizationList,
   WorkspaceList,
 } from "@/lib/types/api/tenancy.types";
+import type { DossierList, DossierRead, DocumentList } from "@/lib/types/api/intake.types";
 
 function originFromRequest(requestHeaders: Headers) {
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
@@ -62,5 +63,10 @@ export const serverAfosApi = {
       request<ProjectRead>(
         `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
       ),
+  },
+  intake: {
+    listDossiers: (o: string, w: string, p: string, cursor?: string) => request<DossierList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers`, cursor)),
+    readDossier: (o: string, w: string, p: string, d: string) => request<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
+    listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
   },
 };

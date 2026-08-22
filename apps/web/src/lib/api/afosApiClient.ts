@@ -24,6 +24,10 @@ import type {
   ProjectRead,
   UpdateProjectRequest,
 } from "@/lib/types/api/projects.types";
+import type {
+  CreateDossierRequest, DossierList, DossierRead, DocumentList, DocumentRead,
+  RegisterDocumentRequest, UpdateDossierRequest,
+} from "@/lib/types/api/intake.types";
 
 const API_PREFIX = "/api/afos";
 
@@ -127,6 +131,16 @@ export const afosApi = {
       remove(
         `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
       ),
+  },
+  intake: {
+    listDossiers: (o: string, w: string, p: string, cursor?: string) => request<DossierList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers`, cursor)),
+    createDossier: (o: string, w: string, p: string, payload: CreateDossierRequest) => post<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers`, payload),
+    readDossier: (o: string, w: string, p: string, d: string) => request<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
+    updateDossier: (o: string, w: string, p: string, d: string, payload: UpdateDossierRequest) => patch<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`, payload),
+    archiveDossier: (o: string, w: string, p: string, d: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
+    listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
+    registerDocument: (o: string, w: string, p: string, d: string, payload: RegisterDocumentRequest) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, payload),
+    archiveDocument: (o: string, w: string, p: string, d: string, documentId: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}`),
   },
   preEligibility: {
     legacy: (payload: LegacyPreEligibilityRequest) =>
