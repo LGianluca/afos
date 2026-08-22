@@ -777,6 +777,7 @@ def test_real_postgresql_concurrent_owner_removals_cannot_leave_zero(
     command.upgrade(config, "head")
     engine = create_engine_from_url(database_url)
     session_factory = create_session_factory(engine)
+    session_expires_at = datetime.now(UTC) + timedelta(days=1)
     try:
         with session_factory.begin() as session:
             session.add_all(
@@ -793,14 +794,14 @@ def test_real_postgresql_concurrent_owner_removals_cannot_leave_zero(
                         user_id=OWNER,
                         token_digest="c" * 64,
                         created_at=NOW,
-                        expires_at=NOW + timedelta(days=1),
+                        expires_at=session_expires_at,
                     ),
                     UserSession(
                         session_id=SESSION_TWO,
                         user_id=OWNER_TWO,
                         token_digest="d" * 64,
                         created_at=NOW,
-                        expires_at=NOW + timedelta(days=1),
+                        expires_at=session_expires_at,
                     ),
                 ]
             )
