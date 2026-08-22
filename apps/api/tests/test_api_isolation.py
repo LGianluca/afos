@@ -87,15 +87,15 @@ def _forbidden_imports(source: str, package: str, forbidden: str) -> set[str]:
 @pytest.mark.parametrize(
     "template",
     [
-        "import app.api.{other}.schema",
-        "import app.api.{other}.schema as schema",
-        "from app.api.{other} import schema",
+        "import app.api.{other}.schemas",
+        "import app.api.{other}.schemas as schemas",
+        "from app.api.{other} import schemas",
         "from app.api import {other}",
-        "from ..{other} import schema",
-        "import importlib\nimportlib.import_module('app.api.{other}.schema')",
-        "import importlib as loader\nloader.import_module('app.api.{other}.schema')",
-        "from importlib import import_module as load\nload('app.api.{other}.schema')",
-        "__import__('app.api.{other}.schema')",
+        "from ..{other} import schemas",
+        "import importlib\nimportlib.import_module('app.api.{other}.schemas')",
+        "import importlib as loader\nloader.import_module('app.api.{other}.schemas')",
+        "from importlib import import_module as load\nload('app.api.{other}.schemas')",
+        "__import__('app.api.{other}.schemas')",
     ],
 )
 def test_analyzer_detects_cross_version_imports(version: str, other: str, template: str) -> None:
@@ -114,9 +114,9 @@ def test_analyzer_detects_cross_version_imports(version: str, other: str, templa
         "from app.api.lib import errors",
         "from app.services import pre_eligibility",
         "import json",
-        "value = 'app.api.{other}.schema'",
-        "item: 'app.api.{other}.schema'  # app.api.{other}",
-        "from . import schema",
+        "value = 'app.api.{other}.schemas'",
+        "item: 'app.api.{other}.schemas'  # app.api.{other}",
+        "from . import schemas",
     ],
 )
 def test_analyzer_allows_legitimate_imports_and_plain_text(
@@ -304,7 +304,6 @@ def test_obsolete_packages_are_absent() -> None:
         "workflows",
         "api/shared",
         "api/composition.py",
-        "api/v1/schemas",
         "schemas",
         "models/test.py",
     ):
@@ -321,7 +320,7 @@ def test_version_package_roots_contain_only_approved_modules() -> None:
         } == {
             "errors",
             "routers",
-            "schema",
+            "schemas",
         }
 
 
@@ -329,7 +328,7 @@ def test_http_modules_live_only_in_owned_subpackages() -> None:
     for version in ("v1", "v2"):
         root = APP / "api" / version
         assert all(path.parent.name == "routers" for path in (root / "routers").glob("*.py"))
-        assert all(path.parent.name == "schema" for path in (root / "schema").glob("*.py"))
+        assert all(path.parent.name == "schemas" for path in (root / "schemas").glob("*.py"))
         assert all(path.parent.name == "errors" for path in (root / "errors").glob("*.py"))
 
 
