@@ -10,7 +10,7 @@ from app.models.pre_eligibility_dossier import (
     PreEligibilityDossier,
 )
 from app.models.pre_eligibility_evaluation import PreEligibilityEvaluation
-from app.api.rule_packs.pre_eligibility_dossier_markdown import (
+from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
 

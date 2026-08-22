@@ -13,13 +13,13 @@ from pydantic import (
     model_validator,
 )
 
-from app.api.models.rule_packs import validate_safe_relative_path
-from app.models.rules import BindingLevel, LifecycleStatus, Rule
 from app.models.rule_pack_test import (
     EditorialAggregateTestSuiteV0,
     EditorialRuleTestSuiteV0,
     validate_utc_timestamp,
 )
+from app.models.rule_packs import validate_safe_relative_path
+from app.models.rules import BindingLevel, LifecycleStatus, Rule
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"
@@ -154,7 +154,7 @@ class CandidateRuleSnapshot(CandidateModel):
 
     @model_validator(mode="after")
     def enforce_draft_snapshot(self) -> CandidateRuleSnapshot:
-        from app.api.rule_packs.canonical import editorial_rule_projection
+        from app.rule_packs.canonical import editorial_rule_projection
 
         if (
             self.rule.lifecycle_status is not LifecycleStatus.DRAFT
@@ -170,7 +170,7 @@ class CandidateRuleSnapshot(CandidateModel):
             interpretation_version=self.interpretation_version,
         )
         # Rule semantic hashes predate domain-separated candidate hashes.
-        from app.api.rule_packs.canonical import semantic_sha256
+        from app.rule_packs.canonical import semantic_sha256
 
         if not hmac.compare_digest(semantic_sha256(projection), self.semantic_sha256):
             raise ValueError("candidate rule semantic hash mismatch")
@@ -203,7 +203,7 @@ class CandidateSuiteSnapshot(CandidateModel):
 
     @model_validator(mode="after")
     def validate_suite_snapshot(self) -> CandidateSuiteSnapshot:
-        from app.api.rule_packs.candidate_hashes import test_case_semantic_sha256
+        from app.rule_packs.candidate_hashes import test_case_semantic_sha256
 
         expected_kind = (
             CandidateSuiteKind.RULE
@@ -402,7 +402,7 @@ class PublicationCandidate(CandidateModel):
 
     @model_validator(mode="after")
     def validate_candidate(self) -> PublicationCandidate:
-        from app.api.rule_packs.candidate_hashes import (
+        from app.rule_packs.candidate_hashes import (
             artifact_set_sha256,
             candidate_sha256,
             test_suite_semantic_sha256,

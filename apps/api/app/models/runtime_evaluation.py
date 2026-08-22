@@ -130,7 +130,7 @@ class RuntimeEvaluationReport(RuntimeEvaluationModel):
 
     @model_validator(mode="after")
     def validate_report(self) -> RuntimeEvaluationReport:
-        from app.api.rule_packs.runtime_evaluation_hashes import (
+        from app.rule_packs.runtime_evaluation_hashes import (
             runtime_evaluation_report_sha256,
         )
 

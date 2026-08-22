@@ -35,7 +35,7 @@ from app.models.rules import (
     SourceType,
     TypedValue,
 )
-from app.api.rule_packs.release_registry_resolution_v2 import RulePackReleaseResolutionRecordV2
+from app.rule_packs.release_registry_resolution_v2 import RulePackReleaseResolutionRecordV2
 
 GOVERNED_EVALUATION_CONTRACT_VERSION = "afos.governed-evaluation/v1"
 MAX_EVIDENCE_ITEMS = 10_000
@@ -314,7 +314,7 @@ class GovernedEvidenceSnapshotV1(GovernanceModel):
 
     @model_validator(mode="after")
     def validate_hash(self) -> GovernedEvidenceSnapshotV1:
-        from app.api.rule_packs.governed_evaluation_hashes import governed_evidence_snapshot_sha256
+        from app.rule_packs.governed_evaluation_hashes import governed_evidence_snapshot_sha256
 
         if not hmac.compare_digest(
             governed_evidence_snapshot_sha256(self), self.evidence_snapshot_sha256
@@ -614,7 +614,7 @@ class GovernedEvaluationSnapshotV1(GovernanceModel):
 
     @model_validator(mode="after")
     def validate_snapshot(self) -> GovernedEvaluationSnapshotV1:
-        from app.api.rule_packs.governed_evaluation_hashes import (
+        from app.rule_packs.governed_evaluation_hashes import (
             governed_evaluated_fact_set_sha256,
             governed_evaluation_content_id,
             governed_evaluation_snapshot_sha256,

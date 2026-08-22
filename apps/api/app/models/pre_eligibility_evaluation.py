@@ -8,10 +8,10 @@ from typing import ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.case_intake import FactPath, Identifier, Sha256
-from app.api.models.rule_packs import SEMVER_PATTERN
+from app.models.rule_pack_test import validate_utc_timestamp
+from app.models.rule_packs import SEMVER_PATTERN
 from app.models.rules import AggregateState
 from app.models.runtime_evaluation import RuntimeEvaluationReport
-from app.models.rule_pack_test import validate_utc_timestamp
 
 PRE_ELIGIBILITY_EVALUATION_CONTRACT_VERSION = "afos.pre-eligibility-evaluation/v0"
 MAX_EVALUATION_FINDINGS = 20
@@ -134,7 +134,7 @@ class PreEligibilityEvaluation(PreEligibilityEvaluationModel):
 
     @model_validator(mode="after")
     def validate_evaluation(self) -> PreEligibilityEvaluation:
-        from app.api.rule_packs.pre_eligibility_evaluation_hashes import (
+        from app.rule_packs.pre_eligibility_evaluation_hashes import (
             pre_eligibility_evaluation_sha256,
         )
 

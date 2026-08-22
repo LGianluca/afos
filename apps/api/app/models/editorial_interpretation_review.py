@@ -8,8 +8,8 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.rules import LifecycleStatus
 from app.models.rule_pack_test import validate_utc_timestamp
+from app.models.rules import LifecycleStatus
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"
@@ -90,13 +90,12 @@ class EditorialInterpretationReviewSnapshotV1(EditorialInterpretationReviewModel
 
     @model_validator(mode="after")
     def validate_snapshot(self) -> EditorialInterpretationReviewSnapshotV1:
-        from app.api.rule_packs.editorial_interpretation_review_hashes import (
+        from app.rule_packs.editorial_interpretation_review_hashes import (
             editorial_interpretation_snapshot_sha256,
         )
 
         keys = tuple(
-            (item.source_id, item.source_version, item.locator)
-            for item in self.source_references
+            (item.source_id, item.source_version, item.locator) for item in self.source_references
         )
         if keys != tuple(sorted(set(keys))):
             raise ValueError("interpretation source references must be unique and ordered")
@@ -139,7 +138,7 @@ class EditorialInterpretationReviewPacketV1(EditorialInterpretationReviewModel):
 
     @model_validator(mode="after")
     def validate_packet(self) -> EditorialInterpretationReviewPacketV1:
-        from app.api.rule_packs.editorial_interpretation_review_hashes import (
+        from app.rule_packs.editorial_interpretation_review_hashes import (
             editorial_interpretation_review_packet_sha256,
         )
 
@@ -149,8 +148,7 @@ class EditorialInterpretationReviewPacketV1(EditorialInterpretationReviewModel):
         if source_keys != tuple(sorted(set(source_keys))):
             raise ValueError("normative sources must be unique and ordered")
         interpretation_keys = tuple(
-            (item.interpretation_id, item.interpretation_version)
-            for item in self.interpretations
+            (item.interpretation_id, item.interpretation_version) for item in self.interpretations
         )
         if interpretation_keys != tuple(sorted(set(interpretation_keys))):
             raise ValueError("interpretation snapshots must be unique and ordered")
@@ -201,18 +199,14 @@ class EditorialInterpretationReviewDecisionV1(EditorialInterpretationReviewModel
 
     @model_validator(mode="after")
     def validate_decision(self) -> EditorialInterpretationReviewDecisionV1:
-        from app.api.rule_packs.editorial_interpretation_review_hashes import (
+        from app.rule_packs.editorial_interpretation_review_hashes import (
             editorial_interpretation_review_decision_sha256,
         )
 
         automated = (
-            self.reviewer_actor_kind
-            is EditorialInterpretationReviewerActorKind.AUTOMATED_SYSTEM
+            self.reviewer_actor_kind is EditorialInterpretationReviewerActorKind.AUTOMATED_SYSTEM
         )
-        if (
-            automated
-            and (self.reviewer_platform is None or self.reviewer_model_id is None)
-        ) or (
+        if (automated and (self.reviewer_platform is None or self.reviewer_model_id is None)) or (
             not automated
             and (self.reviewer_platform is not None or self.reviewer_model_id is not None)
         ):
@@ -246,7 +240,7 @@ class EditorialInterpretationReviewRecordSetV1(EditorialInterpretationReviewMode
 
     @model_validator(mode="after")
     def validate_record_set(self) -> EditorialInterpretationReviewRecordSetV1:
-        from app.api.rule_packs.editorial_interpretation_review_hashes import (
+        from app.rule_packs.editorial_interpretation_review_hashes import (
             editorial_interpretation_review_record_set_sha256,
         )
 
@@ -255,8 +249,7 @@ class EditorialInterpretationReviewRecordSetV1(EditorialInterpretationReviewMode
             for item in self.packet.interpretations
         }
         decision_keys = tuple(
-            (item.interpretation_id, item.interpretation_version)
-            for item in self.decisions
+            (item.interpretation_id, item.interpretation_version) for item in self.decisions
         )
         if decision_keys != tuple(sorted(snapshots)):
             raise ValueError("decisions must cover every snapshot exactly once and be ordered")
@@ -282,12 +275,10 @@ class EditorialInterpretationReviewRecordSetV1(EditorialInterpretationReviewMode
             for outcome in EditorialInterpretationReviewOutcome
         }
         if (
-            self.approved_count
-            != counts[EditorialInterpretationReviewOutcome.APPROVED]
+            self.approved_count != counts[EditorialInterpretationReviewOutcome.APPROVED]
             or self.changes_requested_count
             != counts[EditorialInterpretationReviewOutcome.CHANGES_REQUESTED]
-            or self.rejected_count
-            != counts[EditorialInterpretationReviewOutcome.REJECTED]
+            or self.rejected_count != counts[EditorialInterpretationReviewOutcome.REJECTED]
         ):
             raise ValueError("record set outcome counters are inconsistent")
         if not hmac.compare_digest(

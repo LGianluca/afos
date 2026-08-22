@@ -23,8 +23,8 @@ from app.models.release import (
     PublicationReleaseViolation,
     RuleLifecycleTransitionEvent,
 )
-from app.models.rules import BindingLevel, LifecycleStatus
 from app.models.rule_pack_test import validate_utc_timestamp
+from app.models.rules import BindingLevel, LifecycleStatus
 
 RELEASE_GOVERNANCE_CONTRACT_VERSION = "afos.rule-pack-publication-release/v1"
 
@@ -92,7 +92,7 @@ class RulePackReleaseV1(GovernanceModel):
 
     @model_validator(mode="after")
     def validate_release(self) -> RulePackReleaseV1:
-        from app.api.rule_packs.release_governance_hashes import rule_pack_release_v1_sha256
+        from app.rule_packs.release_governance_hashes import rule_pack_release_v1_sha256
 
         if type(self.transitions) is not tuple or any(
             type(item) is not RuleLifecycleTransitionV1 for item in self.transitions
@@ -162,8 +162,8 @@ class ExecutableRulePackV1(GovernanceModel):
 
     @model_validator(mode="after")
     def validate_pack(self) -> ExecutableRulePackV1:
-        from app.api.rule_packs.release_governance_hashes import executable_rule_pack_v1_sha256
-        from app.api.rule_packs.release_hashes import executable_rule_catalog_sha256
+        from app.rule_packs.release_governance_hashes import executable_rule_pack_v1_sha256
+        from app.rule_packs.release_hashes import executable_rule_catalog_sha256
 
         if type(self.entries) is not tuple or any(
             type(item) is not ExecutableRuleEntry for item in self.entries

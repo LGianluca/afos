@@ -13,12 +13,10 @@ from app.models.editorial_interpretation_review import (
     SEMVER_PATTERN,
     SHA256_PATTERN,
 )
-from app.models.rules import LifecycleStatus
 from app.models.rule_pack_test import validate_utc_timestamp
+from app.models.rules import LifecycleStatus
 
-APPLICATION_PLAN_SCHEMA_VERSION = (
-    "afos.editorial-interpretation-review-application-plan/v1"
-)
+APPLICATION_PLAN_SCHEMA_VERSION = "afos.editorial-interpretation-review-application-plan/v1"
 
 
 class EditorialInterpretationReviewApplicationModel(BaseModel):
@@ -53,12 +51,8 @@ class EditorialInterpretationReviewApplicationChangeV1(
         return self
 
 
-class EditorialInterpretationReviewApplicationPlanV1(
-    EditorialInterpretationReviewApplicationModel
-):
-    schema_version: Literal[APPLICATION_PLAN_SCHEMA_VERSION] = (
-        APPLICATION_PLAN_SCHEMA_VERSION
-    )
+class EditorialInterpretationReviewApplicationPlanV1(EditorialInterpretationReviewApplicationModel):
+    schema_version: Literal[APPLICATION_PLAN_SCHEMA_VERSION] = APPLICATION_PLAN_SCHEMA_VERSION
     plan_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     planned_at: str
     planned_by: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
@@ -79,9 +73,7 @@ class EditorialInterpretationReviewApplicationPlanV1(
     )
     status: Literal[
         EditorialInterpretationReviewApplicationPlanStatus.READY_FOR_DELIBERATE_APPLICATION
-    ] = (
-        EditorialInterpretationReviewApplicationPlanStatus.READY_FOR_DELIBERATE_APPLICATION
-    )
+    ] = EditorialInterpretationReviewApplicationPlanStatus.READY_FOR_DELIBERATE_APPLICATION
     application_plan_sha256: str = Field(pattern=SHA256_PATTERN)
 
     @field_validator("planned_at")
@@ -95,24 +87,18 @@ class EditorialInterpretationReviewApplicationPlanV1(
         if (
             not value.strip()
             or unicodedata.normalize("NFC", value) != value
-            or any(
-                unicodedata.category(character) in {"Cc", "Cf", "Cs"}
-                for character in value
-            )
+            or any(unicodedata.category(character) in {"Cc", "Cf", "Cs"} for character in value)
         ):
             raise ValueError("measure version must be unambiguous text")
         return value
 
     @model_validator(mode="after")
     def validate_plan(self) -> EditorialInterpretationReviewApplicationPlanV1:
-        from app.api.rule_packs.editorial_interpretation_review_application_hashes import (
+        from app.rule_packs.editorial_interpretation_review_application_hashes import (
             editorial_interpretation_review_application_plan_sha256,
         )
 
-        keys = tuple(
-            (item.interpretation_id, item.interpretation_version)
-            for item in self.changes
-        )
+        keys = tuple((item.interpretation_id, item.interpretation_version) for item in self.changes)
         if keys != tuple(sorted(set(keys))):
             raise ValueError("application changes must be unique and ordered")
         if self.interpretation_count != len(self.changes):

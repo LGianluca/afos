@@ -13,7 +13,7 @@ from app.models.case_intake import (
     Identifier,
     Sha256,
 )
-from app.api.models.rule_packs import SEMVER_PATTERN
+from app.models.rule_packs import SEMVER_PATTERN
 from app.models.rules import (
     AggregateState,
     ExtractionMethod,
@@ -272,7 +272,7 @@ class PreEligibilityDossier(PreEligibilityDossierModel):
 
     @model_validator(mode="after")
     def validate_dossier(self) -> PreEligibilityDossier:
-        from app.api.rule_packs.pre_eligibility_dossier_hashes import (
+        from app.rule_packs.pre_eligibility_dossier_hashes import (
             deterministic_dossier_id,
             pre_eligibility_dossier_sha256,
         )

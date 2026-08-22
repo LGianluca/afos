@@ -15,9 +15,9 @@ from app.models.approval_governance import (
     GovernanceRole,
 )
 from app.models.publication_readiness import PublicationReadinessStatus
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rules import LifecycleStatus
 from app.models.runner import TestRunReportStatus
-from app.models.rule_pack_test import validate_utc_timestamp
 
 PIEMONTE_APPROVAL_CONTRACT_VERSION = "afos.piemonte-governed-publication-approval/v1"
 EXPECTED_PACK_ID = "IT.PIE.VDPMI2026"
@@ -122,7 +122,7 @@ class FinalReviewPacketV0(GovernanceModel):
 
     @model_validator(mode="after")
     def validate_packet(self) -> FinalReviewPacketV0:
-        from app.api.rule_packs.piemonte_publication_approval_hashes import (
+        from app.rule_packs.piemonte_publication_approval_hashes import (
             final_review_packet_sha256,
         )
 

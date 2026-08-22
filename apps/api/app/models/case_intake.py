@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.api.models.rule_packs import IDENTIFIER_PATTERN, SEMVER_PATTERN, SHA256_PATTERN
+from app.models.rule_packs import IDENTIFIER_PATTERN, SEMVER_PATTERN, SHA256_PATTERN
 from app.models.rules import EvaluationContext, EvidenceRef, FactSet, TypedValue
 
 CASE_INTAKE_CONTRACT_VERSION = "afos.pre-eligibility-case-intake/v0"
@@ -189,11 +189,11 @@ class PreEligibilityCaseSnapshot(CaseIntakeModel):
 
     @model_validator(mode="after")
     def validate_snapshot(self) -> PreEligibilityCaseSnapshot:
-        from app.api.rule_packs.case_intake_hashes import (
+        from app.rule_packs.case_intake_hashes import (
             case_snapshot_sha256,
             document_catalog_sha256,
         )
-        from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+        from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
         document_keys = tuple(
             (item.document_id, item.document_version) for item in self.document_catalog

@@ -483,7 +483,7 @@ class TestRunReport(RunnerModel):
     @model_validator(mode="after")
     def validate_report(self) -> TestRunReport:
         from app.models.rule_pack_test import validate_utc_timestamp
-        from app.api.rule_packs.runner_hashes import test_report_sha256
+        from app.rule_packs.runner_hashes import test_report_sha256
 
         validate_utc_timestamp(self.executed_at)
         rule_keys = tuple((item.rule_id, item.rule_version) for item in self.candidate_rules)

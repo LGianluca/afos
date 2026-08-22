@@ -130,9 +130,7 @@ BLOCKING_MESSAGES = {
 
 
 class ApprovalAttestationV0(ApprovalModel):
-    schema_version: Literal["afos.approval-attestation/v0"] = (
-        "afos.approval-attestation/v0"
-    )
+    schema_version: Literal["afos.approval-attestation/v0"] = "afos.approval-attestation/v0"
     approval_contract_version: str = Field(
         default=APPROVAL_CONTRACT_VERSION, min_length=1, max_length=MAX_VERSION_LENGTH
     )
@@ -141,9 +139,7 @@ class ApprovalAttestationV0(ApprovalModel):
     decision: ApprovalDecision
     actor_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     attested_at: str
-    decision_record_id: str = Field(
-        pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH
-    )
+    decision_record_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     candidate_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     candidate_sha256: str = Field(pattern=SHA256_PATTERN)
     test_run_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
@@ -151,9 +147,7 @@ class ApprovalAttestationV0(ApprovalModel):
     policy_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     policy_version: str = Field(pattern=SEMVER_PATTERN, max_length=MAX_VERSION_LENGTH)
     policy_sha256: str = Field(pattern=SHA256_PATTERN)
-    policy_evaluation_id: str = Field(
-        pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH
-    )
+    policy_evaluation_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     policy_evaluation_sha256: str = Field(pattern=SHA256_PATTERN)
     attestation_sha256: str = Field(pattern=SHA256_PATTERN)
 
@@ -164,11 +158,9 @@ class ApprovalAttestationV0(ApprovalModel):
 
     @model_validator(mode="after")
     def validate_attestation_hash(self) -> ApprovalAttestationV0:
-        from app.api.rule_packs.approval_hashes import approval_attestation_sha256
+        from app.rule_packs.approval_hashes import approval_attestation_sha256
 
-        if not hmac.compare_digest(
-            approval_attestation_sha256(self), self.attestation_sha256
-        ):
+        if not hmac.compare_digest(approval_attestation_sha256(self), self.attestation_sha256):
             raise ValueError("approval attestation hash mismatch")
         return self
 
@@ -228,13 +220,9 @@ def evaluate_approval_violations(
 
 class ApprovalRecord(ApprovalModel):
     schema_version: Literal["afos.approval-record/v0"] = "afos.approval-record/v0"
-    approval_contract_version: Literal[APPROVAL_CONTRACT_VERSION] = (
-        APPROVAL_CONTRACT_VERSION
-    )
+    approval_contract_version: Literal[APPROVAL_CONTRACT_VERSION] = APPROVAL_CONTRACT_VERSION
     decision: ApprovalRecordDecision
-    approval_record_id: str = Field(
-        pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH
-    )
+    approval_record_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     recorded_at: str
     recorded_by: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     candidate_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
@@ -244,9 +232,7 @@ class ApprovalRecord(ApprovalModel):
     policy_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     policy_version: str = Field(pattern=SEMVER_PATTERN, max_length=MAX_VERSION_LENGTH)
     policy_sha256: str = Field(pattern=SHA256_PATTERN)
-    policy_evaluation_id: str = Field(
-        pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH
-    )
+    policy_evaluation_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=MAX_IDENTIFIER_LENGTH)
     policy_evaluation_sha256: str = Field(pattern=SHA256_PATTERN)
     policy_evaluation_decision: PublicationPolicyDecision
     attestations: tuple[ApprovalAttestationV0, ...] = Field(max_length=MAX_ATTESTATIONS)
@@ -260,7 +246,7 @@ class ApprovalRecord(ApprovalModel):
 
     @model_validator(mode="after")
     def validate_record(self) -> ApprovalRecord:
-        from app.api.rule_packs.approval_hashes import approval_record_sha256
+        from app.rule_packs.approval_hashes import approval_record_sha256
 
         keys = tuple((item.role.value, item.attestation_id) for item in self.attestations)
         if keys != tuple(sorted(keys)):
@@ -299,9 +285,7 @@ class ApprovalRecord(ApprovalModel):
             raise ValueError("approval attestation binding must match record")
         if any(item.attested_at > self.recorded_at for item in self.attestations):
             raise ValueError("approval attestation cannot postdate record")
-        if self.violations != tuple(
-            sorted(set(self.violations), key=violation_sort_key)
-        ):
+        if self.violations != tuple(sorted(set(self.violations), key=violation_sort_key)):
             raise ValueError("approval violations must be unique and ordered")
         expected_violations = evaluate_approval_violations(
             self.policy_evaluation_decision, self.attestations
@@ -315,9 +299,7 @@ class ApprovalRecord(ApprovalModel):
         )
         if self.decision is not expected_decision:
             raise ValueError("approval record decision is inconsistent")
-        if not hmac.compare_digest(
-            approval_record_sha256(self), self.approval_record_sha256
-        ):
+        if not hmac.compare_digest(approval_record_sha256(self), self.approval_record_sha256):
             raise ValueError("approval record hash mismatch")
         return self
 
@@ -340,9 +322,7 @@ def blocking_finding_sort_key(
 
 
 class ApprovalRecordOutcome(ApprovalModel):
-    schema_version: Literal["afos.approval-record-outcome/v0"] = (
-        "afos.approval-record-outcome/v0"
-    )
+    schema_version: Literal["afos.approval-record-outcome/v0"] = "afos.approval-record-outcome/v0"
     status: ApprovalRecordOutcomeStatus
     approval_record: ApprovalRecord | None
     blocking_findings: tuple[ApprovalRecordBlockingFinding, ...] = Field(

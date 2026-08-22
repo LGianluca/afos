@@ -11,20 +11,14 @@ from app.models.editorial_review import (
     EditorialReviewDecisionV0,
     EditorialReviewPacketV0,
 )
-from app.api.models.rule_packs import validate_safe_relative_path
+from app.models.rule_packs import validate_safe_relative_path
 
-EDITORIAL_REVIEW_APPLICATION_CONTRACT_VERSION = (
-    "afos.piemonte-editorial-review-application/v0"
-)
+EDITORIAL_REVIEW_APPLICATION_CONTRACT_VERSION = "afos.piemonte-editorial-review-application/v0"
 SOURCE_PACK_VERSION = "0.2.0"
 TARGET_PACK_VERSION = "0.2.1"
-AUTHORIZED_PACKET_FILE_SHA256 = (
-    "e8b90e4d4caef6dfaa9a68002bca325145f7c58f1a06d7f40d4cce76f88a0615"
-)
+AUTHORIZED_PACKET_FILE_SHA256 = "e8b90e4d4caef6dfaa9a68002bca325145f7c58f1a06d7f40d4cce76f88a0615"
 AUTHORIZED_PACKET_ID = "IT.PIE.VDPMI2026.EDITORIAL-REVIEW.PACKET.002"
-AUTHORIZED_PACKET_SHA256 = (
-    "b546bb826a714091bbb03eefcfa6ab10ca369948b389a3364d8accad27c3180f"
-)
+AUTHORIZED_PACKET_SHA256 = "b546bb826a714091bbb03eefcfa6ab10ca369948b389a3364d8accad27c3180f"
 AUTHORIZED_RECORD_SET_FILE_SHA256 = (
     "1725157f174204a9728a2507e51e8e8bf1357570bc06d74d4cd341657bf7dc4d"
 )
@@ -32,9 +26,7 @@ AUTHORIZED_RECORD_SET_INPUT_FILE_SHA256 = (
     "c429c58b9dc39f01d3384bd2741fa7068c573cf568e66e10da8256d8a76e8aac"
 )
 AUTHORIZED_RECORD_SET_ID = "IT.PIE.VDPMI2026.EDITORIAL-RECORD-SET.002"
-AUTHORIZED_RECORD_SET_SHA256 = (
-    "52fa65dfa05bc248ac7ed479c5c2a67509aa0a206d3d25fd7adf6518f8a9d547"
-)
+AUTHORIZED_RECORD_SET_SHA256 = "52fa65dfa05bc248ac7ed479c5c2a67509aa0a206d3d25fd7adf6518f8a9d547"
 AUTHORIZED_RECORDED_BY = "YEPA_RESEARCH_GIANLUCA_LAMMINO"
 AUTHORIZED_REVIEWER = "YEPA_RESEARCH_LLM_REVIEWER"
 EXPECTED_APPLICATION_FILE_COUNT = 13
@@ -105,9 +97,7 @@ class EditorialReviewAppliedFileV0(EditorialReviewApplicationModel):
         encoded = self.content_utf8.encode("utf-8", errors="strict")
         if encoded.startswith(b"\xef\xbb\xbf"):
             raise ValueError("applied content cannot contain a UTF-8 BOM")
-        if not hmac.compare_digest(
-            hashlib.sha256(encoded).hexdigest(), self.applied_source_sha256
-        ):
+        if not hmac.compare_digest(hashlib.sha256(encoded).hexdigest(), self.applied_source_sha256):
             raise ValueError("applied file hash mismatch")
         return self
 
@@ -124,20 +114,18 @@ class EditorialReviewApplicationPlanV0(EditorialReviewApplicationModel):
     schema_version: Literal["afos.editorial-review-application-plan/v0"] = (
         "afos.editorial-review-application-plan/v0"
     )
-    application_contract_version: Literal[
+    application_contract_version: Literal[EDITORIAL_REVIEW_APPLICATION_CONTRACT_VERSION] = (
         EDITORIAL_REVIEW_APPLICATION_CONTRACT_VERSION
-    ] = EDITORIAL_REVIEW_APPLICATION_CONTRACT_VERSION
+    )
     source_pack_version: Literal[SOURCE_PACK_VERSION] = SOURCE_PACK_VERSION
     target_pack_version: Literal[TARGET_PACK_VERSION] = TARGET_PACK_VERSION
     packet_id: Literal[AUTHORIZED_PACKET_ID] = AUTHORIZED_PACKET_ID
     packet_sha256: Literal[AUTHORIZED_PACKET_SHA256] = AUTHORIZED_PACKET_SHA256
     record_set_id: Literal[AUTHORIZED_RECORD_SET_ID] = AUTHORIZED_RECORD_SET_ID
-    record_set_sha256: Literal[AUTHORIZED_RECORD_SET_SHA256] = (
-        AUTHORIZED_RECORD_SET_SHA256
-    )
-    record_set_input_file_sha256: Literal[
+    record_set_sha256: Literal[AUTHORIZED_RECORD_SET_SHA256] = AUTHORIZED_RECORD_SET_SHA256
+    record_set_input_file_sha256: Literal[AUTHORIZED_RECORD_SET_INPUT_FILE_SHA256] = (
         AUTHORIZED_RECORD_SET_INPUT_FILE_SHA256
-    ] = AUTHORIZED_RECORD_SET_INPUT_FILE_SHA256
+    )
     reviewer_id: Literal[AUTHORIZED_REVIEWER] = AUTHORIZED_REVIEWER
     previous_manifest_source_sha256: str = Field(pattern=SHA256_PATTERN)
     applied_manifest_source_sha256: str = Field(pattern=SHA256_PATTERN)
@@ -151,7 +139,7 @@ class EditorialReviewApplicationPlanV0(EditorialReviewApplicationModel):
 
     @model_validator(mode="after")
     def validate_plan(self) -> EditorialReviewApplicationPlanV0:
-        from app.api.rule_packs.editorial_review_application_hashes import (
+        from app.rule_packs.editorial_review_application_hashes import (
             editorial_review_application_plan_sha256,
         )
 
