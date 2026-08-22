@@ -30,6 +30,10 @@ class ProjectStatus(StrEnum):
 class Project(Base):
     __tablename__ = "projects"
     __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "workspace_id", "project_id",
+            name="uq_projects_organization_workspace_project",
+        ),
         ForeignKeyConstraint(
             ["organization_id", "workspace_id"],
             ["workspaces.organization_id", "workspaces.workspace_id"],

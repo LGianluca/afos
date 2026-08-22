@@ -8,7 +8,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
-from starlette.exceptions import StarletteDeprecationWarning
+from starlette import exceptions as starlette_exceptions
 
 from app.api.v1.auth import SESSION_COOKIE_NAME
 from app.api.v1.project_errors import ProjectApiErrorCode, project_error_spec
@@ -30,6 +30,11 @@ from app.application.projects import (
 from app.application.tenancy import Actor
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 
+StarletteDeprecationWarning = getattr(
+    starlette_exceptions,
+    "StarletteDeprecationWarning",
+    DeprecationWarning,
+)
 warnings.filterwarnings(
     "ignore",
     message=(

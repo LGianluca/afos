@@ -18,7 +18,13 @@ from app.api.v1.pre_eligibility import create_pre_eligibility_router
 from app.api.v1.project_schemas import CreateProjectRequest, UpdateProjectRequest
 from app.api.v1.projects import create_project_router
 from app.api.v1.registry_provider import StaticRegistryProvider
+from app.api.v1.routers.intake import create_intake_router
 from app.api.v1.schemas import PreEligibilityApiRequest
+from app.api.v1.schemas.intake import (
+    CreateDossierRequest,
+    RegisterDocumentRequest,
+    UpdateDossierRequest,
+)
 from app.api.v1.tenancy import create_tenancy_router
 from app.api.v1.tenancy_schemas import (
     AddOrganizationMemberRequest,
@@ -38,6 +44,7 @@ DATABASE_RUNTIME_STATE_KEY = "afos_database_runtime"
 AUTHENTICATION_RUNTIME_STATE_KEY = "afos_authentication_runtime"
 TENANCY_RUNTIME_STATE_KEY = "afos_tenancy_runtime"
 PROJECT_RUNTIME_STATE_KEY = "afos_project_runtime"
+INTAKE_RUNTIME_STATE_KEY = "afos_intake_runtime"
 READINESS_HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -72,6 +79,12 @@ class ApplicationProjectRuntime:
     service: object | None
 
 
+@dataclass(frozen=True, slots=True)
+class ApplicationIntakeRuntime:
+    authentication_service: object | None
+    service: object | None
+
+
 def _openapi_schema(application: FastAPI) -> dict[str, object]:
     if application.openapi_schema is not None:
         return application.openapi_schema
@@ -94,6 +107,9 @@ def _openapi_schema(application: FastAPI) -> dict[str, object]:
             (PutWorkspaceMemberRequest, "validation"),
             (CreateProjectRequest, "validation"),
             (UpdateProjectRequest, "validation"),
+            (CreateDossierRequest, "validation"),
+            (UpdateDossierRequest, "validation"),
+            (RegisterDocumentRequest, "validation"),
         ],
         ref_template="#/components/schemas/{model}",
     )
@@ -122,6 +138,7 @@ def create_app(
     authentication_environ: Mapping[str, str] | None = None,
     database_runtime_factory: Callable[[], ApplicationDatabaseRuntime] | None = None,
     project_service_factory: Callable[[object], object] | None = None,
+    intake_service_factory: Callable[[object], object] | None = None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -134,6 +151,11 @@ def create_app(
 
         project_service_factory = create_project_service
 
+    if intake_service_factory is None:
+        from app.db.intake import create_intake_service
+
+        intake_service_factory = create_intake_service
+
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         if getattr(application.state, DATABASE_RUNTIME_STATE_KEY, None) is not None:
@@ -143,6 +165,10 @@ def create_app(
         authentication_runtime = None
         tenancy_runtime = None
         project_runtime = ApplicationProjectRuntime(
+            authentication_service=None,
+            service=None,
+        )
+        intake_runtime = ApplicationIntakeRuntime(
             authentication_service=None,
             service=None,
         )
@@ -205,6 +231,16 @@ def create_app(
                         authentication_service=service,
                         service=project_service,
                     )
+                    intake_service = None
+                    if service is not None and callable(session_factory):
+                        try:
+                            intake_service = intake_service_factory(session_factory)
+                        except Exception:
+                            intake_service = None
+                    intake_runtime = ApplicationIntakeRuntime(
+                        authentication_service=service,
+                        service=intake_service,
+                    )
                 setattr(
                     application.state,
                     AUTHENTICATION_RUNTIME_STATE_KEY,
@@ -212,6 +248,7 @@ def create_app(
                 )
                 setattr(application.state, TENANCY_RUNTIME_STATE_KEY, tenancy_runtime)
                 setattr(application.state, PROJECT_RUNTIME_STATE_KEY, project_runtime)
+                setattr(application.state, INTAKE_RUNTIME_STATE_KEY, intake_runtime)
                 yield
             except BaseException as error:
                 try:
@@ -230,6 +267,8 @@ def create_app(
                 delattr(application.state, TENANCY_RUNTIME_STATE_KEY)
             if hasattr(application.state, PROJECT_RUNTIME_STATE_KEY):
                 delattr(application.state, PROJECT_RUNTIME_STATE_KEY)
+            if hasattr(application.state, INTAKE_RUNTIME_STATE_KEY):
+                delattr(application.state, INTAKE_RUNTIME_STATE_KEY)
 
     legacy_provider = None if registry is None else StaticRegistryProvider(registry)
     governed_provider = (
@@ -259,6 +298,11 @@ def create_app(
 
     application.include_router(create_project_router(project_runtime_provider))
 
+    def intake_runtime_provider(request: Request):
+        return getattr(request.app.state, INTAKE_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_intake_router(intake_runtime_provider))
+
     def application_openapi() -> dict[str, object]:
         return _openapi_schema(application)
 
@@ -275,6 +319,7 @@ def create_app(
             auth_runtime = getattr(request.app.state, AUTHENTICATION_RUNTIME_STATE_KEY, None)
             tenancy_runtime = getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
             project_runtime = getattr(request.app.state, PROJECT_RUNTIME_STATE_KEY, None)
+            intake_runtime = getattr(request.app.state, INTAKE_RUNTIME_STATE_KEY, None)
             ready = (
                 runtime is not None
                 and runtime.is_ready() is True
@@ -285,6 +330,9 @@ def create_app(
                 and project_runtime is not None
                 and project_runtime.authentication_service is not None
                 and project_runtime.service is not None
+                and intake_runtime is not None
+                and intake_runtime.authentication_service is not None
+                and intake_runtime.service is not None
             )
         except Exception:
             ready = False
