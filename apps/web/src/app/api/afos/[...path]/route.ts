@@ -241,6 +241,17 @@ async function proxy(request: NextRequest, path: string[]) {
     );
   }
 
+  // The upstream response body is an implementation detail. In particular, it
+  // can contain validation internals, stack traces, or service-specific error
+  // formats that must not become part of the browser-facing BFF contract.
+  if (!upstream.ok) {
+    return errorResponse(
+      upstream.status,
+      "UPSTREAM_ERROR",
+      "AFOS API request failed",
+    );
+  }
+
   const responseHeaders = new Headers({
     "Cache-Control": upstream.headers.get("cache-control") ?? "no-store",
     "X-Content-Type-Options":

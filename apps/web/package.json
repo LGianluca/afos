@@ -7,7 +7,9 @@
     "build": "next build",
     "start:prod": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:bff": "node tests/test-bff.mjs"
+
   },
   "dependencies": {
     "lucide-react": "^1.31.0",
