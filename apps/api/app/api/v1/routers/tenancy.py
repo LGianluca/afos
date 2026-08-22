@@ -11,9 +11,9 @@ from fastapi.responses import JSONResponse
 
 from app.api.lib.errors import SECURITY_HEADERS
 from app.api.lib.request import RequestFailure, RequestFailureCode, parse_restricted_json_object
-from app.api.v1.routers.auth import SESSION_COOKIE_NAME
-from app.api.v1errors.auth import AuthApiError, auth_error_response
+from app.api.v1.errors.auth import AuthApiError, auth_error_response
 from app.api.v1.errors.tenancy import TenancyApiError, tenancy_error_response
+from app.api.v1.routers.auth import SESSION_COOKIE_NAME
 from app.api.v1.schemas.tenancy import (
     AddOrganizationMemberRequest,
     ChangeOrganizationRoleRequest,
@@ -31,6 +31,7 @@ from app.api.v1.schemas.tenancy import (
     WorkspaceRead,
     WorkspaceRoleValue,
 )
+from app.persistence.errors import PersistenceUnavailableError
 from app.services.authentication import AuthenticationRequiredError, AuthenticationService
 from app.services.tenancy import (
     Actor,
@@ -43,7 +44,6 @@ from app.services.tenancy import (
     WorkspaceRecord,
     WorkspaceRole,
 )
-from app.persistence.errors import PersistenceUnavailableError
 
 
 class TenancyHttpRuntime(Protocol):

@@ -11,9 +11,9 @@ from fastapi.responses import JSONResponse
 
 from app.api.lib.errors import SECURITY_HEADERS
 from app.api.lib.request import RequestFailure, RequestFailureCode, parse_restricted_json_object
-from app.api.v1.routers.auth import SESSION_COOKIE_NAME
-from app.api.v1errors.auth import AuthApiError, auth_error_response
+from app.api.v1.errors.auth import AuthApiError, auth_error_response
 from app.api.v1.errors.intake import IntakeApiError, intake_error_response
+from app.api.v1.routers.auth import SESSION_COOKIE_NAME
 from app.api.v1.schemas.intake import (
     CreateDossierRequest,
     DocumentList,
@@ -25,6 +25,7 @@ from app.api.v1.schemas.intake import (
     RegisterDocumentRequest,
     UpdateDossierRequest,
 )
+from app.persistence.errors import PersistenceUnavailableError
 from app.services.authentication import AuthenticationRequiredError, AuthenticationService
 from app.services.intake import (
     DocumentRecord,
@@ -33,7 +34,6 @@ from app.services.intake import (
     IntakeValidationError,
 )
 from app.services.tenancy import Actor
-from app.persistence.errors import PersistenceUnavailableError
 
 
 class IntakeHttpRuntime(Protocol):

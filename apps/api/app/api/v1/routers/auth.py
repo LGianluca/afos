@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from app.api.lib.auth_config import DEFAULT_SESSION_COOKIE_SECURE
 from app.api.lib.errors import SECURITY_HEADERS
 from app.api.lib.request import parse_restricted_json_object
-from app.api.v1errors.auth import AuthApiError, auth_error_response
+from app.api.v1.errors.auth import AuthApiError, auth_error_response
 from app.api.v1.schemas.auth import (
     LoginRequest,
     LoginResponse,

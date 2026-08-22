@@ -7,10 +7,10 @@ from fastapi.responses import JSONResponse
 
 from app.api.lib.errors import SECURITY_HEADERS, ApiError, error_response
 from app.api.lib.request import parse_restricted_json_object
-from app.api.v1.errors import map_error
-from app.api.v1.routers.policy import DEPRECATED, ROUTE_PREFIX
-from app.api.v1.routers.registry_provider import RegistryProvider
-from app.api.v1.schemas import PreEligibilityApiRequest, PreEligibilityResponse
+from app.api.v1.dependencies import RegistryProvider
+from app.api.v1.errors.pre_eligibility import map_error
+from app.api.v1.policy import DEPRECATED, ROUTE_PREFIX
+from app.api.v1.schemas.pre_eligibility import PreEligibilityApiRequest, PreEligibilityResponse
 from app.services.errors import ApplicationUnavailableError, ApplicationValidationError
 from app.services.pre_eligibility import execute_legacy_pre_eligibility
 
