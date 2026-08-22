@@ -3,7 +3,7 @@
 ## Baseline e inventario
 
 Prima di PR53, `app.main` esponeva a import time un'app senza accesso al DB;
-`app.api.composition` componeva router v1/v2 e `/health`. `app.db.config`
+`app.main` compone router v1/v2 e route di sistema. `app.db.config`
 leggeva esplicitamente `AFOS_DATABASE_URL`; `app.db.session` creava engine lazy,
 session factory e adattava le sessioni al Unit of Work PR51. Mancavano un owner
 dell'engine, startup/shutdown, dispose applicativo e readiness. Alembic leggeva

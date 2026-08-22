@@ -23,13 +23,13 @@ nel contratto baseline.
 
 | Area | V1 | V2 | Shared neutrale |
 | --- | --- | --- | --- |
-| Router | `app.api.v1.pre_eligibility` | `app.api.v2.pre_eligibility` | — |
-| Request DTO | `app.api.v1.schemas` | `app.api.v2.schemas` | — |
-| Response binding | `app.api.v1.schemas` | `app.api.v2.schemas` | output applicativi invariati |
-| Dependency | `app.api.v1.registry_provider` | `app.api.v2.dependencies` | provider protocol applicativi |
-| Error mapper | `app.api.v1.errors` | `app.api.v2.errors` | envelope/rendering statico |
+| Router | `app.api.v1.routers.pre_eligibility` | `app.api.v2.routers.pre_eligibility` | — |
+| Request DTO | `app.api.v1.schemas.pre_eligibility` | `app.api.v2.schemas.pre_eligibility` | — |
+| Response binding | `app.api.v1.schemas.pre_eligibility` | `app.api.v2.schemas.pre_eligibility` | output applicativi invariati |
+| Dependency | `app.api.v1.dependencies` | `app.api.v2.dependencies` | provider protocol applicativi |
+| Error mapper | `app.api.v1.errors.pre_eligibility` | `app.api.v2.errors.pre_eligibility` | envelope/rendering statico |
 | Policy | `app.api.v1.policy` | `app.api.v2.policy` | — |
-| Composition | — | — | `app.api.composition` conosce entrambe |
+| Composition | — | — | `app.main` conosce entrambe |
 
 Sono vietati import v1→v2, v2→v1, application/domain→FastAPI,
 persistence/infrastructure→schema HTTP e port→adapter. I test AST applicano questi
@@ -97,7 +97,7 @@ diff risultante.
 
 ## Composition e lifecycle
 
-`app.api.composition.create_app` crea istanze isolate con cache OpenAPI distinta e
+`app.main.create_app` crea istanze isolate con cache OpenAPI distinta e
 provider espliciti. `app.main.create_configured_app` legge i soli path registry e
 delegata la composizione. Engine, session, migration e readiness non vengono
 inizializzati né registrati: appartengono a PR53.

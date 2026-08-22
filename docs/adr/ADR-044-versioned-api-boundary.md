@@ -4,6 +4,11 @@
 - Data: 2026-08-20
 - Ambito: PR52 logica
 
+> Current-path note (ADR-051): package names below preserve the historical PR52
+> decision. Current routers, schemas and errors live in their versioned
+> `routers`, `schema` and `errors` subpackages; shared HTTP code is in
+> `app.api.lib`, services are in `app.services`, and composition is in `app.main`.
+
 ## Contesto
 
 La baseline PR51 espone `GET /health`, il legacy

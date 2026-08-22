@@ -5,6 +5,11 @@
 - Ambito: PR54
 - Baseline: `c0ef7e32a1ce1c519b6d24d7c22c3a1814b19093`
 
+> Current-path note (ADR-051): the authentication service is now
+> `app.services.authentication`; its HTTP router, schema and errors are under
+> `app.api.v1.routers`, `app.api.v1.schemas` and `app.api.v1.errors`. Historical
+> paths below remain part of the original decision record.
+
 ## Contesto
 
 ADR-030 ha approvato esclusivamente identità utente e credenziale password.

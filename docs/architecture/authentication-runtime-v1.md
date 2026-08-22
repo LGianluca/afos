@@ -4,12 +4,12 @@
 
 | Area | Ownership | Non può importare/conoscere |
 | --- | --- | --- |
-| `app.application.authentication` | policy, record immutable, port transazione, servizio | HTTP, FastAPI, SQLAlchemy, ORM, `app.db`, `app.api` |
+| `app.services.authentication` | policy, record immutable, port transazione, servizio | HTTP, FastAPI, SQLAlchemy, ORM, `app.db`, `app.api` |
 | `app.persistence` | lifecycle UoW ed errori neutrali | adapter e trasporto |
 | `app.db.auth` | query, row lock, mapping ORM e lifecycle Session | router e DTO HTTP |
 | `app.db.models` | `User`, `PasswordCredential`, `UserSession` | wire contract |
-| `app.api.v1.auth*` | parsing, DTO, cookie, error mapping e OpenAPI | SQLAlchemy, psycopg, ORM, environment |
-| `app.api.composition` | assembly per-app, configurazione e lifecycle | logica di autenticazione |
+| `app.api.v1.routers.auth`, `schema.auth`, `errors.auth` | parsing, DTO, cookie, error mapping e OpenAPI | SQLAlchemy, psycopg, ORM, environment |
+| `app.main` | assembly per-app, configurazione e lifecycle | logica di autenticazione |
 
 Ogni chiamata applicativa crea una transazione nuova. Lo scope PR51 è l'unico
 responsabile della matrice commit/rollback/close; adapter e router non effettuano

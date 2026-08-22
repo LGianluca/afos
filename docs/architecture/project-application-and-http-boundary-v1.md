@@ -4,11 +4,11 @@
 
 | Boundary | Ownership | Esclusioni |
 | --- | --- | --- |
-| `app.application.projects` | record, lifecycle, RBAC, normalizzazione, port, service | HTTP, ORM, DB, environment |
-| `app.api.v1.project_schemas` | DTO request/response v1 | record ORM, cookie/session |
-| `app.api.v1.project_errors` | tassonomia pubblica e mapping statico | SQL/cause interne |
-| `app.api.v1.projects` | parsing, principal binding, dispatch, header, OpenAPI | SQLAlchemy, commit, policy RBAC |
-| `app.api.composition` | runtime opzionale per app e router registration | adapter Project concreto |
+| `app.services.projects` | record, lifecycle, RBAC, normalizzazione, port, service | HTTP, ORM, DB, environment |
+| `app.api.v1.schemas.projects` | DTO request/response v1 | record ORM, cookie/session |
+| `app.api.v1.errors.projects` | tassonomia pubblica e mapping statico | SQL/cause interne |
+| `app.api.v1.routers.projects` | parsing, principal binding, dispatch, header, OpenAPI | SQLAlchemy, commit, policy RBAC |
+| `app.main` | runtime opzionale per app e router registration | adapter Project concreto |
 | PR57 | ORM, migration, constraint, query, transaction factory SQLAlchemy | wire contract e policy |
 
 ## Modello e lifecycle

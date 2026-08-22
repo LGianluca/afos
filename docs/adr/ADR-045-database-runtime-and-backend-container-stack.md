@@ -4,6 +4,10 @@
 - Data: 2026-08-20
 - Ambito: PR53
 
+> Current-path note (ADR-051): `app.main` now owns application composition while
+> `app.db.runtime` continues to own engine, session-factory, readiness and disposal
+> lifecycle details. Historical paths below are retained as decision context.
+
 ## Contesto
 
 La baseline `max` dispone del port version-neutral `app.persistence`, dell'adapter

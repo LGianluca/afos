@@ -80,7 +80,7 @@ del deployment. `app.main:app` resta intenzionalmente non configurata: mantiene
 Con il server già attivo su loopback, da `apps/api`:
 
 ```powershell
-python -m app.governed_v2_operational_smoke_cli --pack-root ABSOLUTE_PATH --base-url http://127.0.0.1:8000 --case-id EXPLICIT_ID --applicant-id EXPLICIT_ID --project-id EXPLICIT_ID --as-of YYYY-MM-DD --prepared-at YYYY-MM-DDTHH:MM:SSZ --prepared-by EXPLICIT_ID --timeout-seconds INTEGER
+python -m app.cli.governed_v2_operational_smoke --pack-root ABSOLUTE_PATH --base-url http://127.0.0.1:8000 --case-id EXPLICIT_ID --applicant-id EXPLICIT_ID --project-id EXPLICIT_ID --as-of YYYY-MM-DD --prepared-at YYYY-MM-DDTHH:MM:SSZ --prepared-by EXPLICIT_ID --timeout-seconds INTEGER
 ```
 
 La procedura completa, inclusi arresto, cleanup e troubleshooting, è nel

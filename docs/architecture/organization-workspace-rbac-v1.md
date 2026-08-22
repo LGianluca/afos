@@ -4,11 +4,11 @@
 
 | Area | Responsabilità | Non conosce |
 | --- | --- | --- |
-| `app.application.tenancy` | nomi, DTO, RBAC, port, orchestrazione, errori neutrali | FastAPI, SQLAlchemy, `app.db`, `app.api` |
+| `app.services.tenancy` | nomi, DTO, RBAC, port, orchestrazione, errori neutrali | FastAPI, SQLAlchemy, `app.db`, `app.api` |
 | `app.db.models.tenancy` | record e constraint ORM | wire contract, cookie, router |
 | `app.db.tenancy` | query scoped, lock, mapping ORM, lifecycle Session | FastAPI, schema v1 |
-| `app.api.v1.tenancy*` | parsing, auth PR54, DTO, errori, OpenAPI | ORM, Session, environment |
-| `app.api.composition` | service per app nel lifespan | policy RBAC interna |
+| `app.api.v1.routers.tenancy`, `schema.tenancy`, `errors.tenancy` | parsing, auth PR54, DTO, errori, OpenAPI | ORM, Session, environment |
+| `app.main` | service per app nel lifespan | policy RBAC interna |
 
 Una chiamata applicativa acquisisce una factory una volta, usa una Session nuova e
 lascia commit/rollback/close esclusivamente a `unit_of_work_scope`. Nessun record

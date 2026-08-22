@@ -5,6 +5,10 @@
 - Ambito: PR55 logica
 - Baseline: `3d1eaf44db5266bbb0eb6db0f8841ccd27e86e00`
 
+> Current-path note (ADR-051): tenancy application logic is now
+> `app.services.tenancy`; HTTP ownership is split across the v1 `routers`,
+> `schema` and `errors` packages. Historical paths below are unchanged.
+
 ## Contesto
 
 PR51–PR54 hanno introdotto Unit of Work, ownership API versionata, runtime database
