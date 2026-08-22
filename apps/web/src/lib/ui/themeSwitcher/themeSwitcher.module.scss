@@ -1,0 +1,40 @@
+@use "@/styles/variables.scss" as var;
+
+.switcher {
+  display: inline-flex;
+  width: auto;
+  border: 1px solid var(--line);
+  border-radius: var.$radiusS;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+
+.switcher button {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0;
+  border-radius: var.$radiusXS;
+  color: var(--muted);
+  background: transparent;
+}
+
+.switcher button:hover {
+  color: var(--text);
+  background: var(--surface-alt);
+}
+
+.switcher button.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 1px 2px rgb(13 21 38 / 0.08);
+}
+
+.switcher button svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 1.8;
+}
+
+.wrapper {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
