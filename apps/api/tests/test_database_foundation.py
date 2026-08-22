@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
 from alembic.config import Config
@@ -14,7 +15,11 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, inspect, text
 from sqlalchemy.exc import InvalidRequestError
 
+import app.db.models.document  # noqa: F401
+import app.db.models.dossier  # noqa: F401
 import app.db.models.password_credential  # noqa: F401
+import app.db.models.projects  # noqa: F401
+import app.db.models.tenancy  # noqa: F401
 import app.db.models.user  # noqa: F401
 from alembic import command
 from app.db.base import NAMING_CONVENTION, Base
@@ -29,7 +34,7 @@ from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260810_0002"
+REVISION = "20260821_0006"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -345,17 +350,25 @@ def test_check_constraints_require_explicit_names() -> None:
     assert str(check.name) == "ck_named_check_positive_value"
 
 
-def test_alembic_configuration_and_authentication_metadata_are_exact() -> None:
+def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
     config = Config(str(ALEMBIC_CONFIG))
     scripts = ScriptDirectory.from_config(config)
     revision = scripts.get_current_head()
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision == "20260810_0001"
+    assert script.down_revision == "20260821_0005"
     assert set(Base.metadata.tables) == {
         "users",
         "password_credentials",
+        "user_sessions",
+        "organizations",
+        "organization_memberships",
+        "workspaces",
+        "workspace_memberships",
+        "projects",
+        "dossiers",
+        "documents",
     }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
@@ -378,10 +391,18 @@ def test_offline_migration_generates_postgresql_sql_without_database_access(
         "pk_password_credentials",
         "fk_password_credentials_user_id_users",
         "ck_password_credentials_password_hash_argon2id",
+        "pk_user_sessions",
+        "fk_user_sessions_user_id_users",
+        "uq_user_sessions_token_digest",
     ):
         assert f"CONSTRAINT {constraint_name}" in sql
-    assert "CREATE INDEX" not in sql
-    assert "user_sessions" not in sql
+    assert "CREATE INDEX ix_projects_org_workspace_project" in sql
+    assert "CREATE INDEX ix_dossiers_org_workspace_project_dossier" in sql
+    assert "CREATE INDEX ix_documents_scope_document" in sql
+    assert "CREATE TABLE user_sessions" in sql
+    assert "CREATE TABLE projects" in sql
+    assert "CREATE TABLE dossiers" in sql
+    assert "CREATE TABLE documents" in sql
     assert "password_reset_tokens" not in sql
 
 
@@ -470,8 +491,16 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
         command.upgrade(config, "head")
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version",
+            "user_sessions",
             "users",
             "password_credentials",
+            "organizations",
+            "organization_memberships",
+            "workspaces",
+            "workspace_memberships",
+            "projects",
+            "dossiers",
+            "documents",
         }
         assert _current_revision(engine) == REVISION
 
@@ -482,9 +511,113 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
         command.upgrade(config, "head")
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version",
+            "user_sessions",
             "users",
             "password_credentials",
+            "organizations",
+            "organization_memberships",
+            "workspaces",
+            "workspace_memberships",
+            "projects",
+            "dossiers",
+            "documents",
         }
         assert _current_revision(engine) == REVISION
+    finally:
+        engine.dispose()
+
+
+def test_real_postgresql_auth_migration_backfills_character_limits_and_downgrades(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    test_database_url = _configured_test_database_url()
+    monkeypatch.setenv("AFOS_DATABASE_URL", test_database_url)
+    config = Config(str(ALEMBIC_CONFIG))
+    engine = create_engine_from_url(database_url_from_env())
+    unicode_domain = "b\u00fccher.example"
+    idna_domain = unicode_domain.encode("idna").decode("ascii")
+    assert idna_domain == "xn--bcher-kva.example"
+    idna_suffix = f"@{idna_domain}"
+
+    def email_of_length(length: int) -> str:
+        if length == 1:
+            return "a"
+        return ("a" * (length - len(idna_suffix))) + idna_suffix
+
+    rows = [
+        (UUID(int=4), email_of_length(320)),
+        (UUID(int=2), email_of_length(200)),
+        (UUID(int=1), email_of_length(1)),
+        (UUID(int=3), email_of_length(201)),
+    ]
+    try:
+        if inspect(engine).get_table_names():
+            command.downgrade(config, "base")
+        command.upgrade(config, "20260810_0002")
+        with engine.begin() as connection:
+            for user_id, email in rows:
+                connection.execute(
+                    text(
+                        "INSERT INTO users "
+                        "(user_id, email_normalized, status) "
+                        "VALUES (:user_id, :email, CAST('ACTIVE' AS user_status))"
+                    ),
+                    {"user_id": user_id, "email": email},
+                )
+
+        command.upgrade(config, REVISION)
+        with engine.connect() as connection:
+            migrated = {
+                row.user_id: (row.email_normalized, row.display_name)
+                for row in connection.execute(
+                    text(
+                        "SELECT user_id, email_normalized, display_name "
+                        "FROM users ORDER BY user_id DESC"
+                    )
+                )
+            }
+            lengths = connection.execute(
+                text(
+                    "SELECT user_id, char_length(display_name), octet_length(display_name) "
+                    "FROM users"
+                )
+            ).all()
+            unicode_probe = connection.execute(
+                text(
+                    "SELECT left(:value, 200), "
+                    "char_length(left(:value, 200)), "
+                    "octet_length(left(:value, 200))"
+                ),
+                {"value": "\u00e0" * 201},
+            ).one()
+        assert set(migrated) == {user_id for user_id, _email in rows}
+        for user_id, email in rows:
+            stored_email, display_name = migrated[user_id]
+            assert stored_email == email
+            assert display_name == email[:200]
+            assert display_name is not None
+            assert len(display_name) == min(len(email), 200)
+        assert all(
+            character_length == octet_length for _, character_length, octet_length in lengths
+        )
+        assert any("xn--bcher-kva" in email for _user_id, email in rows)
+        assert unicode_probe == ("\u00e0" * 200, 200, 400)
+
+        command.downgrade(config, "20260810_0002")
+        columns = {column["name"] for column in inspect(engine).get_columns("users")}
+        credential_columns = {
+            column["name"] for column in inspect(engine).get_columns("password_credentials")
+        }
+        assert "display_name" not in columns
+        assert "failed_login_count" not in credential_columns
+        assert "locked_until" not in credential_columns
+        assert "user_sessions" not in inspect(engine).get_table_names()
+        with engine.connect() as connection:
+            preserved = dict(
+                connection.execute(
+                    text("SELECT user_id, email_normalized FROM users ORDER BY user_id")
+                ).all()
+            )
+        assert preserved == {user_id: email for user_id, email in rows}
     finally:
         engine.dispose()

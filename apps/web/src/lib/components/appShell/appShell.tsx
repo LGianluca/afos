@@ -42,7 +42,7 @@ export function AppShell({
         <button
           type="button"
           className={menuButtonClass}
-          aria-label={openNavigationLabel}
+          aria-label={menuOpen ? closeNavigationLabel : openNavigationLabel}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
         >
@@ -61,7 +61,7 @@ export function AppShell({
       <div aria-label={navigationLabel}>
         {sidebar({ open: menuOpen, onNavigate: () => setMenuOpen(false) })}
       </div>
-      <main className={contentClass}>{children}</main>
+      <main id="main-content" className={contentClass}>{children}</main>
     </div>
   );
 }
