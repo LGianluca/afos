@@ -1,6 +1,6 @@
 import { copy } from "@/lib/i18n";
-import type { MessageProps } from "@/lib/types/mock.types";
-import type { GovernedPreEligibilityOutcome } from "@/lib/types/preEligibility.types";
+import type { MessageProps } from "@/lib/types/ui.types";
+import type { GovernedPreEligibilityOutcome } from "@/lib/types/api/preEligibility.types";
 
 const aggregateLabels = {
   ELIGIBLE: "Ammissibile",

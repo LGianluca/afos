@@ -1,4 +1,4 @@
-import type { UserRead } from "@/lib/types/api.types";
+import type { UserRead } from "@/lib/types/api/auth.types";
 import type {
   Agent,
   AgentPlan,
@@ -6,8 +6,8 @@ import type {
   Chat,
   Project,
   WorkspaceDocument,
-} from "@/lib/types/mock.types";
-import type { GovernedPreEligibilityOutcome } from "@/lib/types/preEligibility.types";
+} from "@/lib/types/ui.types";
+import type { GovernedPreEligibilityOutcome } from "@/lib/types/api/preEligibility.types";
 
 export interface WorkspaceContextData {
   agentPlan: AgentPlan;

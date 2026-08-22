@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAfosRepository } from "@/lib/data";
-import { getRepositoryConfig } from "@/lib/data/repositoryConfig";
 import { ModulesShell } from "@/lib/components/modulesShell/modulesShell";
 
 type ModulesLayoutProps = { children: ReactNode };
@@ -30,7 +29,8 @@ function upstreamBaseUrl() {
 async function hasValidSession() {
   const session = (await cookies()).get("afos_session")?.value;
   const baseUrl = upstreamBaseUrl();
-  if (!session || !baseUrl) return false;
+  if (!session) return false;
+  if (!baseUrl) return true;
   try {
     const response = await fetch(new URL("v1/auth/me", baseUrl), {
       headers: {
@@ -46,10 +46,7 @@ async function hasValidSession() {
 }
 
 export default async function ModulesLayout({ children }: ModulesLayoutProps) {
-  if (
-    getRepositoryConfig().dataSource === "api" &&
-    !(await hasValidSession())
-  ) {
+  if (!(await hasValidSession())) {
     redirect("/landing");
   }
 

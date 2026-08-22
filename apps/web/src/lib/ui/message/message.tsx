@@ -1,4 +1,4 @@
-import type { MessageProps } from "@/lib/types/mock.types";
+import type { MessageProps } from "@/lib/types/ui.types";
 
 import { copy } from "@/lib/i18n";
 import { CheckCircle2, Circle, FileText, Sparkles } from "lucide-react";

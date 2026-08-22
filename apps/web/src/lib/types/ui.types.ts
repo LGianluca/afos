@@ -1,6 +1,50 @@
 import type { ReactNode } from "react";
 
-import type {Agent, AgentPlan, Artifact, Chat, Project, WorkspaceDocument } from "./mock.types";
+export type ProjectStatus =
+  | "In analisi"
+  | "In preparazione"
+  | "In rendicontazione"
+  | "Presentato";
+
+export type Project = {
+  id: string;
+  name: string;
+  company: string;
+  measure: string;
+  status: ProjectStatus;
+  documentCount: number;
+  chatCount: number;
+  lastActivity: string;
+  chatId?: string;
+};
+
+export type Chat = {
+  id: string;
+  title: string;
+  projectId?: string;
+  createdAt: string;
+  conversation: { role: "user" | "afos"; messages: MessageProps[] }[];
+};
+
+export type Agent = {
+  name: string;
+  role: string;
+  status: "active" | "queued" | "completed" | "waiting";
+  activity: string;
+  outcome?: string;
+  dependsOn?: string;
+};
+
+export type WorkspaceDocument = {
+  name: string;
+  kind: string;
+  status: "uploaded" | "verified" | "in_review" | "integration_required" | "missing";
+  uploadedAt: string;
+  note?: string;
+};
+
+export type Artifact = { title: string; summary: string; updatedAt: string };
+export type AgentPlan = { interpretedRequest: string; steps: string[] };
 
 export interface NavbarSectionProps {
   label: string;

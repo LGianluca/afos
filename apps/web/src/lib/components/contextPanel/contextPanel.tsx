@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useContextPanel } from "@/lib/components/appShell/appShell";
-import type { Artifact } from "@/lib/types/mock.types";
+import type { Artifact } from "@/lib/types/ui.types";
 import type { WorkspaceContextData } from "@/lib/data";
 import { ArtifactDialog } from "@/lib/ui/artifactDialog/artifactDialog";
 import { ContextPanelHeader } from "@/lib/ui/contextPanelHeader/contextPanelHeader";
