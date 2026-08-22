@@ -4,8 +4,8 @@ from app.models.pre_eligibility import PreEligibilityWorkflowOutcome
 from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityOutcome,
 )
-from app.workflows.pre_eligibility import execute_pre_eligibility_workflow
-from app.workflows.registry_backed_pre_eligibility import (
+from app.services.workflows.pre_eligibility import execute_pre_eligibility_workflow
+from app.services.workflows.registry_backed_pre_eligibility import (
     execute_registry_backed_pre_eligibility_workflow,
 )
 

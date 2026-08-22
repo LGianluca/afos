@@ -9,8 +9,8 @@ from enum import StrEnum
 from typing import Protocol, TypeVar
 from uuid import UUID, uuid4
 
-from app.services.authentication import AuthenticationRequiredError
 from app.persistence.unit_of_work import UnitOfWork, unit_of_work_scope
+from app.services.authentication import AuthenticationRequiredError
 
 MAX_TENANCY_NAME_CHARACTERS = 200
 MAX_TENANCY_NAME_UTF8_BYTES = 800

@@ -47,8 +47,8 @@ from app.models.release_registry import (
     RulePackReleaseResolutionStatus,
 )
 from app.models.rules import EvaluationContext, Fact, FactSet, Observation
-from app.api.rule_packs.release_registry import resolve_executable_rule_pack
-from app.workflows.pre_eligibility import execute_pre_eligibility_workflow
+from app.rule_packs.release_registry import resolve_executable_rule_pack
+from app.services.workflows.pre_eligibility import execute_pre_eligibility_workflow
 
 
 def execute_registry_backed_pre_eligibility_workflow(
@@ -83,41 +83,29 @@ def execute_registry_backed_pre_eligibility_workflow(
             RulePackReleaseResolutionOutcome.model_dump_json(raw_resolution)
         )
     except Exception:
-        return _blocked(
-            RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-        )
+        return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
 
     try:
         has_global_overlap, applicable_entries = _registry_resolution_semantics(
             release_registry, request
         )
     except Exception:
-        return _blocked(
-            RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-        )
+        return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
 
     if has_global_overlap:
         if resolution.status is RulePackReleaseResolutionStatus.BLOCKED:
             return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_BLOCKED)
-        return _blocked(
-            RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-        )
+        return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
     if resolution.status is RulePackReleaseResolutionStatus.BLOCKED:
         return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_BLOCKED)
     if resolution.status is RulePackReleaseResolutionStatus.NOT_FOUND:
         if applicable_entries:
-            return _blocked(
-                RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-            )
+            return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
         return _not_found(case, release_registry, request, resolution)
     if resolution.status is not RulePackReleaseResolutionStatus.RESOLVED:
-        return _blocked(
-            RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-        )
+        return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
     if len(applicable_entries) != 1:
-        return _blocked(
-            RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-        )
+        return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
 
     try:
         record = RulePackReleaseResolutionRecordV0.model_validate_json(
@@ -151,13 +139,15 @@ def execute_registry_backed_pre_eligibility_workflow(
             )
         ):
             raise TypeError("unsupported workflow findings")
-        if raw_workflow.evaluation is not None and type(
-            raw_workflow.evaluation
-        ) is not PreEligibilityEvaluation:
+        if (
+            raw_workflow.evaluation is not None
+            and type(raw_workflow.evaluation) is not PreEligibilityEvaluation
+        ):
             raise TypeError("unsupported workflow evaluation")
-        if raw_workflow.dossier is not None and type(
-            raw_workflow.dossier
-        ) is not PreEligibilityDossier:
+        if (
+            raw_workflow.dossier is not None
+            and type(raw_workflow.dossier) is not PreEligibilityDossier
+        ):
             raise TypeError("unsupported workflow dossier")
         if raw_workflow.markdown is not None and type(raw_workflow.markdown) is not str:
             raise TypeError("unsupported workflow markdown")
@@ -206,8 +196,7 @@ def _preflight_snapshot(snapshot: PreEligibilityCaseSnapshot) -> None:
     if type(facts) is not FactSet or type(facts.facts) is not tuple:
         raise TypeError("unsupported fact set")
     if len(facts.facts) > MAX_CASE_FACT_PATHS or any(
-        type(fact) is not Fact or type(fact.observations) is not tuple
-        for fact in facts.facts
+        type(fact) is not Fact or type(fact.observations) is not tuple for fact in facts.facts
     ):
         raise TypeError("unsupported facts")
     if any(
@@ -261,9 +250,10 @@ def _preflight_resolution_outcome(outcome: object) -> None:
         )
     ):
         raise TypeError("unsupported resolution findings")
-    if outcome.executable_rule_pack is not None and type(
-        outcome.executable_rule_pack
-    ) is not ExecutableRulePack:
+    if (
+        outcome.executable_rule_pack is not None
+        and type(outcome.executable_rule_pack) is not ExecutableRulePack
+    ):
         raise TypeError("unsupported resolved pack")
     if outcome.executable_rule_pack is not None:
         entries = outcome.executable_rule_pack.entries
@@ -273,13 +263,15 @@ def _preflight_resolution_outcome(outcome: object) -> None:
             or any(type(item) is not ExecutableRuleEntry for item in entries)
         ):
             raise TypeError("unsupported resolved pack entries")
-    if outcome.resolution_record is not None and type(
-        outcome.resolution_record
-    ) is not RulePackReleaseResolutionRecordV0:
+    if (
+        outcome.resolution_record is not None
+        and type(outcome.resolution_record) is not RulePackReleaseResolutionRecordV0
+    ):
         raise TypeError("unsupported resolution record")
-    if outcome.not_found_record is not None and type(
-        outcome.not_found_record
-    ) is not RulePackReleaseNotFoundRecordV0:
+    if (
+        outcome.not_found_record is not None
+        and type(outcome.not_found_record) is not RulePackReleaseNotFoundRecordV0
+    ):
         raise TypeError("unsupported not-found record")
 
 
@@ -369,32 +361,36 @@ def _resolved_bindings_match(
     if applicable_entry not in registry.entries:
         return False
     return (
-        record.registry_entry_id,
-        record.registry_entry_sha256,
-        record.release_id,
-        record.release_sha256,
-        record.executable_rule_pack_sha256,
-        record.pack_id,
-        record.pack_version,
-        record.draft_pack_semantic_sha256,
-    ) == (
-        applicable_entry.registry_entry_id,
-        applicable_entry.registry_entry_sha256,
-        applicable_entry.release_id,
-        applicable_entry.release_sha256,
-        applicable_entry.executable_rule_pack_sha256,
-        applicable_entry.pack_id,
-        applicable_entry.pack_version,
-        applicable_entry.draft_pack_semantic_sha256,
-    ) == (
-        record.registry_entry_id,
-        record.registry_entry_sha256,
-        pack.release_id,
-        pack.release_sha256,
-        pack.executable_rule_pack_sha256,
-        pack.pack_id,
-        pack.pack_version,
-        pack.draft_pack_semantic_sha256,
+        (
+            record.registry_entry_id,
+            record.registry_entry_sha256,
+            record.release_id,
+            record.release_sha256,
+            record.executable_rule_pack_sha256,
+            record.pack_id,
+            record.pack_version,
+            record.draft_pack_semantic_sha256,
+        )
+        == (
+            applicable_entry.registry_entry_id,
+            applicable_entry.registry_entry_sha256,
+            applicable_entry.release_id,
+            applicable_entry.release_sha256,
+            applicable_entry.executable_rule_pack_sha256,
+            applicable_entry.pack_id,
+            applicable_entry.pack_version,
+            applicable_entry.draft_pack_semantic_sha256,
+        )
+        == (
+            record.registry_entry_id,
+            record.registry_entry_sha256,
+            pack.release_id,
+            pack.release_sha256,
+            pack.executable_rule_pack_sha256,
+            pack.pack_id,
+            pack.pack_version,
+            pack.draft_pack_semantic_sha256,
+        )
     )
 
 
@@ -445,9 +441,7 @@ def _not_found(
             RegistryBackedPreEligibilityOutcome.model_dump_json(outcome)
         )
     except Exception:
-        return _blocked(
-            RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT
-        )
+        return _blocked(RegistryBackedPreEligibilityReasonCode.RESOLUTION_OUTCOME_INCOHERENT)
 
 
 def _blocked(

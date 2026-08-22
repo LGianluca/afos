@@ -5,23 +5,23 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.services.errors import (
-    ApplicationExecutionError,
-    ApplicationUnavailableError,
-)
 from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.registry_backed_pre_eligibility import RegistryBackedPreEligibilityOutcome
 from app.models.release_registry import RulePackReleaseRegistryV0
 from app.persistence.errors import PersistenceError
-from app.api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
     load_server_controlled_governed_registry,
 )
-from app.workflows.governed_pre_eligibility import (
+from app.services.errors import (
+    ApplicationExecutionError,
+    ApplicationUnavailableError,
+)
+from app.services.workflows.governed_pre_eligibility import (
     GovernedPreEligibilityOutcome,
     execute_governed_pre_eligibility_workflow,
 )
-from app.workflows.registry_backed_pre_eligibility import (
+from app.services.workflows.registry_backed_pre_eligibility import (
     _preflight_registry,
     execute_registry_backed_pre_eligibility_workflow,
 )

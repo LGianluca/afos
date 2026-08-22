@@ -19,11 +19,11 @@ from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationStatus,
 )
 from app.models.release import ExecutableRulePack
-from app.api.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
-from app.api.rule_packs.pre_eligibility_dossier_markdown import (
+from app.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
+from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from app.api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 
 
 def execute_pre_eligibility_workflow(

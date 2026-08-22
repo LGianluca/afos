@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Protocol, TypeVar
 from uuid import UUID, uuid4
 
+from app.persistence.unit_of_work import UnitOfWork, unit_of_work_scope
 from app.services.authentication import AuthenticationRequiredError
 from app.services.projects import (
     ProjectPermission,
@@ -25,7 +26,6 @@ from app.services.tenancy import (
     WorkspaceAccess,
     WorkspaceStatus,
 )
-from app.persistence.unit_of_work import UnitOfWork, unit_of_work_scope
 
 DEFAULT_INTAKE_PAGE_SIZE = 50
 MAX_INTAKE_PAGE_SIZE = 100

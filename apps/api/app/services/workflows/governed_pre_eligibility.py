@@ -10,14 +10,14 @@ from app.models.pre_eligibility import ApplicationModel
 from app.models.registry_backed_pre_eligibility import (
     RegistryBackedPreEligibilityStatus,
 )
-from app.api.rule_packs.pre_eligibility_governance import (
+from app.rule_packs.pre_eligibility_governance import (
     PreEligibilityDossierV1,
     PreEligibilityEvaluationV1,
     build_pre_eligibility_dossier_v1,
     evaluate_pre_eligibility_case_v1,
     render_pre_eligibility_dossier_markdown_v1,
 )
-from app.api.rule_packs.release_registry_governance import (
+from app.rule_packs.release_registry_governance import (
     ResolutionStatusV1,
     RulePackReleaseNotFoundRecordV1,
     RulePackReleaseRegistryV1,
