@@ -1,0 +1,63 @@
+/**
+* Default classes for Overflow property.
+*
+* Generic Overflow Classes Name  --->  o-{OVERFLOW_TYPE}
+* Axis Overflow Classes Name     --->  o{AXIS}-{OVERFLOW_TYPE}
+*/
+
+/** Overflow */
+.o-hidden {
+    overflow: hidden;
+}
+.o-scroll {
+    overflow: scroll;
+}
+
+.o-clip {
+    overflow: clip;
+}
+
+.o-auto {
+    overflow: auto;
+}
+
+/** Overflow X */
+.ox-hidden {
+    overflow-x: hidden;
+}
+
+.ox-scroll {
+    overflow-x: scroll;
+}
+
+.ox-clip {
+    overflow-x: clip;
+}
+
+.ox-auto {
+    overflow-x: auto;
+}
+
+/** Overflow Y */
+.oy-hidden {
+    overflow-y: hidden;
+}
+
+.oy-scroll {
+    overflow-y: scroll;
+}
+
+.oy-clip {
+    overflow-y: clip;
+}
+
+.oy-auto {
+    overflow-y: auto;
+}
+
+/** Single-line overflow truncation. */
+.truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

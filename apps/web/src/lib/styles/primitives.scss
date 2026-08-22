@@ -1,0 +1,185 @@
+/**
+ * Shared composite primitives.
+ *
+ * Consumed via `@use` from component module stylesheets. Each mixin owns a
+ * single, well-named pattern that repeats across routes/components. Atomic
+ * layout (display / position / spacing / text-transform) still belongs to the
+ * global utility classes and is composed in TSX.
+ *
+ * Variants are explicit mixin arguments — do not collapse different tones,
+ * widths, sizes or z-indexes into a single silent default.
+ */
+
+@use "./variables.scss" as var;
+
+/** Shared motion for interactive controls. */
+@mixin interactive-transition {
+  transition:
+    color var.$interactiveTransition,
+    background-color var.$interactiveTransition,
+    border-color var.$interactiveTransition,
+    box-shadow var.$interactiveTransition,
+    transform var.$interactiveTransition;
+}
+
+/** Surface card — shared bordered container for panel content. */
+@mixin surface-card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+/** Interactive surface card — standard hover lift for selectable panel content. */
+@mixin interactive-surface-card($hover-background: var(--surface)) {
+  @include surface-card;
+  @include interactive-transition;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+    background: $hover-background;
+    box-shadow: 0 12px 30px -24px rgb(5 12 26 / 0.72);
+    transform: translateY(-1px);
+  }
+}
+
+/** Eyebrow — small uppercase label. Tone: accent | muted. Font: sans | mono. */
+@mixin eyebrow($tone: accent, $font: sans) {
+  margin: 0;
+  text-transform: uppercase;
+
+  @if $tone == muted {
+    color: var(--muted);
+  } @else {
+    color: var(--accent);
+  }
+
+  @if $font == mono {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: var.$eyebrowMonoFontSize;
+    letter-spacing: var.$eyebrowMonoLetterSpacing;
+  } @else {
+    font-size: var.$eyebrowFontSize;
+    letter-spacing: var.$eyebrowLetterSpacing;
+  }
+}
+
+/** Route page shell — full-height standalone route: background + grid overlay. */
+@mixin route-page {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+  padding: var.$routePaddingBlock var.$routeGutter;
+  background:
+    radial-gradient(
+      ellipse 62% 38% at 50% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 96%, var(--surface)),
+      var(--bg)
+    );
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--text) 4%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--text) 4%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 64px 64px;
+    content: "";
+    pointer-events: none;
+    mask-image: radial-gradient(
+      ellipse 70% 48% at 50% 18%,
+      black,
+      transparent 80%
+    );
+  }
+}
+
+/** Constrained route inner — content column. Width: wide | compact. */
+@mixin route-inner($width: wide) {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+
+  @if $width == wide {
+    max-width: var.$routeWidthWide;
+  } @else {
+    max-width: var.$routeWidthCompact;
+  }
+
+  margin: 0 auto;
+  animation: route-enter 0.36s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+/** Modal backdrop — fixed, centered, blurred overlay. `$z` keeps stack order explicit. */
+@mixin modal-backdrop($z: 30, $pad: 1rem) {
+  display: grid;
+  position: fixed;
+  z-index: $z;
+  inset: 0;
+  place-items: center;
+  padding: $pad;
+  background: var.$backdropColor;
+  backdrop-filter: blur(var.$backdropBlur);
+  animation: dialogFade 0.18s ease-out both;
+}
+
+/** Dialog surface — bordered, gradient-tinted card that rises in. */
+@mixin dialog-surface(
+  $width: 570px,
+  $radius: var.$surfaceRadiusDefault,
+  $shadow: var.$surfaceShadowDialogCompact,
+  $glow: 14%
+) {
+  position: relative;
+  width: min(100%, $width);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: $radius;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface) 97%, var(--accent-soft)),
+    var(--surface)
+  );
+  box-shadow: $shadow;
+  animation: dialogRise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse 70% 55% at 20% 0%,
+      color-mix(in srgb, var(--accent) $glow, transparent),
+      transparent 72%
+    );
+    content: "";
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+  }
+}
+
+/** Brand lockup — name with accent mark. Sizes/colors stay explicit per surface. */
+@mixin brand-lockup {
+  display: inline-flex;
+  align-items: baseline;
+  font-weight: 700;
+
+  > span {
+    color: var(--accent);
+  }
+}

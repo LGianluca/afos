@@ -1,0 +1,120 @@
+/**
+ * Global Default Design variables.
+ *
+ * Provides the default values used across the framework for:
+ *   - Heights
+ *   - Border radius
+ *   - Font weights
+ *   - Font sizes
+ *   - Margins & paddings
+ *   - Line heights
+ *   - Transition durations
+ *   - Core colors
+ *
+ * All utility classes in this library should reference these variables
+ * to keep design consistent.
+ */
+
+/* Heights */
+$headerHeight: 75px;
+$inputHeight: 25px;
+$textareaHeight: 70px;
+$textareaMinHeight: 50px;
+
+/* Border Radius */
+$radiusXXS: 0.125rem;
+$radiusXS: 0.25rem;
+$radiusS: 0.5rem;
+$radiusM: 0.75rem;
+$radiusL: 1rem;
+$radiusXL: 1.75rem;
+$radiusXXL: 3.25rem;
+$radiusMAX: 50rem;
+
+/* Font Weights */
+$fw100: 100;
+$fw200: 205;
+$fw300: 310;
+$fw400: 420;
+$fw500: 524;
+$fw600: 630;
+$fw700: 738;
+$fw800: 846;
+
+/* Font Sizes */
+$fsMin: 0.64rem;
+$fsXS: 0.8rem;
+$fsSmall: 1rem;
+$fsMid: 1.25rem;
+$fsLarge: 1.563rem;
+$fsXL: 1.953rem;
+$fsXXL: 4.75rem;
+$fsMax: 6.5rem;
+
+/* spacing */
+$spaceXXS: 0.125rem;
+$spaceXS: 0.25rem;
+$spaceS: 0.5rem;
+$spaceM: 0.75rem;
+$spaceL: 1rem;
+$spaceXL: 1.75rem;
+$spaceXXL: 3.25rem;
+
+/* Typography */
+$eyebrowFontSize: 0.6875rem;
+$eyebrowLetterSpacing: 0.08em;
+$eyebrowMonoFontSize: 0.65rem;
+$eyebrowMonoLetterSpacing: 0.075em;
+$eyebrowCompactFontSize: 0.6rem;
+
+/* Content widths */
+$routeWidthCompact: 672px;
+$routeWidthWide: 896px;
+$contentWidth: 768px;
+$contentWidthNarrow: 640px;
+$ledeWidth: 590px;
+
+/* Backdrops */
+$backdropColor: rgb(4 9 20 / 0.68);
+$backdropColorSoft: rgb(5 12 26 / 0.56);
+$backdropBlur: 10px;
+
+/* Surfaces */
+$surfaceRadiusCompact: 0.8rem;
+$surfaceRadiusCard: 0.85rem;
+$surfaceRadiusDefault: 0.9rem;
+$surfaceRadiusLarge: 1rem;
+$surfaceShadowLow: 0 1px 2px rgb(5 12 26 / 0.08);
+$surfaceShadowDialogCompact: 0 34px 96px -32px rgb(0 0 0 / 0.84);
+$surfaceShadowDialog: 0 32px 90px -30px rgb(0 0 0 / 0.82);
+
+/* Responsive gutters */
+$routePaddingBlock: clamp(3rem, 8vw, 6rem);
+$routeGutter: clamp(1.5rem, 6vw, 5rem);
+$contentGutter: clamp(1.5rem, 4vw, 3rem);
+$mobileGutter: 1rem;
+$mobileGutterWide: 1.25rem;
+$publicPageGutter: 24px;
+
+
+/* Line Heights */
+$defaultLineHeight: 1.625em;
+$mobileLineHeight: 1.75em;
+
+/* Transitiions */
+$transitionTimeInstant: 0.12s;
+$transitionTimeLow: 0.25s;
+$transitionTimeMid: 0.45s;
+$transitionTimeLong: 0.85s;
+$interactiveTransition: 0.18s ease;
+
+/* Colors */
+$transparent: #ffffff00;
+
+$black: #000000;
+$notBlack: #262626;
+
+$white: #ffffff;
+$notWhite: #f2f6fd;
+
+$muted: #75747c;
