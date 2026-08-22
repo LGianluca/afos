@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.api.models.rule_packs import CompiledEditorialRule, DraftRulePackManifest
+from app.models.rule_packs import CompiledEditorialRule, DraftRulePackManifest
 
 
 def evidence_policy_projection(policy: BaseModel) -> dict[str, object]:

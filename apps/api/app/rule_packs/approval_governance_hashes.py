@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
-from app.api.rule_packs.canonical import canonicalize_semantic_projection
+from app.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
     from app.models.approval_governance import (
@@ -136,6 +136,8 @@ def approval_record_v1_projection(**values: object) -> dict[str, object]:
             final_review_packet_sha256=values["final_review_packet_sha256"],
         )
     return projection
+
+
 def approval_record_v1_record_sha256(**values: object) -> str:
     return _digest(
         "approval-record", str(values["schema_version"]), approval_record_v1_projection(**values)
