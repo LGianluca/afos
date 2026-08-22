@@ -54,7 +54,7 @@ export function ChatWorkspace({
   }
 
   return (
-    <div className={workspaceClass} id="main-content">
+    <div className={workspaceClass}>
       <ChatHeader title={title} subtitle={subtitle} project={project} />
       <section
         className={bodyClass}

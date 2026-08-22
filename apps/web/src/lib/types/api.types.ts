@@ -20,7 +20,6 @@ export interface UserRead {
   email: string;
   display_name: string;
   status: UserStatus;
-  email_verified_at: ISODateTime | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
 }
@@ -29,11 +28,3 @@ export interface LoginResponse {
   user: UserRead;
 }
 
-export interface PasswordResetRequest {
-  email: string;
-}
-
-export interface PasswordResetConfirmRequest {
-  token: string;
-  new_password: string;
-}
