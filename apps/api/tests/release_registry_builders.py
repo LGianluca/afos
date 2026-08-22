@@ -115,9 +115,7 @@ def registry_entry(
     registry_entry_id: str = "registry-entry-001",
     active_from: date = date(2026, 7, 31),
     active_to: date = date(2026, 12, 31),
-    activation_status: RulePackReleaseActivationStatus = (
-        RulePackReleaseActivationStatus.ACTIVE
-    ),
+    activation_status: RulePackReleaseActivationStatus = (RulePackReleaseActivationStatus.ACTIVE),
     pack: ExecutableRulePack | None = None,
     release: RulePackRelease | None = None,
 ) -> RulePackReleaseRegistryEntryV0:
@@ -147,9 +145,7 @@ def registry_entry(
     }
     return RulePackReleaseRegistryEntryV0(
         **values,
-        registry_entry_sha256=(
-            rule_pack_release_registry_entry_record_sha256(**values)
-        ),
+        registry_entry_sha256=(rule_pack_release_registry_entry_record_sha256(**values)),
     )
 
 
@@ -158,9 +154,7 @@ def registry(
     *,
     registry_id: str = "rule-pack-registry-gate0",
 ) -> RulePackReleaseRegistryV0:
-    ordered = tuple(
-        sorted(entries or (registry_entry(),), key=registry_entry_sort_key)
-    )
+    ordered = tuple(sorted(entries or (registry_entry(),), key=registry_entry_sort_key))
     values = {
         "schema_version": "afos.rule-pack-release-registry/v0",
         "registry_id": registry_id,
@@ -183,7 +177,5 @@ def resolution_request(
     return RulePackReleaseResolutionRequestV0(
         measure_id=measure_id or pack.measure_id,
         measure_version=measure_version or pack.measure_version,
-        evaluation_context=EvaluationContext(
-            evaluation_id=evaluation_id, as_of=as_of
-        ),
+        evaluation_context=EvaluationContext(evaluation_id=evaluation_id, as_of=as_of),
     )

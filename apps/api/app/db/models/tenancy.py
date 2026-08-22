@@ -20,7 +20,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
-from app.application.tenancy import (
+from app.db.base import Base
+from app.services.tenancy import (
     OrganizationRole,
     OrganizationStatus,
     TenancyValidationError,
@@ -29,7 +30,6 @@ from app.application.tenancy import (
     normalize_tenancy_display_name,
     normalize_workspace_name,
 )
-from app.db.base import Base
 
 
 class Organization(Base):

@@ -29,9 +29,7 @@ def _digest(*, artifact_type: str, schema_version: str, payload: object) -> str:
 def editorial_interpretation_snapshot_projection(**values: object) -> dict[str, object]:
     return {
         "schema_version": values["schema_version"],
-        "editorial_review_contract_version": values[
-            "editorial_review_contract_version"
-        ],
+        "editorial_review_contract_version": values["editorial_review_contract_version"],
         "interpretation_id": values["interpretation_id"],
         "interpretation_version": values["interpretation_version"],
         "lifecycle_status": values["lifecycle_status"],
@@ -56,18 +54,14 @@ def editorial_interpretation_snapshot_record_sha256(**values: object) -> str:
 def editorial_interpretation_snapshot_sha256(
     snapshot: EditorialInterpretationSnapshotV0,
 ) -> str:
-    values = snapshot.model_dump(
-        mode="python", exclude={"interpretation_snapshot_sha256"}
-    )
+    values = snapshot.model_dump(mode="python", exclude={"interpretation_snapshot_sha256"})
     return editorial_interpretation_snapshot_record_sha256(**values)
 
 
 def editorial_review_packet_projection(**values: object) -> dict[str, object]:
     return {
         "schema_version": values["schema_version"],
-        "editorial_review_contract_version": values[
-            "editorial_review_contract_version"
-        ],
+        "editorial_review_contract_version": values["editorial_review_contract_version"],
         "packet_id": values["packet_id"],
         "prepared_at": values["prepared_at"],
         "prepared_by": values["prepared_by"],
@@ -99,16 +93,12 @@ def editorial_review_packet_sha256(packet: EditorialReviewPacketV0) -> str:
 def editorial_review_decision_projection(**values: object) -> dict[str, object]:
     return {
         "schema_version": values["schema_version"],
-        "editorial_review_contract_version": values[
-            "editorial_review_contract_version"
-        ],
+        "editorial_review_contract_version": values["editorial_review_contract_version"],
         "packet_id": values["packet_id"],
         "packet_sha256": values["packet_sha256"],
         "interpretation_id": values["interpretation_id"],
         "interpretation_version": values["interpretation_version"],
-        "interpretation_snapshot_sha256": values[
-            "interpretation_snapshot_sha256"
-        ],
+        "interpretation_snapshot_sha256": values["interpretation_snapshot_sha256"],
         "reviewer_id": values["reviewer_id"],
         "decision": values["decision"],
         "reviewed_at": values["reviewed_at"],
@@ -133,9 +123,7 @@ def editorial_review_decision_sha256(decision: EditorialReviewDecisionV0) -> str
 def editorial_review_record_set_projection(**values: object) -> dict[str, object]:
     return {
         "schema_version": values["schema_version"],
-        "editorial_review_contract_version": values[
-            "editorial_review_contract_version"
-        ],
+        "editorial_review_contract_version": values["editorial_review_contract_version"],
         "record_set_id": values["record_set_id"],
         "recorded_at": values["recorded_at"],
         "recorded_by": values["recorded_by"],

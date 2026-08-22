@@ -4,20 +4,20 @@ import json
 
 import pytest
 
-from app.api.shared.errors import ApiErrorCode, error_response
-from app.api.shared.request import RequestFailure, RequestFailureCode
-from app.api.v1.errors import map_error as map_v1_error
-from app.api.v2.errors import map_error as map_v2_error
-from app.application.errors import (
-    ApplicationExecutionError,
-    ApplicationUnavailableError,
-    ApplicationValidationError,
-)
+from app.api.lib.errors import ApiErrorCode, error_response
+from app.api.lib.request import RequestFailure, RequestFailureCode
+from app.api.v1.errors.pre_eligibility import map_error as map_v1_error
+from app.api.v2.errors.pre_eligibility import map_error as map_v2_error
 from app.persistence.errors import (
     PersistenceConfigurationError,
     PersistenceError,
     PersistenceInitializationError,
     PersistenceUnavailableError,
+)
+from app.services.errors import (
+    ApplicationExecutionError,
+    ApplicationUnavailableError,
+    ApplicationValidationError,
 )
 
 

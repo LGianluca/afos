@@ -19,9 +19,7 @@ from app.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
 
-REGISTRY_BACKED_PRE_ELIGIBILITY_OUTCOME_VERSION = (
-    "afos.registry-backed-pre-eligibility-outcome/v0"
-)
+REGISTRY_BACKED_PRE_ELIGIBILITY_OUTCOME_VERSION = "afos.registry-backed-pre-eligibility-outcome/v0"
 MAX_REGISTRY_BACKED_FINDINGS = 5
 
 
@@ -74,9 +72,9 @@ class RegistryBackedPreEligibilityFinding(ApplicationModel):
 
 
 class RegistryBackedPreEligibilityOutcome(ApplicationModel):
-    schema_version: Literal[
-        "afos.registry-backed-pre-eligibility-outcome/v0"
-    ] = REGISTRY_BACKED_PRE_ELIGIBILITY_OUTCOME_VERSION
+    schema_version: Literal["afos.registry-backed-pre-eligibility-outcome/v0"] = (
+        REGISTRY_BACKED_PRE_ELIGIBILITY_OUTCOME_VERSION
+    )
     status: RegistryBackedPreEligibilityStatus
     resolution_record: RulePackReleaseResolutionRecordV0 | None
     not_found_record: RulePackReleaseNotFoundRecordV0 | None

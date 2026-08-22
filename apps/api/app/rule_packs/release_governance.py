@@ -32,8 +32,8 @@ from app.models.release_governance import (
     RuleLifecycleTransitionV1,
     RulePackReleaseV1,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.runner import TestRunReport
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.approval_governance import evaluate_approval_governance
 from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,

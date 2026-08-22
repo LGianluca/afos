@@ -5,6 +5,11 @@
 - Ambito: PR56
 - Baseline: `79da0cb1205eff9d75f303530a4885096fb4a6fe`
 
+> Current-path note (ADR-051): Project application logic is now
+> `app.services.projects`; HTTP ownership is split between
+> `app.api.v1.routers.projects`, `app.api.v1.schemas.projects` and
+> `app.api.v1.errors.projects`. Historical paths below are unchanged.
+
 ## Contesto
 
 PR55 ha stabilito Organization, Workspace, membership e RBAC tenant-scoped. PR56

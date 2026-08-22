@@ -15,16 +15,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.projects import (
-    ProjectConflictError,
-    ProjectRecord,
-    ProjectStatus,
-)
-from app.application.tenancy import (
-    OrganizationRole,
-    OrganizationStatus,
-    WorkspaceStatus,
-)
 from app.db.base import Base
 from app.db.models.projects import Project
 from app.db.models.tenancy import (
@@ -36,6 +26,16 @@ from app.db.models.user import User, UserStatus
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import create_engine_from_url, create_session_factory
 from app.persistence.errors import PersistenceOperationError
+from app.services.projects import (
+    ProjectConflictError,
+    ProjectRecord,
+    ProjectStatus,
+)
+from app.services.tenancy import (
+    OrganizationRole,
+    OrganizationStatus,
+    WorkspaceStatus,
+)
 
 NOW = datetime(2026, 8, 21, 16, 0, tzinfo=UTC)
 ORG = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
@@ -75,9 +75,7 @@ def test_project_metadata_exposes_governed_integrity() -> None:
         "fk_projects_organization_workspace_workspaces",
         "uq_projects_workspace_normalized_name",
     } <= names
-    assert {index.name for index in table.indexes} == {
-        "ix_projects_org_workspace_project"
-    }
+    assert {index.name for index in table.indexes} == {"ix_projects_org_workspace_project"}
 
 
 @pytest.mark.parametrize(
@@ -195,9 +193,7 @@ def test_real_postgresql_project_round_trip_conflict_and_workspace_cascade(
         mutate = SQLAlchemyProjectTransaction(session_factory())
         listed = mutate.list_projects(ORG, WORKSPACE, None, 10)
         assert [item.project_id for item in listed] == [PROJECT]
-        renamed = mutate.rename_project(
-            ORG, WORKSPACE, PROJECT, "Renamed", "renamed", NOW
-        )
+        renamed = mutate.rename_project(ORG, WORKSPACE, PROJECT, "Renamed", "renamed", NOW)
         assert renamed.normalized_name == "renamed"
         mutate.archive_project(ORG, WORKSPACE, PROJECT, NOW)
         mutate.commit()
@@ -207,9 +203,7 @@ def test_real_postgresql_project_round_trip_conflict_and_workspace_cascade(
             persisted = verification.scalar(select(Project))
             assert persisted is not None
             assert persisted.status.value == "ARCHIVED"
-            verification.execute(
-                delete(Workspace).where(Workspace.workspace_id == WORKSPACE)
-            )
+            verification.execute(delete(Workspace).where(Workspace.workspace_id == WORKSPACE))
             verification.commit()
 
         with session_factory() as verification:

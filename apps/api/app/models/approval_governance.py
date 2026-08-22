@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.models.approval import ApprovalDecision
 from app.models.publication_policy import PublicationPolicyDecision
-from app.models.test import validate_utc_timestamp
+from app.models.rule_pack_test import validate_utc_timestamp
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$"
 SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"
@@ -225,9 +225,7 @@ class AutomatedReviewEvidenceV0(ArtifactBinding):
         finding_keys = tuple(item.finding_id for item in self.findings)
         if finding_keys != tuple(sorted(set(finding_keys))):
             raise ValueError("automated review findings must be unique and ordered")
-        if (self.final_review_packet_id is None) != (
-            self.final_review_packet_sha256 is None
-        ):
+        if (self.final_review_packet_id is None) != (self.final_review_packet_sha256 is None):
             raise ValueError("final review packet binding must be complete")
         if not hmac.compare_digest(automated_review_evidence_sha256(self), self.evidence_sha256):
             raise ValueError("automated review evidence hash mismatch")
@@ -275,9 +273,7 @@ class HumanApprovalAttestationV0(ArtifactBinding):
     def validate_hash(self) -> HumanApprovalAttestationV0:
         from app.rule_packs.approval_governance_hashes import human_approval_attestation_sha256
 
-        if (self.automated_evidence_id is None) != (
-            self.automated_evidence_sha256 is None
-        ):
+        if (self.automated_evidence_id is None) != (self.automated_evidence_sha256 is None):
             raise ValueError("automated evidence binding must be complete")
         if not hmac.compare_digest(
             human_approval_attestation_sha256(self), self.attestation_sha256
@@ -385,9 +381,7 @@ class ApprovalRecordV1(ArtifactBinding):
             raise ValueError("approval governance counts are invalid")
         if self.human_roles != tuple(item.role for item in self.human_attestations):
             raise ValueError("approval governance roles are invalid")
-        if (self.final_review_packet_id is None) != (
-            self.final_review_packet_sha256 is None
-        ):
+        if (self.final_review_packet_id is None) != (self.final_review_packet_sha256 is None):
             raise ValueError("approval packet binding must be complete")
         expected_status = ApprovalRecordV1Status.NOT_APPROVED
         human_approves = all(
@@ -446,8 +440,7 @@ class ApprovalRecordV1(ArtifactBinding):
             raise ValueError("approval governance times are invalid")
         if self.final_review_packet_id is not None:
             if (
-                self.governance_profile
-                is not GovernanceProfile.SINGLE_ACCOUNTABLE_PUBLISHER
+                self.governance_profile is not GovernanceProfile.SINGLE_ACCOUNTABLE_PUBLISHER
                 or self.assurance_level is not AssuranceLevel.HUMAN_CONFIRMED
                 or self.status is not ApprovalRecordV1Status.APPROVED
                 or len(self.human_attestations) != 1
@@ -461,8 +454,7 @@ class ApprovalRecordV1(ArtifactBinding):
                 or evidence.reviewer_id != "YEPA_RESEARCH_LLM_REVIEWER"
                 or evidence.decision is not ApprovalDecision.APPROVE
                 or evidence.final_review_packet_id != self.final_review_packet_id
-                or evidence.final_review_packet_sha256
-                != self.final_review_packet_sha256
+                or evidence.final_review_packet_sha256 != self.final_review_packet_sha256
                 or human.actor_kind is not ActorKind.HUMAN
                 or human.actor_id != "YEPA_RESEARCH_GIANLUCA_LAMMINO"
                 or human.role is not GovernanceRole.ACCOUNTABLE_PUBLISHER

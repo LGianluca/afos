@@ -374,9 +374,7 @@ def render_pre_eligibility_dossier_markdown_v1(dossier: PreEligibilityDossierV1)
     if type(dossier) is not PreEligibilityDossierV1:
         raise ValueError("invalid governed dossier")
     value = PreEligibilityDossierV1.model_validate_json(dossier.model_dump_json())
-    legacy_values = {
-        name: getattr(value, name) for name in PreEligibilityDossier.model_fields
-    }
+    legacy_values = {name: getattr(value, name) for name in PreEligibilityDossier.model_fields}
     legacy_values.update(
         {
             "schema_version": "afos.pre-eligibility-dossier/v0",

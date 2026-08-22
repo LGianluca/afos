@@ -119,9 +119,7 @@ def decision_for(
     packet: EditorialInterpretationReviewPacketV1,
     index: int,
     *,
-    outcome: EditorialInterpretationReviewOutcome = (
-        EditorialInterpretationReviewOutcome.APPROVED
-    ),
+    outcome: EditorialInterpretationReviewOutcome = (EditorialInterpretationReviewOutcome.APPROVED),
     actor_kind: EditorialInterpretationReviewerActorKind = (
         EditorialInterpretationReviewerActorKind.HUMAN
     ),

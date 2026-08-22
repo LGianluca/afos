@@ -81,9 +81,7 @@ def test_one_hundred_and_one_rules_are_rejected() -> None:
 
 def test_static_finding_message_is_closed() -> None:
     code = RuntimeEvaluationBlockingReasonCode.AGGREGATION_FAILED
-    finding = RuntimeEvaluationBlockingFinding(
-        reason_code=code, message=BLOCKING_MESSAGES[code]
-    )
+    finding = RuntimeEvaluationBlockingFinding(reason_code=code, message=BLOCKING_MESSAGES[code])
     assert finding.message == "rule result aggregation did not complete"
     with pytest.raises(ValidationError):
         RuntimeEvaluationBlockingFinding(reason_code=code, message="internal detail")
@@ -92,9 +90,7 @@ def test_static_finding_message_is_closed() -> None:
 def test_outcome_rejects_contradictory_combinations() -> None:
     finding = RuntimeEvaluationBlockingFinding(
         reason_code=RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED,
-        message=BLOCKING_MESSAGES[
-            RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED
-        ],
+        message=BLOCKING_MESSAGES[RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED],
     )
     with pytest.raises(ValidationError):
         RuntimeEvaluationOutcome(

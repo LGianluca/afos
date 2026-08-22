@@ -41,21 +41,16 @@ def _build(root: Path, **metadata):
 
 
 @pytest.mark.parametrize("count", [1, 3, 7])
-def test_manifest_only_dynamic_application_plan_is_complete(
-    tmp_path: Path, count: int
-) -> None:
+def test_manifest_only_dynamic_application_plan_is_complete(tmp_path: Path, count: int) -> None:
     plan = application_plan_for(tmp_path / "pack", count)
     assert plan.status.value == "READY_FOR_DELIBERATE_APPLICATION"
     assert plan.interpretation_count == count
     assert plan.current_pack_version == "0.1.0"
     assert plan.target_pack_version == "0.1.1"
-    assert tuple(
-        (change.current_status, change.target_status) for change in plan.changes
-    ) == tuple((LifecycleStatus.DRAFT, LifecycleStatus.APPROVED) for _ in range(count))
-    assert all(
-        change.decision_record_id == change.decision_sha256
-        for change in plan.changes
+    assert tuple((change.current_status, change.target_status) for change in plan.changes) == tuple(
+        (LifecycleStatus.DRAFT, LifecycleStatus.APPROVED) for _ in range(count)
     )
+    assert all(change.decision_record_id == change.decision_sha256 for change in plan.changes)
     assert tuple(change.reviewed_by for change in plan.changes) == tuple(
         f"SYNTHETIC_REVIEWER_{index}" for index in range(1, count + 1)
     )
@@ -77,9 +72,7 @@ def test_valid_non_approved_record_set_cannot_produce_plan(
     tmp_path: Path,
     outcomes: tuple[EditorialInterpretationReviewOutcome, ...],
 ) -> None:
-    draft, documents, packet, record_set = application_inputs(
-        tmp_path / "pack", outcomes=outcomes
-    )
+    draft, documents, packet, record_set = application_inputs(tmp_path / "pack", outcomes=outcomes)
     assert record_set.status.value == "COMPLETED"
     with pytest.raises(
         EditorialInterpretationReviewApplicationPlanNotProducibleError,
@@ -97,9 +90,7 @@ def test_valid_non_approved_record_set_cannot_produce_plan(
         )
 
 
-@pytest.mark.parametrize(
-    "target", ["0.1.0", "0.0.9", "1.1.0", "0.2.0", "0.1.2", "00.1.1", "x"]
-)
+@pytest.mark.parametrize("target", ["0.1.0", "0.0.9", "1.1.0", "0.2.0", "0.1.2", "00.1.1", "x"])
 def test_target_must_be_exact_next_patch(tmp_path: Path, target: str) -> None:
     with pytest.raises(EditorialInterpretationReviewApplicationPlanNotProducibleError):
         _build(tmp_path / "pack", target_pack_version=target)
@@ -116,9 +107,7 @@ def test_timestamp_causality_is_fail_closed(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "mode", ["raw", "semantic", "source", "interpretation", "version", "approved"]
 )
-def test_current_pack_must_reproduce_packet_exactly(
-    tmp_path: Path, mode: str
-) -> None:
+def test_current_pack_must_reproduce_packet_exactly(tmp_path: Path, mode: str) -> None:
     root = tmp_path / "pack"
     draft, documents, packet, record_set = application_inputs(root)
     path = root / "manifest.yaml"
@@ -165,11 +154,7 @@ def test_malformed_or_cross_bound_record_set_is_rejected(tmp_path: Path) -> None
     draft, documents, packet, record_set = application_inputs(tmp_path / "pack")
     malformed = EditorialInterpretationReviewRecordSetV1.model_construct(
         **{
-            name: (
-                record_set.decisions[:-1]
-                if name == "decisions"
-                else getattr(record_set, name)
-            )
+            name: (record_set.decisions[:-1] if name == "decisions" else getattr(record_set, name))
             for name in type(record_set).model_fields
         }
     )
@@ -223,9 +208,7 @@ def test_cross_packet_and_tampered_packet_are_rejected(tmp_path: Path) -> None:
 
 def test_divergent_report_semantic_hash_is_rejected(tmp_path: Path) -> None:
     draft, documents, packet, record_set = application_inputs(tmp_path / "pack")
-    hostile_report = draft.report.model_copy(
-        update={"pack_semantic_sha256": "0" * 64}
-    )
+    hostile_report = draft.report.model_copy(update={"pack_semantic_sha256": "0" * 64})
     hostile_draft = draft.model_copy(update={"report": hostile_report})
     with pytest.raises(
         EditorialInterpretationReviewApplicationPlanNotProducibleError,

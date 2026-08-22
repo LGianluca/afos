@@ -3,6 +3,11 @@
 - Status: Accepted
 - Date: 2026-08-21
 
+> Current-path note (ADR-051): the Project service is now
+> `app.services.projects`, its HTTP modules use the v1 `routers`, `schema` and
+> `errors` subpackages, and `app.main` owns runtime composition. Database adapter
+> responsibilities remain unchanged.
+
 ## Context
 
 ADR-048 defines the governed Project application and HTTP boundary. That boundary

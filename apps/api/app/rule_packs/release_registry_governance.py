@@ -31,8 +31,8 @@ from app.models.release_governance import (
     RulePackReleaseV1,
 )
 from app.models.release_registry import RulePackReleaseActivationStatus
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rules import EvaluationContext
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.canonical import canonicalize_semantic_projection
 
 MAX_REGISTRY_ENTRIES_V1 = 1000

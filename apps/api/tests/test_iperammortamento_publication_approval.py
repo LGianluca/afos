@@ -880,9 +880,7 @@ def test_each_pre_core_digest_guard_has_a_valid_data_mutation(
     changes = {}
 
     if mutation == "runner_report":
-        report_values = runner.test_report.model_dump(
-            mode="python", exclude={"test_report_sha256"}
-        )
+        report_values = runner.test_report.model_dump(mode="python", exclude={"test_report_sha256"})
         report_values["executed_at"] = "2026-08-17T11:31:30Z"
         report = type(runner.test_report)(
             **report_values,
@@ -933,9 +931,7 @@ def test_each_pre_core_digest_guard_has_a_valid_data_mutation(
 
     operands = {
         "packet.packet_sha256": packet.packet_sha256,
-        "presented_packet_sha256": changes.get(
-            "presented_packet_sha256", packet.packet_sha256
-        ),
+        "presented_packet_sha256": changes.get("presented_packet_sha256", packet.packet_sha256),
         "report.test_report_sha256": runner.test_report.test_report_sha256,
         "packet.test_report_sha256": packet.test_report_sha256,
         "evidence.candidate_sha256": evidence.candidate_sha256,
@@ -1138,9 +1134,7 @@ def test_packet_and_runner_incoherent_codes_have_real_data_paths(chain) -> None:
         _evaluate(alternate_wrapper, presented_packet_sha256=alternate_packet.packet_sha256)
     assert raised.value.code is IperammortamentoPublicationApprovalReasonCode.PACKET_INCOHERENT
 
-    candidate_values = runner.candidate.model_dump(
-        mode="python", exclude={"candidate_sha256"}
-    )
+    candidate_values = runner.candidate.model_dump(mode="python", exclude={"candidate_sha256"})
     candidate_values["candidate_id"] = "IT.NAT.IPERAMM2026.CANDIDATE.ALTERNATE"
     candidate_hash_values = {
         key: value for key, value in candidate_values.items() if key != "artifacts"
@@ -1154,9 +1148,7 @@ def test_packet_and_runner_incoherent_codes_have_real_data_paths(chain) -> None:
         **candidate_values,
         candidate_sha256=_candidate_record_sha256(**candidate_hash_values),
     )
-    report_values = runner.test_report.model_dump(
-        mode="python", exclude={"test_report_sha256"}
-    )
+    report_values = runner.test_report.model_dump(mode="python", exclude={"test_report_sha256"})
     report_values.update(
         candidate_id=candidate.candidate_id,
         candidate_sha256=candidate.candidate_sha256,
@@ -1429,13 +1421,9 @@ def test_each_post_core_digest_guard_has_a_valid_data_mutation(
             "packet.policy_sha256": wrapper.packet.policy_sha256,
             "record.policy_evaluation_sha256": hostile.policy_evaluation_sha256,
             "packet.policy_evaluation_sha256": wrapper.packet.policy_evaluation_sha256,
-            "record.evidence.evidence_sha256": hostile.automated_review_evidence[
-                0
-            ].evidence_sha256,
+            "record.evidence.evidence_sha256": hostile.automated_review_evidence[0].evidence_sha256,
             "input.evidence.evidence_sha256": wrapper.automated_review_evidence.evidence_sha256,
-            "record.human.attestation_sha256": hostile.human_attestations[
-                0
-            ].attestation_sha256,
+            "record.human.attestation_sha256": hostile.human_attestations[0].attestation_sha256,
             "input.human.attestation_sha256": wrapper.human_attestation.attestation_sha256,
         }
         expected_target = (
@@ -1562,15 +1550,11 @@ def test_generic_model_invariants_are_not_pr46_digest_guards(chain) -> None:
     raw_human = human.model_dump(mode="json")
     raw_human["attestation_sha256"] = "0" * 64
     with pytest.raises(ValidationError):
-        HumanApprovalAttestationV0.model_validate_json(
-            json.dumps(raw_human, separators=(",", ":"))
-        )
+        HumanApprovalAttestationV0.model_validate_json(json.dumps(raw_human, separators=(",", ":")))
     raw_record = record.model_dump(mode="json")
     raw_record["approval_record_sha256"] = "0" * 64
     with pytest.raises(ValidationError):
-        ApprovalRecordV1.model_validate_json(
-            json.dumps(raw_record, separators=(",", ":"))
-        )
+        ApprovalRecordV1.model_validate_json(json.dumps(raw_record, separators=(",", ":")))
 
     divergent_evidence = _rehash_evidence(evidence, candidate_sha256="6" * 64)
     with pytest.raises(ValidationError):

@@ -301,15 +301,9 @@ def evaluate_policy_violations(
 
     if evidence.test_report_status is not TestRunReportStatus.PASSED:
         add(PublicationPolicyViolationCode.TEST_REPORT_NOT_PASSED)
-    if (
-        evidence.direct_coverage_basis_points
-        < policy.minimum_direct_coverage_basis_points
-    ):
+    if evidence.direct_coverage_basis_points < policy.minimum_direct_coverage_basis_points:
         add(PublicationPolicyViolationCode.DIRECT_COVERAGE_BELOW_MINIMUM)
-    if (
-        evidence.execution_coverage_basis_points
-        < policy.minimum_execution_coverage_basis_points
-    ):
+    if evidence.execution_coverage_basis_points < policy.minimum_execution_coverage_basis_points:
         add(PublicationPolicyViolationCode.EXECUTION_COVERAGE_BELOW_MINIMUM)
     required_states = set(policy.required_direct_rule_states_per_rule)
     required_reasons = set(policy.required_direct_reason_codes_per_rule)
@@ -330,9 +324,7 @@ def evaluate_policy_violations(
         add(PublicationPolicyViolationCode.AGGREGATE_CASE_COUNT_BELOW_MINIMUM)
     if not set(policy.required_aggregate_states).issubset(evidence.aggregate_states):
         add(PublicationPolicyViolationCode.REQUIRED_AGGREGATE_STATE_MISSING)
-    if not set(policy.required_aggregate_reason_codes).issubset(
-        evidence.aggregate_reason_codes
-    ):
+    if not set(policy.required_aggregate_reason_codes).issubset(evidence.aggregate_reason_codes):
         add(PublicationPolicyViolationCode.REQUIRED_AGGREGATE_REASON_CODE_MISSING)
     return tuple(sorted(violations, key=violation_sort_key))
 
@@ -342,9 +334,7 @@ class PublicationPolicyEvaluation(PublicationPolicyModel):
         "afos.publication-policy-evaluation/v0"
     )
     evaluator_contract_version: Literal[EVALUATOR_CONTRACT_VERSION] = EVALUATOR_CONTRACT_VERSION
-    candidate_contract_version: Literal[CANDIDATE_CONTRACT_VERSION] = (
-        CANDIDATE_CONTRACT_VERSION
-    )
+    candidate_contract_version: Literal[CANDIDATE_CONTRACT_VERSION] = CANDIDATE_CONTRACT_VERSION
     runner_contract_version: Literal[RUNNER_CONTRACT_VERSION] = RUNNER_CONTRACT_VERSION
     rule_engine_contract_version: Literal[RULE_ENGINE_CONTRACT_VERSION] = (
         RULE_ENGINE_CONTRACT_VERSION
@@ -370,7 +360,7 @@ class PublicationPolicyEvaluation(PublicationPolicyModel):
     @field_validator("evaluated_at")
     @classmethod
     def validate_evaluated_at(cls, value: str) -> str:
-        from app.models.test import validate_utc_timestamp
+        from app.models.rule_pack_test import validate_utc_timestamp
 
         return validate_utc_timestamp(value)
 

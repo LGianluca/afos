@@ -8,20 +8,20 @@ from typing import Literal
 from fastapi.responses import JSONResponse
 from pydantic import Field, model_validator
 
-from app.api.shared.errors import SECURITY_HEADERS
-from app.api.shared.request import RequestFailure, RequestFailureCode
-from app.application.intake import (
-    IntakeAuthorizationDeniedError,
-    IntakeConflictError,
-    IntakeNotFoundError,
-    IntakeValidationError,
-)
+from app.api.lib.errors import SECURITY_HEADERS
+from app.api.lib.request import RequestFailure, RequestFailureCode
 from app.models.pre_eligibility import ApplicationModel
 from app.persistence.errors import (
     PersistenceConfigurationError,
     PersistenceInitializationError,
     PersistenceOperationError,
     PersistenceUnavailableError,
+)
+from app.services.intake import (
+    IntakeAuthorizationDeniedError,
+    IntakeConflictError,
+    IntakeNotFoundError,
+    IntakeValidationError,
 )
 
 INTAKE_API_ERROR_VERSION = "afos.intake-api-error/v1"

@@ -13,7 +13,7 @@ dell'API senza avviare il server, leggere il registry o generare artifact.
 
 ## Decisione
 
-La CLI `app.governed_v2_operational_smoke_cli` riceve nove parametri obbligatori e
+La CLI `app.cli.governed_v2_operational_smoke` riceve nove parametri obbligatori e
 senza default: pack root assoluto, base URL, tre identità del caso, data `as-of`,
 timestamp e identità di preparazione, timeout. Valida prima tutti gli argomenti e
 solo dopo attraversa filesystem e HTTP boundary.

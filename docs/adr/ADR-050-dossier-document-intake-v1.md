@@ -5,6 +5,12 @@
 - Decision owners: AFOS architecture
 - Related decisions: ADR-045, ADR-048, ADR-049
 
+> Current-path note (ADR-051): intake application logic is now
+> `app.services.intake`; its HTTP modules are
+> `app.api.v1.routers.intake`, `app.api.v1.schemas.intake` and
+> `app.api.v1.errors.intake`. `app.main` owns composition; database adapter
+> responsibilities remain unchanged.
+
 ## Context
 
 AFOS already provides authentication, organization/workspace tenancy, governed Project operations, and PostgreSQL-backed Project persistence. The next dependency-ordered capability is a minimal intake boundary for organizing a Project into Dossiers and registering the metadata of Documents associated with those Dossiers.

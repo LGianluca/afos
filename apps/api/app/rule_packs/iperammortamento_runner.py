@@ -14,6 +14,7 @@ from app.models.candidate import (
     CandidateSuiteKind,
     PublicationCandidate,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.runner import (
     AggregateTestCaseResult,
     CandidateRuleIdentity,
@@ -26,7 +27,6 @@ from app.models.runner import (
     TestRunReport,
     TestRunReportStatus,
 )
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.candidate_hashes import domain_sha256
 from app.rule_packs.iperammortamento_candidate_snapshot import (
     validate_iperammortamento_candidate_snapshot_outcome,
@@ -47,12 +47,8 @@ EXPECTED_PACK_VERSION = "0.3.0"
 EXPECTED_MEASURE_ID = "IT.NAT.IPERAMM2026"
 EXPECTED_MEASURE_VERSION = "LEGAL_BASELINE_2026-07-20"
 EXPECTED_CANDIDATE_ID = "IT.NAT.IPERAMM2026.CANDIDATE.001"
-EXPECTED_CANDIDATE_SHA256 = (
-    "f7b0cc2b05db6ebff3609e723d2ab0d6ceccdc423db139125c5ea6caf46c3232"
-)
-EXPECTED_ARTIFACT_SET_SHA256 = (
-    "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
-)
+EXPECTED_CANDIDATE_SHA256 = "f7b0cc2b05db6ebff3609e723d2ab0d6ceccdc423db139125c5ea6caf46c3232"
+EXPECTED_ARTIFACT_SET_SHA256 = "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
 EXECUTION_VECTOR_SCHEMA_VERSION = "afos.iperammortamento-execution-vector/v0"
 EXECUTION_VECTOR_ARTIFACT_TYPE = "iperammortamento-governed-execution-vector"
 EXPECTED_EXECUTION_VECTOR_SHA256 = (
@@ -216,9 +212,7 @@ def run_iperammortamento_candidate_snapshot(
         _raise(IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH)
     if not _candidate_report_expected_results_bound(candidate, report):
         _raise(IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH)
-    if not hmac.compare_digest(
-        execution_vector_sha256(report), EXPECTED_EXECUTION_VECTOR_SHA256
-    ):
+    if not hmac.compare_digest(execution_vector_sha256(report), EXPECTED_EXECUTION_VECTOR_SHA256):
         _raise(IperammortamentoRunnerReasonCode.EXECUTION_VECTOR_MISMATCH)
     if not hmac.compare_digest(test_report_sha256(report), report.test_report_sha256):
         _raise(IperammortamentoRunnerReasonCode.RUN_OUTCOME_INCOHERENT)
@@ -315,9 +309,7 @@ def validate_iperammortamento_runner_envelope(
         }
     ):
         _raise(IperammortamentoRunnerReasonCode.CANDIDATE_GOLDEN_MISMATCH)
-    if not hmac.compare_digest(
-        candidate.artifact_set_sha256, EXPECTED_ARTIFACT_SET_SHA256
-    ):
+    if not hmac.compare_digest(candidate.artifact_set_sha256, EXPECTED_ARTIFACT_SET_SHA256):
         _raise(IperammortamentoRunnerReasonCode.ARTIFACT_SET_MISMATCH)
     if not hmac.compare_digest(candidate.candidate_sha256, EXPECTED_CANDIDATE_SHA256):
         _raise(IperammortamentoRunnerReasonCode.CANDIDATE_GOLDEN_MISMATCH)
@@ -335,9 +327,7 @@ def validate_iperammortamento_runner_envelope(
         _raise(IperammortamentoRunnerReasonCode.RUN_METADATA_BINDING_MISMATCH)
     if not _candidate_report_expected_results_bound(candidate, report):
         _raise(IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH)
-    if not hmac.compare_digest(
-        execution_vector_sha256(report), EXPECTED_EXECUTION_VECTOR_SHA256
-    ):
+    if not hmac.compare_digest(execution_vector_sha256(report), EXPECTED_EXECUTION_VECTOR_SHA256):
         _raise(IperammortamentoRunnerReasonCode.EXECUTION_VECTOR_MISMATCH)
     if not hmac.compare_digest(test_report_sha256(report), report.test_report_sha256):
         _raise(IperammortamentoRunnerReasonCode.TEST_REPORT_SHA256_MISMATCH)

@@ -32,9 +32,7 @@ from app.rule_packs.validator import validate_draft_rule_pack
 
 
 @pytest.mark.parametrize("count", [1, 2, 7])
-def test_manifest_only_pack_supports_dynamic_cardinality(
-    tmp_path: Path, count: int
-) -> None:
+def test_manifest_only_pack_supports_dynamic_cardinality(tmp_path: Path, count: int) -> None:
     packet = packet_for(tmp_path / f"pack-{count}", count)
     assert packet.pack_id == "IT.NAT.TEST"
     assert len(packet.interpretations) == count
@@ -45,9 +43,7 @@ def test_manifest_only_pack_supports_dynamic_cardinality(
 def test_real_approved_national_pack_is_not_review_packet_eligible() -> None:
     root = Path(__file__).resolve().parents[3] / "rule-packs/it/national/iperammortamento-2026-2028"
     before = {
-        path.relative_to(root): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file()
+        path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()
     }
     validation = validate_draft_rule_pack(root)
     assert validation.manifest is not None
@@ -69,9 +65,7 @@ def test_real_approved_national_pack_is_not_review_packet_eligible() -> None:
 
     assert packet is None
     assert {
-        path.relative_to(root): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file()
+        path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()
     } == before
     revalidated = validate_draft_rule_pack(root)
     assert revalidated.manifest == validation.manifest
@@ -87,9 +81,7 @@ def test_mixed_interpretation_states_are_not_review_packet_eligible(
     approved["status"] = "APPROVED"
     approved["reviewed_by"] = "SYNTHETIC_REVIEWER"
     approved["decision_record_id"] = "c" * 64
-    manifest_path.write_bytes(
-        json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
-    )
+    manifest_path.write_bytes(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
     validation = validate_draft_rule_pack(root)
     assert validation.manifest is not None
     before = manifest_path.read_bytes()
@@ -166,9 +158,7 @@ def test_incomplete_duplicate_or_unexpected_catalog_is_not_producible(
         values["interpretation_id"] = "IT.NAT.TEST.INT.UNEXPECTED.999"
         decisions[1] = EditorialInterpretationReviewDecisionV1(
             **values,
-            decision_sha256=editorial_interpretation_review_decision_record_sha256(
-                **values
-            ),
+            decision_sha256=editorial_interpretation_review_decision_record_sha256(**values),
         )
     with pytest.raises(EditorialInterpretationReviewNotProducibleError):
         build_editorial_interpretation_review_record_set(
@@ -230,9 +220,7 @@ def test_locally_rehashed_snapshot_invalidates_existing_decision(tmp_path: Path)
     packet_values["interpretations"] = (changed_snapshot,)
     changed_packet = EditorialInterpretationReviewPacketV1(
         **packet_values,
-        packet_sha256=editorial_interpretation_review_packet_record_sha256(
-            **packet_values
-        ),
+        packet_sha256=editorial_interpretation_review_packet_record_sha256(**packet_values),
     )
     with pytest.raises(EditorialInterpretationReviewNotProducibleError):
         build_editorial_interpretation_review_record_set(

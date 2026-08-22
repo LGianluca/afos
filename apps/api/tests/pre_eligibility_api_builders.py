@@ -3,7 +3,7 @@ from __future__ import annotations
 from pre_eligibility_evaluation_builders import evaluation_inputs
 from release_registry_builders import registry, registry_entry, release_artifacts
 
-from app.api.v1.schemas import PreEligibilityApiRequest
+from app.api.v1.schemas.pre_eligibility import PreEligibilityApiRequest
 from app.models.release import (
     ExecutableRuleEntry,
     ExecutableRulePack,

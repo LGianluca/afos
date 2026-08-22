@@ -53,12 +53,8 @@ EXPECTED_IDENTITY = (
     "IT.NAT.IPERAMM2026",
     "LEGAL_BASELINE_2026-07-20",
 )
-EXPECTED_MANIFEST_SHA256 = (
-    "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
-)
-EXPECTED_PACK_SEMANTIC_SHA256 = (
-    "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
-)
+EXPECTED_MANIFEST_SHA256 = "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
+EXPECTED_PACK_SEMANTIC_SHA256 = "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
 EXPECTED_REVIEWER = "YEPA_RESEARCH_LLM_REVIEWER"
 EXPECTED_INTERPRETATIONS = {
     "IT.NAT.IPERAMM2026.INT.SUBJ.001": (
@@ -167,9 +163,7 @@ def inputs():
 
 def build(**metadata: str) -> CandidatePreparationOutcome:
     draft, documents = inputs()
-    return build_iperammortamento_candidate_snapshot(
-        draft, documents, **{**METADATA, **metadata}
-    )
+    return build_iperammortamento_candidate_snapshot(draft, documents, **{**METADATA, **metadata})
 
 
 def cli_args(pack_root: Path = PACK_ROOT, **metadata: str) -> tuple[str, ...]:
@@ -219,22 +213,26 @@ def test_real_pack_produces_exact_ready_candidate() -> None:
     assert len(documents) == len(candidate.artifacts) == EXPECTED_COUNTS["documents"]
     assert len(candidate.rules) == EXPECTED_COUNTS["rules"]
     assert len(candidate.test_suites) == EXPECTED_COUNTS["suites"]
-    assert sum(len(item.test_cases) for item in candidate.test_suites) == (
-        EXPECTED_COUNTS["cases"]
-    )
+    assert sum(len(item.test_cases) for item in candidate.test_suites) == (EXPECTED_COUNTS["cases"])
     assert Counter(item.kind for item in candidate.test_suites) == Counter(
         {CandidateSuiteKind.RULE: 17, CandidateSuiteKind.AGGREGATE: 1}
     )
-    assert sum(
-        len(item.test_cases)
-        for item in candidate.test_suites
-        if item.kind is CandidateSuiteKind.RULE
-    ) == EXPECTED_COUNTS["rule_cases"]
-    assert sum(
-        len(item.test_cases)
-        for item in candidate.test_suites
-        if item.kind is CandidateSuiteKind.AGGREGATE
-    ) == EXPECTED_COUNTS["aggregate_cases"]
+    assert (
+        sum(
+            len(item.test_cases)
+            for item in candidate.test_suites
+            if item.kind is CandidateSuiteKind.RULE
+        )
+        == EXPECTED_COUNTS["rule_cases"]
+    )
+    assert (
+        sum(
+            len(item.test_cases)
+            for item in candidate.test_suites
+            if item.kind is CandidateSuiteKind.AGGREGATE
+        )
+        == EXPECTED_COUNTS["aggregate_cases"]
+    )
     manifest = next(item for item in candidate.artifacts if item.source_file == "manifest.yaml")
     assert manifest.source_sha256 == EXPECTED_MANIFEST_SHA256
     assert hashlib.sha256((PACK_ROOT / "manifest.yaml").read_bytes()).hexdigest() == (
@@ -251,8 +249,7 @@ def test_golden_review_provenance_mapping_versions_and_evidence_policy() -> None
     actual_interpretations = {
         item.interpretation_id: (item.interpretation_version, item.decision_record_id)
         for item in manifest.interpretations
-        if item.status.value == "APPROVED"
-        and item.reviewed_by == EXPECTED_REVIEWER
+        if item.status.value == "APPROVED" and item.reviewed_by == EXPECTED_REVIEWER
     }
     assert actual_interpretations == EXPECTED_INTERPRETATIONS
     mapping: defaultdict[str, set[str]] = defaultdict(set)
@@ -260,10 +257,13 @@ def test_golden_review_provenance_mapping_versions_and_evidence_policy() -> None
         mapping[compiled.interpretation_id].add(compiled.rule.id)
         assert compiled.rule.rule_version == "0.1.0"
         assert compiled.rule.requirement_evidence_policy is not None
-        assert tuple(
-            item.key
-            for item in compiled.rule.requirement_evidence_policy.allowed_qualifications
-        ) == EXPECTED_QUALIFIED_PAIRS
+        assert (
+            tuple(
+                item.key
+                for item in compiled.rule.requirement_evidence_policy.allowed_qualifications
+            )
+            == EXPECTED_QUALIFIED_PAIRS
+        )
         assert compiled.rule.normative_references
     assert {key: mapping.get(key, set()) for key in EXPECTED_INTERPRETATIONS} == (
         EXPECTED_RULE_MAPPING
@@ -339,9 +339,7 @@ def assert_preflight_blocks(
 
 
 @pytest.mark.parametrize("field", ("pack_id", "pack_version"))
-def test_report_manifest_identity_mismatch_blocks_before_candidate(
-    monkeypatch, field: str
-) -> None:
+def test_report_manifest_identity_mismatch_blocks_before_candidate(monkeypatch, field: str) -> None:
     draft, documents = inputs()
     changed_report = draft.report.model_copy(update={field: "OTHER.VALUE"})
     changed = draft.model_copy(update={"report": changed_report})
@@ -368,9 +366,7 @@ def test_non_verified_source_blocks_before_candidate(monkeypatch) -> None:
 def test_changed_reviewer_blocks_before_candidate(monkeypatch) -> None:
     draft, documents = inputs()
     assert draft.manifest is not None
-    first = draft.manifest.interpretations[0].model_copy(
-        update={"reviewed_by": "OTHER_REVIEWER"}
-    )
+    first = draft.manifest.interpretations[0].model_copy(update={"reviewed_by": "OTHER_REVIEWER"})
     manifest = draft.manifest.model_copy(
         update={"interpretations": (first, *draft.manifest.interpretations[1:])}
     )
@@ -421,9 +417,7 @@ def test_each_changed_interpretation_version_blocks_before_candidate(
 
 
 @pytest.mark.parametrize("pair_index", range(3))
-def test_each_changed_evidence_pair_blocks_before_candidate(
-    monkeypatch, pair_index: int
-) -> None:
+def test_each_changed_evidence_pair_blocks_before_candidate(monkeypatch, pair_index: int) -> None:
     draft, documents = inputs()
     compiled = draft.compiled_rules[0]
     policy = compiled.rule.requirement_evidence_policy
@@ -433,9 +427,7 @@ def test_each_changed_evidence_pair_blocks_before_candidate(
         update={"extraction_method": ExtractionMethod.DOCUMENT_EXTRACTED}
     )
     changed_policy = type(policy)(allowed_qualifications=tuple(qualifications))
-    changed_rule = compiled.rule.model_copy(
-        update={"requirement_evidence_policy": changed_policy}
-    )
+    changed_rule = compiled.rule.model_copy(update={"requirement_evidence_policy": changed_policy})
     changed_compiled = compiled.model_copy(update={"rule": changed_rule})
     changed = draft.model_copy(
         update={"compiled_rules": (changed_compiled, *draft.compiled_rules[1:])}
@@ -514,25 +506,17 @@ def test_mapping_tampering_blocks_before_candidate(monkeypatch) -> None:
         "artifact_digests",
     ),
 )
-def test_each_golden_count_tampering_blocks_before_candidate(
-    monkeypatch, field: str
-) -> None:
+def test_each_golden_count_tampering_blocks_before_candidate(monkeypatch, field: str) -> None:
     draft, documents = inputs()
     assert draft.manifest is not None
     if field == "compiled_rules":
-        changed = draft.model_copy(
-            update={field: (*draft.compiled_rules, draft.compiled_rules[0])}
-        )
+        changed = draft.model_copy(update={field: (*draft.compiled_rules, draft.compiled_rules[0])})
     elif field == "artifact_digests":
-        changed_report = draft.report.model_copy(
-            update={field: draft.report.artifact_digests[:-1]}
-        )
+        changed_report = draft.report.model_copy(update={field: draft.report.artifact_digests[:-1]})
         changed = draft.model_copy(update={"report": changed_report})
     else:
         values = getattr(draft.manifest, field)
-        changed_manifest = draft.manifest.model_copy(
-            update={field: (*values, values[0])}
-        )
+        changed_manifest = draft.manifest.model_copy(update={field: (*values, values[0])})
         changed = draft.model_copy(update={"manifest": changed_manifest})
     assert assert_preflight_blocks(monkeypatch, changed, documents) is (
         CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH
@@ -542,9 +526,7 @@ def test_each_golden_count_tampering_blocks_before_candidate(
 def test_missing_warning_blocks_before_candidate(monkeypatch) -> None:
     draft, documents = inputs()
     report = draft.report
-    missing_report = report.model_copy(
-        update={"issues": report.issues[:-1], "warning_count": 1}
-    )
+    missing_report = report.model_copy(update={"issues": report.issues[:-1], "warning_count": 1})
     assert Counter(item.issue_code for item in missing_report.issues) != EXPECTED_WARNINGS
     changed = draft.model_copy(update={"report": missing_report})
     assert assert_preflight_blocks(monkeypatch, changed, documents) is (
@@ -555,9 +537,7 @@ def test_missing_warning_blocks_before_candidate(monkeypatch) -> None:
 def test_additional_warning_blocks_before_candidate(monkeypatch) -> None:
     draft, documents = inputs()
     report = draft.report
-    extra_issue = report.issues[-1].model_copy(
-        update={"issue_code": IssueCode.YAML_MALFORMED}
-    )
+    extra_issue = report.issues[-1].model_copy(update={"issue_code": IssueCode.YAML_MALFORMED})
     extra_report = report.model_copy(
         update={"issues": (*report.issues, extra_issue), "warning_count": 3}
     )
@@ -690,9 +670,7 @@ def test_cli_double_observation_blocks_real_filesystem_change(
         raise AssertionError("candidate boundary must not be reached")
 
     monkeypatch.setattr(cli_module, "load_declared_candidate_documents", load_then_mutate)
-    monkeypatch.setattr(
-        cli_module, "build_iperammortamento_candidate_snapshot", forbidden_boundary
-    )
+    monkeypatch.setattr(cli_module, "build_iperammortamento_candidate_snapshot", forbidden_boundary)
     assert cli_module.main(cli_args(copied_root)) == 1
     captured = capsysbinary.readouterr()
     assert captured.out == b""
@@ -731,9 +709,7 @@ def test_stdout_transport_detects_failure_with_one_write(monkeypatch, mode: str)
     assert buffer.calls == 1
 
 
-def test_main_transport_failure_reports_static_stderr_once(
-    monkeypatch, capsysbinary
-) -> None:
+def test_main_transport_failure_reports_static_stderr_once(monkeypatch, capsysbinary) -> None:
     calls = 0
 
     def failing_stdout(payload: bytes) -> None:

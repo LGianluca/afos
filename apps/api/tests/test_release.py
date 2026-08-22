@@ -67,9 +67,7 @@ def _build(chain, **metadata):
         "decision_record_id": "release-decision-001",
     }
     values.update(metadata)
-    return build_publication_release(
-        candidate, report, policy, evaluation, approval, **values
-    )
+    return build_publication_release(candidate, report, policy, evaluation, approval, **values)
 
 
 def _rehash_attestation(payload):
@@ -411,9 +409,7 @@ def test_approval_for_another_candidate_is_blocked(tmp_path):
         ),
     ],
 )
-def test_each_release_build_stage_is_fail_closed_and_sanitized(
-    tmp_path, monkeypatch, symbol, code
-):
+def test_each_release_build_stage_is_fail_closed_and_sanitized(tmp_path, monkeypatch, symbol, code):
     marker = f"C:/customer/{symbol}-private.yaml"
 
     def fail(*args, **kwargs):
@@ -446,16 +442,10 @@ def test_hash_coherent_semantic_policy_evaluation_attack_is_rejected_by_replay(
     payload["policy_evaluation_sha256"] = publication_policy_evaluation_record_sha256(
         **{key: value for key, value in payload.items() if key != "policy_evaluation_sha256"}
     )
-    tampered_evaluation = PublicationPolicyEvaluation.model_validate_json(
-        json.dumps(payload)
-    )
-    tampered_approval = _rebind_approval(
-        approval, evaluation=tampered_evaluation
-    )
+    tampered_evaluation = PublicationPolicyEvaluation.model_validate_json(json.dumps(payload))
+    tampered_approval = _rebind_approval(approval, evaluation=tampered_evaluation)
 
-    outcome = _build(
-        (candidate, report, policy, tampered_evaluation, tampered_approval)
-    )
+    outcome = _build((candidate, report, policy, tampered_evaluation, tampered_approval))
     assert outcome.status is PublicationReleaseOutcomeStatus.BLOCKED
     assert outcome.blocking_findings[0].reason_code is (
         PublicationReleaseBlockingReasonCode.POLICY_EVALUATION_REPLAY_MISMATCH
@@ -465,14 +455,10 @@ def test_hash_coherent_semantic_policy_evaluation_attack_is_rejected_by_replay(
 def test_hash_coherent_semantic_approval_attack_is_rejected_by_cross_binding(tmp_path):
     candidate, report, policy, evaluation, approval = _chain(tmp_path)
     alternate_candidate_sha256 = hashlib.sha256(b"alternate-candidate").hexdigest()
-    tampered_approval = _rebind_approval(
-        approval, candidate_sha256=alternate_candidate_sha256
-    )
+    tampered_approval = _rebind_approval(approval, candidate_sha256=alternate_candidate_sha256)
     assert tampered_approval.approval_record_sha256 != approval.approval_record_sha256
 
-    outcome = _build(
-        (candidate, report, policy, evaluation, tampered_approval)
-    )
+    outcome = _build((candidate, report, policy, evaluation, tampered_approval))
     assert outcome.status is PublicationReleaseOutcomeStatus.BLOCKED
     assert outcome.blocking_findings[0].reason_code is (
         PublicationReleaseBlockingReasonCode.ARTIFACT_IDENTITY_MISMATCH
@@ -484,9 +470,7 @@ def test_valid_candidate_and_report_with_different_catalogs_block_before_promoti
 ):
     (tmp_path / "one").mkdir()
     (tmp_path / "two").mkdir()
-    candidate_one, report_one, policy, evaluation_one, approval_one = _chain(
-        tmp_path / "one"
-    )
+    candidate_one, report_one, policy, evaluation_one, approval_one = _chain(tmp_path / "one")
     candidate_two = prepared_candidate(tmp_path / "two" / "pack", second_rule=True)
     assert len(report_one.candidate_rules) == 1
     assert len(candidate_two.rules) == 2
@@ -496,29 +480,21 @@ def test_valid_candidate_and_report_with_different_catalogs_block_before_promoti
     report_payload["test_report_sha256"] = compute_test_report_record_sha256(
         **{key: value for key, value in report_payload.items() if key != "test_report_sha256"}
     )
-    report_with_other_catalog = TestRunReport.model_validate_json(
-        json.dumps(report_payload)
-    )
+    report_with_other_catalog = TestRunReport.model_validate_json(json.dumps(report_payload))
 
     evaluation_payload = evaluation_one.model_dump(mode="json")
     evaluation_payload["candidate_sha256"] = candidate_two.candidate_sha256
-    evaluation_payload["test_report_sha256"] = (
-        report_with_other_catalog.test_report_sha256
-    )
-    evaluation_payload["evidence"]["candidate_sha256"] = (
-        candidate_two.candidate_sha256
-    )
+    evaluation_payload["test_report_sha256"] = report_with_other_catalog.test_report_sha256
+    evaluation_payload["evidence"]["candidate_sha256"] = candidate_two.candidate_sha256
     evaluation_payload["evidence"]["test_report_sha256"] = (
         report_with_other_catalog.test_report_sha256
     )
-    evaluation_payload["policy_evaluation_sha256"] = (
-        publication_policy_evaluation_record_sha256(
-            **{
-                key: value
-                for key, value in evaluation_payload.items()
-                if key != "policy_evaluation_sha256"
-            }
-        )
+    evaluation_payload["policy_evaluation_sha256"] = publication_policy_evaluation_record_sha256(
+        **{
+            key: value
+            for key, value in evaluation_payload.items()
+            if key != "policy_evaluation_sha256"
+        }
     )
     evaluation_with_other_catalog = PublicationPolicyEvaluation.model_validate_json(
         json.dumps(evaluation_payload)

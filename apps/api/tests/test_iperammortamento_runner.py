@@ -53,21 +53,13 @@ from app.rule_packs.validator import validate_draft_rule_pack
 from app.rules.engine import aggregate_results
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-PACK_ROOT = (
-    REPOSITORY_ROOT
-    / "rule-packs"
-    / "it"
-    / "national"
-    / "iperammortamento-2026-2028"
-)
+PACK_ROOT = REPOSITORY_ROOT / "rule-packs" / "it" / "national" / "iperammortamento-2026-2028"
 CANDIDATE_ID = "IT.NAT.IPERAMM2026.CANDIDATE.001"
 CANDIDATE_CREATED_AT = "2026-08-17T11:30:00Z"
 ACTOR = "YEPA_RESEARCH_GIANLUCA_LAMMINO"
 CANDIDATE_SHA256 = "f7b0cc2b05db6ebff3609e723d2ab0d6ceccdc423db139125c5ea6caf46c3232"
 ARTIFACT_SET_SHA256 = "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
-EXPECTED_TEST_REPORT_SHA256 = (
-    "8948b9021c06da459b7ece3109fc1e361007f39bf5ae6efc7382d77685ceeea7"
-)
+EXPECTED_TEST_REPORT_SHA256 = "8948b9021c06da459b7ece3109fc1e361007f39bf5ae6efc7382d77685ceeea7"
 EXPECTED_EXECUTION_VECTOR_SHA256 = (
     "5f0eb10058335a7d9f515a09fde2c2f62a8175743d0237a45fc41dd7a502e904"
 )
@@ -176,9 +168,7 @@ def _coherently_changed_candidate(
     candidate = outcome.candidate
     assert candidate is not None
     original = candidate.rules[0]
-    changed_rule = original.rule.model_copy(
-        update={"title": original.rule.title + " Changed."}
-    )
+    changed_rule = original.rule.model_copy(update={"title": original.rule.title + " Changed."})
     changed_semantic = semantic_sha256(
         editorial_rule_projection(
             rule=changed_rule,
@@ -260,9 +250,7 @@ def _failed_report(report: TestRunReport) -> TestRunReport:
     )
 
 
-def _tampered_aggregate_nested_report(
-    report: TestRunReport, mutation: str
-) -> TestRunReport:
+def _tampered_aggregate_nested_report(report: TestRunReport, mutation: str) -> TestRunReport:
     case_index, rule_index, target = next(
         (case_index, rule_index, result)
         for case_index, case in enumerate(report.aggregate_case_results)
@@ -282,22 +270,16 @@ def _tampered_aggregate_nested_report(
         changes = {"observed": donor.observed}
     elif mutation == "evidence":
         changes = {
-            "used_evidence_ids": tuple(
-                sorted((*target.used_evidence_ids, "ZZZ.TAMPERED.EVIDENCE"))
-            )
+            "used_evidence_ids": tuple(sorted((*target.used_evidence_ids, "ZZZ.TAMPERED.EVIDENCE")))
         }
     elif mutation == "normative_reference":
         reference = target.normative_references[0].model_copy(
             update={"locator": target.normative_references[0].locator + " Changed."}
         )
-        changes = {
-            "normative_references": (reference, *target.normative_references[1:])
-        }
+        changes = {"normative_references": (reference, *target.normative_references[1:])}
     else:
         changes = {"expected": None}
-    changed_result = RuleResult(
-        **{**target.model_dump(mode="python"), **changes}
-    )
+    changed_result = RuleResult(**{**target.model_dump(mode="python"), **changes})
     original_case = report.aggregate_case_results[case_index]
     nested_results = tuple(
         changed_result if index == rule_index else result
@@ -392,9 +374,7 @@ def test_boundary_is_deterministic_and_metadata_changes_report_hash(
         assert alternate.test_report.test_report_sha256 != (
             successful_envelope.test_report.test_report_sha256
         )
-        assert execution_vector_sha256(alternate.test_report) == (
-            EXPECTED_EXECUTION_VECTOR_SHA256
-        )
+        assert execution_vector_sha256(alternate.test_report) == (EXPECTED_EXECUTION_VECTOR_SHA256)
 
 
 def test_execution_vector_projection_is_complete_and_direct_sensitive(
@@ -468,9 +448,7 @@ def test_anchor_and_metadata_fail_before_runner(
 
     monkeypatch.setattr(runner_boundary, "run_candidate_tests", forbidden)
     with pytest.raises(IperammortamentoRunnerError) as raised:
-        run_iperammortamento_candidate_snapshot(
-            candidate_outcome, **{**RUN_METADATA, **changes}
-        )
+        run_iperammortamento_candidate_snapshot(candidate_outcome, **{**RUN_METADATA, **changes})
     _assert_error(raised, code)
     assert calls == 0
 
@@ -618,9 +596,7 @@ def test_blocked_and_failed_runner_have_specific_reasons(
     _assert_error(raised, IperammortamentoRunnerReasonCode.RUN_BLOCKED)
 
     failed = _failed_report(successful_envelope.test_report)
-    monkeypatch.setattr(
-        runner_boundary, "run_candidate_tests", lambda *a, **k: _completed(failed)
-    )
+    monkeypatch.setattr(runner_boundary, "run_candidate_tests", lambda *a, **k: _completed(failed))
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
     _assert_error(raised, IperammortamentoRunnerReasonCode.REPORT_NOT_PASSED)
@@ -655,9 +631,7 @@ def test_valid_rehashed_report_identity_mismatch_is_rejected(
     monkeypatch.setattr(runner_boundary, "run_candidate_tests", substituted)
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
-    _assert_error(
-        raised, IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH
-    )
+    _assert_error(raised, IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH)
 
 
 @pytest.mark.parametrize(
@@ -730,9 +704,7 @@ def test_coordinated_direct_expected_result_tampering_is_rejected(
     monkeypatch.setattr(runner_boundary, "run_candidate_tests", substituted)
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
-    _assert_error(
-        raised, IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH
-    )
+    _assert_error(raised, IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH)
     assert calls == 1
 
 
@@ -783,9 +755,7 @@ def test_compatible_direct_expected_result_substitution_is_rejected(
     monkeypatch.setattr(runner_boundary, "run_candidate_tests", substituted)
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
-    _assert_error(
-        raised, IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH
-    )
+    _assert_error(raised, IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH)
     assert calls == 1
 
 
@@ -832,9 +802,7 @@ def test_coordinated_aggregate_expected_result_substitution_is_rejected(
     changed = _rehash_report(
         report,
         aggregate_case_results=aggregate_cases,
-        coverage=build_coverage(
-            report.candidate_rules, report.rule_case_results, aggregate_cases
-        ),
+        coverage=build_coverage(report.candidate_rules, report.rule_case_results, aggregate_cases),
     )
     calls = 0
 
@@ -846,9 +814,7 @@ def test_coordinated_aggregate_expected_result_substitution_is_rejected(
     monkeypatch.setattr(runner_boundary, "run_candidate_tests", substituted)
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
-    _assert_error(
-        raised, IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH
-    )
+    _assert_error(raised, IperammortamentoRunnerReasonCode.EXPECTED_RESULT_BINDING_MISMATCH)
     assert calls == 1
 
 
@@ -901,9 +867,7 @@ def test_report_catalog_and_golden_metric_mutations_are_rejected(
     report = successful_envelope.test_report
     target_suite = report.candidate_suites[0]
     changed_hash = hashlib.sha256(b"changed-suite").hexdigest()
-    changed_suite = target_suite.model_copy(
-        update={"suite_semantic_sha256": changed_hash}
-    )
+    changed_suite = target_suite.model_copy(update={"suite_semantic_sha256": changed_hash})
     changed_results = tuple(
         item.model_copy(update={"suite_semantic_sha256": changed_hash})
         if item.suite_id == target_suite.suite_id
@@ -929,18 +893,14 @@ def test_report_catalog_and_golden_metric_mutations_are_rejected(
     )
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
-    _assert_error(
-        raised, IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH
-    )
+    _assert_error(raised, IperammortamentoRunnerReasonCode.CANDIDATE_REPORT_BINDING_MISMATCH)
 
     removed_suite = report.candidate_suites[0]
     rule_results = tuple(
         item for item in report.rule_case_results if item.suite_id != removed_suite.suite_id
     )
     aggregate_results = tuple(
-        item
-        for item in report.aggregate_case_results
-        if item.suite_id != removed_suite.suite_id
+        item for item in report.aggregate_case_results if item.suite_id != removed_suite.suite_id
     )
     suites = report.candidate_suites[1:]
     total = len(rule_results) + len(aggregate_results)
@@ -954,9 +914,7 @@ def test_report_catalog_and_golden_metric_mutations_are_rejected(
         aggregate_case_results=aggregate_results,
         coverage=coverage,
     )
-    monkeypatch.setattr(
-        runner_boundary, "run_candidate_tests", lambda *a, **k: _completed(reduced)
-    )
+    monkeypatch.setattr(runner_boundary, "run_candidate_tests", lambda *a, **k: _completed(reduced))
     with pytest.raises(IperammortamentoRunnerError) as raised:
         run_iperammortamento_candidate_snapshot(candidate_outcome, **RUN_METADATA)
     _assert_error(raised, IperammortamentoRunnerReasonCode.REPORT_GOLDEN_MISMATCH)
@@ -1111,7 +1069,7 @@ def test_cli_rejects_oversized_and_deep_json(monkeypatch, capsysbinary) -> None:
     assert runner_cli.main(_runner_cli_args()) == 1
     assert capsysbinary.readouterr().err == (runner_cli.STATIC_ERROR + "\n").encode()
 
-    deep = (b'{"candidate":' + b"[" * 2_000 + b"0" + b"]" * 2_000 + b',"report":{}}')
+    deep = b'{"candidate":' + b"[" * 2_000 + b"0" + b"]" * 2_000 + b',"report":{}}'
     _stdin(monkeypatch, deep)
     assert runner_cli.main(_runner_cli_args()) == 1
     captured = capsysbinary.readouterr()

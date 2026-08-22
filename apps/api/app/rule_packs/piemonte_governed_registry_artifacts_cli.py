@@ -46,8 +46,8 @@ from app.models.release_governance import (
     RulePackReleaseV1,
 )
 from app.models.release_registry import RulePackReleaseActivationStatus
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
 from app.models.runner import TestRunReport
-from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     inspect_rule_pack_root,
     load_declared_candidate_documents,
@@ -377,9 +377,7 @@ def _require_directory_identity(path: Path, expected: tuple[int, int]) -> None:
 
 def _require_file_seals(root: Path, seals: tuple[FileSeal, ...]) -> None:
     try:
-        expected_names = tuple(
-            sorted(name.replace("\\", "/") for name, _, _ in seals)
-        )
+        expected_names = tuple(sorted(name.replace("\\", "/") for name, _, _ in seals))
         if any("/" in name for name in expected_names):
             observed: list[str] = []
             for directory, child_directories, files in os.walk(root):
@@ -515,9 +513,7 @@ def _read_directory(
         raise
     except Exception:
         raise _InputError("directory is unavailable") from None
-    normalized_names = {
-        unicodedata.normalize("NFKC", name).casefold() for name in names
-    }
+    normalized_names = {unicodedata.normalize("NFKC", name).casefold() for name in names}
     if (
         len(normalized_names) != len(names)
         or set(names) != set(expected_names)
@@ -699,11 +695,13 @@ def _parse_approval(files: dict[str, bytes]) -> dict[str, object]:
         "policy": chain["policy"],
         "policy_evaluation": chain["evaluation"],
     }
-    if _canonical_json(upstream) != files[APPROVAL_ARTIFACTS[0]] or set(upstream) != set(
-        projections
-    ) or any(
-        value.model_dump(mode="json", warnings="error") != upstream[key]
-        for key, value in projections.items()
+    if (
+        _canonical_json(upstream) != files[APPROVAL_ARTIFACTS[0]]
+        or set(upstream) != set(projections)
+        or any(
+            value.model_dump(mode="json", warnings="error") != upstream[key]
+            for key, value in projections.items()
+        )
     ):
         raise _InputError("upstream envelope is incoherent")
     return chain
@@ -788,30 +786,53 @@ def _tree_digest(files: dict[str, bytes]) -> str:
 
 def _replay_approval(chain: dict[str, object], files: dict[str, bytes]) -> ApprovalRecordV1:
     candidate, report, policy, evaluation = (
-        chain["candidate"], chain["report"], chain["policy"], chain["evaluation"]
+        chain["candidate"],
+        chain["report"],
+        chain["policy"],
+        chain["evaluation"],
     )
     readiness, packet, evidence, human, persisted = (
-        chain["readiness"], chain["packet"], chain["evidence"], chain["human"], chain["approval"]
+        chain["readiness"],
+        chain["packet"],
+        chain["evidence"],
+        chain["human"],
+        chain["approval"],
     )
     rebuilt_packet = build_piemonte_final_review_packet(
-        readiness, candidate, report, policy, evaluation,
-        packet_id=packet.packet_id, prepared_at=packet.prepared_at, prepared_by=packet.prepared_by,
+        readiness,
+        candidate,
+        report,
+        policy,
+        evaluation,
+        packet_id=packet.packet_id,
+        prepared_at=packet.prepared_at,
+        prepared_by=packet.prepared_by,
     )
     rebuilt_evidence = build_piemonte_automated_review_evidence(
-        rebuilt_packet, evidence.findings,
-        evidence_id=evidence.evidence_id, reviewer_id=evidence.reviewer_id,
-        actor_kind=evidence.actor_kind, system_id=evidence.system_id, model_id=evidence.model_id,
-        assessment=evidence.decision, generated_at=evidence.generated_at,
+        rebuilt_packet,
+        evidence.findings,
+        evidence_id=evidence.evidence_id,
+        reviewer_id=evidence.reviewer_id,
+        actor_kind=evidence.actor_kind,
+        system_id=evidence.system_id,
+        model_id=evidence.model_id,
+        assessment=evidence.decision,
+        generated_at=evidence.generated_at,
     )
     markdown = files[APPROVAL_ARTIFACTS[8]]
     rendered = render_piemonte_human_verification_markdown(
         rebuilt_packet, rebuilt_evidence
     ).encode()
     rebuilt_human = build_piemonte_human_approval_attestation(
-        rebuilt_packet, rebuilt_evidence,
-        attestation_id=human.attestation_id, actor_id=human.actor_id,
-        actor_kind=human.actor_kind, role=human.role, decision=human.decision,
-        attested_at=human.attested_at, decision_record_id=human.decision_record_id,
+        rebuilt_packet,
+        rebuilt_evidence,
+        attestation_id=human.attestation_id,
+        actor_id=human.actor_id,
+        actor_kind=human.actor_kind,
+        role=human.role,
+        decision=human.decision,
+        attested_at=human.attested_at,
+        decision_record_id=human.decision_record_id,
     )
     record = persisted.approval_record
     if (
@@ -836,9 +857,17 @@ def _replay_approval(chain: dict[str, object], files: dict[str, bytes]) -> Appro
     ):
         raise _InputError("approval replay mismatch")
     rebuilt = evaluate_piemonte_publication_approval(
-        candidate, report, policy, evaluation, readiness, rebuilt_packet, rebuilt_evidence,
-        rebuilt_human, approval_record_id=record.approval_record_id,
-        recorded_at=record.recorded_at, recorded_by=record.recorded_by,
+        candidate,
+        report,
+        policy,
+        evaluation,
+        readiness,
+        rebuilt_packet,
+        rebuilt_evidence,
+        rebuilt_human,
+        approval_record_id=record.approval_record_id,
+        recorded_at=record.recorded_at,
+        recorded_by=record.recorded_by,
     )
     if rebuilt != persisted or rebuilt.approval_record != record:
         raise _InputError("approval governance replay mismatch")
@@ -869,9 +898,15 @@ def _replay_release(
         "afos.publication-release-outcome/v1",
     )
     rebuilt = build_publication_release_v1(
-        chain["candidate"], chain["report"], chain["policy"], chain["evaluation"], approval_record,
-        release_id=release.release_id, released_at=release.released_at,
-        released_by=release.released_by, decision_record_id=release.decision_record_id,
+        chain["candidate"],
+        chain["report"],
+        chain["policy"],
+        chain["evaluation"],
+        approval_record,
+        release_id=release.release_id,
+        released_at=release.released_at,
+        released_by=release.released_by,
+        decision_record_id=release.decision_record_id,
     )
     rebuilt = _round_trip(PublicationReleaseOutcomeV1, rebuilt)
     if (

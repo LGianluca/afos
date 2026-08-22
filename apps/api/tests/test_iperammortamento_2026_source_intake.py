@@ -16,25 +16,13 @@ from app.rule_packs import (
 )
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-PACK_ROOT = (
-    REPOSITORY_ROOT
-    / "rule-packs"
-    / "it"
-    / "national"
-    / "iperammortamento-2026-2028"
-)
+PACK_ROOT = REPOSITORY_ROOT / "rule-packs" / "it" / "national" / "iperammortamento-2026-2028"
 README_PATH = PACK_ROOT / "README.md"
 ARCHITECTURE_PATH = (
-    REPOSITORY_ROOT
-    / "docs"
-    / "architecture"
-    / "iperammortamento-2026-source-intake-v0.md"
+    REPOSITORY_ROOT / "docs" / "architecture" / "iperammortamento-2026-source-intake-v0.md"
 )
 TIME_SOURCE_ARCHITECTURE_PATH = (
-    REPOSITORY_ROOT
-    / "docs"
-    / "architecture"
-    / "iperammortamento-2026-time-source-intake-v0.md"
+    REPOSITORY_ROOT / "docs" / "architecture" / "iperammortamento-2026-time-source-intake-v0.md"
 )
 
 LAW_URL = (
@@ -135,17 +123,14 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
         "official_uri": TUIR_ARTICLE_109_URL,
         "publication_date": "1986-12-31",
         "retrieved_at": "2026-08-11T09:42:26+02:00",
-        "content_sha256": (
-            "6b24cbe49f2cd052bcaf5a87082af344feed0d0808d6e75f783d4b26f80a2d91"
-        ),
+        "content_sha256": ("6b24cbe49f2cd052bcaf5a87082af344feed0d0808d6e75f783d4b26f80a2d91"),
         "verification_status": "VERIFIED",
     },
     "IT.NAT.IPERAMM2026.DI.2026-05-07": {
         "source_id": "IT.NAT.IPERAMM2026.DI.2026-05-07",
         "source_version": "MIMIT_07.05.2026_CC_778",
         "title": (
-            "Decreto interministeriale 7 maggio 2026 - modalità attuative "
-            "dell'Iperammortamento"
+            "Decreto interministeriale 7 maggio 2026 - modalità attuative dell'Iperammortamento"
         ),
         "source_type": "OFFICIAL_DOCUMENT",
         "official_uri": INTERMINISTERIAL_DECREE_URL,
@@ -157,10 +142,7 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
     "IT.NAT.IPERAMM2026.DD.2026-06-10": {
         "source_id": "IT.NAT.IPERAMM2026.DD.2026-06-10",
         "source_version": "MIMIT_PROTOCOL_0043378_11.06.2026",
-        "title": (
-            "Decreto direttoriale 10 giugno 2026 - apertura delle comunicazioni "
-            "preventive"
-        ),
+        "title": ("Decreto direttoriale 10 giugno 2026 - apertura delle comunicazioni preventive"),
         "source_type": "OFFICIAL_DOCUMENT",
         "official_uri": JUNE_DIRECTORIAL_DECREE_URL,
         "publication_date": "2026-06-11",
@@ -171,10 +153,7 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
     "IT.NAT.IPERAMM2026.DD.2026-07-20": {
         "source_id": "IT.NAT.IPERAMM2026.DD.2026-07-20",
         "source_version": "MIMIT_PROTOCOL_0054927_20.07.2026",
-        "title": (
-            "Decreto direttoriale 20 luglio 2026 - apertura delle comunicazioni "
-            "di conferma"
-        ),
+        "title": ("Decreto direttoriale 20 luglio 2026 - apertura delle comunicazioni di conferma"),
         "source_type": "OFFICIAL_DOCUMENT",
         "official_uri": JULY_DIRECTORIAL_DECREE_URL,
         "publication_date": "2026-07-21",
@@ -183,12 +162,8 @@ EXPECTED_SOURCES: dict[str, dict[str, str]] = {
         "verification_status": "VERIFIED",
     },
 }
-EXPECTED_SEMANTIC_SHA256 = (
-    "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
-)
-EXPECTED_MANIFEST_RAW_SHA256 = (
-    "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
-)
+EXPECTED_SEMANTIC_SHA256 = "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
+EXPECTED_MANIFEST_RAW_SHA256 = "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
 EXPECTED_RULE_BASENAMES = (
     "INV-001.yaml",
     "INV-002.yaml",
@@ -209,9 +184,7 @@ EXPECTED_RULE_BASENAMES = (
     "TIME-001-TUIR.yaml",
 )
 EXPECTED_RULE_PATHS = tuple(f"rules/{name}" for name in EXPECTED_RULE_BASENAMES)
-EXPECTED_DIRECT_SUITE_PATHS = tuple(
-    f"tests/{name}" for name in EXPECTED_RULE_BASENAMES
-)
+EXPECTED_DIRECT_SUITE_PATHS = tuple(f"tests/{name}" for name in EXPECTED_RULE_BASENAMES)
 EXPECTED_TEST_PATHS = ("tests/AGGREGATE.yaml", *EXPECTED_DIRECT_SUITE_PATHS)
 EXPECTED_PACK_FILES = (
     "README.md",
@@ -278,14 +251,9 @@ def _load_draft_pack() -> DraftRulePackValidation:
     validation = validate_draft_rule_pack(PACK_ROOT)
     assert type(validation) is DraftRulePackValidation
     assert type(validation.manifest) is DraftRulePackManifest
-    assert all(
-        type(source) is NormativeSource
-        for source in validation.manifest.normative_sources
-    )
+    assert all(type(source) is NormativeSource for source in validation.manifest.normative_sources)
 
-    round_tripped = DraftRulePackValidation.model_validate_json(
-        validation.model_dump_json()
-    )
+    round_tripped = DraftRulePackValidation.model_validate_json(validation.model_dump_json())
     assert type(round_tripped) is DraftRulePackValidation
     assert round_tripped == validation
     return validation
@@ -307,8 +275,7 @@ def test_manifest_loads_through_product_draft_validator() -> None:
     assert all(
         item.status.value == "APPROVED"
         and item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
-        and item.decision_record_id
-        == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
+        and item.decision_record_id == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
         for item in manifest.interpretations
     )
     assert len(validation.compiled_rules) == 17
@@ -334,9 +301,7 @@ def test_source_records_match_independent_golden_exactly() -> None:
     assert len(sources) == 8
     assert len({source.source_id for source in sources}) == 8
     assert len({source.source_version for source in sources}) == 8
-    actual_sources = {
-        source.source_id: source.model_dump(mode="json") for source in sources
-    }
+    actual_sources = {source.source_id: source.model_dump(mode="json") for source in sources}
     assert actual_sources == EXPECTED_SOURCES
     assert "Ultrasonyc" not in validation.manifest.model_dump_json()
 
@@ -362,10 +327,7 @@ def test_source_urls_are_exact_canonical_official_https_locators() -> None:
             assert "%" not in source.official_uri
             assert "!vig=2026-07-20" in source.official_uri
         else:
-            assert (
-                quote(unquote(source.official_uri), safe=":/?&=._-")
-                == source.official_uri
-            )
+            assert quote(unquote(source.official_uri), safe=":/?&=._-") == source.official_uri
         assert parsed.path.startswith("/")
         assert not parsed.path.startswith("//")
 
@@ -385,20 +347,22 @@ def test_pack_inventory_is_exact_and_has_no_executable_directories() -> None:
     assert len(EXPECTED_TEST_PATHS) == 18
 
     manifest = _load_draft_pack().manifest
-    assert tuple(sorted(item.path for item in manifest.rule_files)) == (
-        EXPECTED_RULE_PATHS
+    assert tuple(sorted(item.path for item in manifest.rule_files)) == (EXPECTED_RULE_PATHS)
+    assert tuple(sorted(item.path for item in manifest.test_vector_files)) == (EXPECTED_TEST_PATHS)
+    assert (
+        tuple(
+            path.relative_to(PACK_ROOT).as_posix()
+            for path in sorted((PACK_ROOT / "rules").glob("*.yaml"))
+        )
+        == EXPECTED_RULE_PATHS
     )
-    assert tuple(sorted(item.path for item in manifest.test_vector_files)) == (
-        EXPECTED_TEST_PATHS
+    assert (
+        tuple(
+            path.relative_to(PACK_ROOT).as_posix()
+            for path in sorted((PACK_ROOT / "tests").glob("*.yaml"))
+        )
+        == EXPECTED_TEST_PATHS
     )
-    assert tuple(
-        path.relative_to(PACK_ROOT).as_posix()
-        for path in sorted((PACK_ROOT / "rules").glob("*.yaml"))
-    ) == EXPECTED_RULE_PATHS
-    assert tuple(
-        path.relative_to(PACK_ROOT).as_posix()
-        for path in sorted((PACK_ROOT / "tests").glob("*.yaml"))
-    ) == EXPECTED_TEST_PATHS
     assert not (PACK_ROOT / "interpretations").exists()
 
 
@@ -416,9 +380,7 @@ def test_source_intake_validation_is_entirely_offline(
 
 def test_source_intake_documents_keep_non_executable_boundary_explicit() -> None:
     readme = " ".join(README_PATH.read_text(encoding="utf-8").split())
-    architecture = " ".join(
-        ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
-    )
+    architecture = " ".join(ARCHITECTURE_PATH.read_text(encoding="utf-8").split())
     time_source_architecture = " ".join(
         TIME_SOURCE_ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
     )

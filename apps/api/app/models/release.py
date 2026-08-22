@@ -6,8 +6,8 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rules import BindingLevel, LifecycleStatus, Rule
-from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$"
 RULE_ID_PATTERN = r"^[A-Z0-9][A-Z0-9._-]{0,99}$"
@@ -86,9 +86,7 @@ BLOCKING_MESSAGES = {
     PublicationReleaseBlockingReasonCode.INPUT_APPROVAL_RECORD_INCOHERENT: (
         "approval record input is not coherent"
     ),
-    PublicationReleaseBlockingReasonCode.RELEASE_METADATA_INVALID: (
-        "release metadata is invalid"
-    ),
+    PublicationReleaseBlockingReasonCode.RELEASE_METADATA_INVALID: ("release metadata is invalid"),
     PublicationReleaseBlockingReasonCode.CONTRACT_VERSION_UNSUPPORTED: (
         "a required contract version is unsupported"
     ),
@@ -107,9 +105,7 @@ BLOCKING_MESSAGES = {
     PublicationReleaseBlockingReasonCode.RELEASE_TIME_INCOHERENT: (
         "release time is inconsistent with approval"
     ),
-    PublicationReleaseBlockingReasonCode.RULE_PROMOTION_FAILED: (
-        "rule promotion failed"
-    ),
+    PublicationReleaseBlockingReasonCode.RULE_PROMOTION_FAILED: ("rule promotion failed"),
     PublicationReleaseBlockingReasonCode.EXECUTABLE_CATALOG_BUILD_FAILED: (
         "executable rule catalog construction failed"
     ),
@@ -151,9 +147,7 @@ class ExecutableRuleEntry(PublicationReleaseModel):
             or not self.rule.is_executable
         ):
             raise ValueError("executable rule must be approved, validated, and executable")
-        if not hmac.compare_digest(
-            executable_rule_sha256(self), self.executable_rule_sha256
-        ):
+        if not hmac.compare_digest(executable_rule_sha256(self), self.executable_rule_sha256):
             raise ValueError("executable rule hash mismatch")
         return self
 
@@ -204,9 +198,7 @@ class RulePackRelease(PublicationReleaseModel):
     measure_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     measure_version: str = Field(min_length=1, max_length=100)
     executable_catalog_sha256: str = Field(pattern=SHA256_PATTERN)
-    transitions: tuple[RuleLifecycleTransition, ...] = Field(
-        min_length=1, max_length=MAX_RULES
-    )
+    transitions: tuple[RuleLifecycleTransition, ...] = Field(min_length=1, max_length=MAX_RULES)
     release_sha256: str = Field(pattern=SHA256_PATTERN)
 
     @field_validator("released_at")
@@ -245,9 +237,7 @@ class RulePackRelease(PublicationReleaseModel):
 
 
 class ExecutableRulePack(PublicationReleaseModel):
-    schema_version: Literal["afos.executable-rule-pack/v0"] = (
-        "afos.executable-rule-pack/v0"
-    )
+    schema_version: Literal["afos.executable-rule-pack/v0"] = "afos.executable-rule-pack/v0"
     release_contract_version: Literal[RELEASE_CONTRACT_VERSION] = RELEASE_CONTRACT_VERSION
     release_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
     release_sha256: str = Field(pattern=SHA256_PATTERN)
@@ -327,9 +317,7 @@ class PublicationReleaseOutcome(PublicationReleaseModel):
     status: PublicationReleaseOutcomeStatus
     rule_pack_release: RulePackRelease | None
     executable_rule_pack: ExecutableRulePack | None
-    release_violations: tuple[PublicationReleaseViolation, ...] = Field(
-        max_length=MAX_VIOLATIONS
-    )
+    release_violations: tuple[PublicationReleaseViolation, ...] = Field(max_length=MAX_VIOLATIONS)
     blocking_findings: tuple[PublicationReleaseBlockingFinding, ...] = Field(
         max_length=MAX_BLOCKING_FINDINGS
     )

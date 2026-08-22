@@ -93,9 +93,7 @@ def test_source_digest_change_invalidates_existing_decision_binding(tmp_path: Pa
 
     changed = EditorialInterpretationReviewPacketV1(
         **packet_values,
-        packet_sha256=editorial_interpretation_review_packet_record_sha256(
-            **packet_values
-        ),
+        packet_sha256=editorial_interpretation_review_packet_record_sha256(**packet_values),
     )
     with pytest.raises(EditorialInterpretationReviewNotProducibleError):
         build_editorial_interpretation_review_record_set(

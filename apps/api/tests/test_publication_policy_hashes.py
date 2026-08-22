@@ -57,12 +57,8 @@ def test_evaluation_hash_is_lowercase_golden_and_excludes_digest(tmp_path: Path)
         "a092ee5e8fbe82b24933d3c0a62ee9ac35339b36e7fe0981d064b62a2d90e9db"
     )
     assert evaluation.policy_evaluation_sha256 == evaluation.policy_evaluation_sha256.lower()
-    assert publication_policy_evaluation_sha256(evaluation) == (
-        evaluation.policy_evaluation_sha256
-    )
-    assert "policy_evaluation_sha256" not in publication_policy_evaluation_projection(
-        evaluation
-    )
+    assert publication_policy_evaluation_sha256(evaluation) == (evaluation.policy_evaluation_sha256)
+    assert "policy_evaluation_sha256" not in publication_policy_evaluation_projection(evaluation)
 
 
 def test_same_inputs_and_metadata_produce_same_evaluation_hash(tmp_path: Path) -> None:

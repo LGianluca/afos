@@ -37,6 +37,7 @@ from app.models.release import (
     blocking_finding_sort_key,
     violation_sort_key,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rules import BindingLevel, LifecycleStatus, Rule
 from app.models.runner import (
     CandidateRuleIdentity,
@@ -45,7 +46,6 @@ from app.models.runner import (
     TestCaseKind,
     TestRunReport,
 )
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.approval import evaluate_approval_record
 from app.rule_packs.publication_policy import evaluate_publication_policy
 from app.rule_packs.release_hashes import (

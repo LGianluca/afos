@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from app.models.test import (
+from app.models.rule_pack_test import (
     EditorialAggregateTestCase,
     EditorialFactSet,
     EditorialRuleTestCase,

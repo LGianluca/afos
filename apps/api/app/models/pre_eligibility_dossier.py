@@ -266,7 +266,7 @@ class PreEligibilityDossier(PreEligibilityDossierModel):
     @field_validator("prepared_at")
     @classmethod
     def validate_timestamp(cls, value: str) -> str:
-        from app.models.test import validate_utc_timestamp
+        from app.models.rule_pack_test import validate_utc_timestamp
 
         return validate_utc_timestamp(value)
 

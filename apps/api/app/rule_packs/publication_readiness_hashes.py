@@ -55,9 +55,7 @@ def publication_readiness_bundle_record_projection(**values: object) -> dict[str
         "measure_id": values["measure_id"],
         "measure_version": values["measure_version"],
         "manifest_source_sha256": values["manifest_source_sha256"],
-        "draft_artifact_source_catalog_sha256": values[
-            "draft_artifact_source_catalog_sha256"
-        ],
+        "draft_artifact_source_catalog_sha256": values["draft_artifact_source_catalog_sha256"],
         "draft_pack_semantic_sha256": values["draft_pack_semantic_sha256"],
         "candidate_sha256": values["candidate_sha256"],
         "test_report_sha256": values["test_report_sha256"],
@@ -72,9 +70,7 @@ def publication_readiness_bundle_record_projection(**values: object) -> dict[str
         "official_passed_case_count": values["official_passed_case_count"],
         "official_failed_case_count": values["official_failed_case_count"],
         "official_blocked_case_count": values["official_blocked_case_count"],
-        "official_direct_coverage_basis_points": values[
-            "official_direct_coverage_basis_points"
-        ],
+        "official_direct_coverage_basis_points": values["official_direct_coverage_basis_points"],
         "official_execution_coverage_basis_points": values[
             "official_execution_coverage_basis_points"
         ],

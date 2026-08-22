@@ -7,8 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rule_packs import DraftRulePackValidation
-from app.models.test import validate_utc_timestamp
 from app.rule_packs import (
     load_declared_candidate_documents,
     validate_draft_rule_pack,
@@ -113,9 +113,7 @@ def _validate_arguments(args: argparse.Namespace) -> Path:
 def _round_trip_draft(value: object) -> DraftRulePackValidation:
     if type(value) is not DraftRulePackValidation:
         raise _CliInputError("draft type is invalid")
-    rebuilt = DraftRulePackValidation.model_validate_json(
-        value.model_dump_json(warnings="error")
-    )
+    rebuilt = DraftRulePackValidation.model_validate_json(value.model_dump_json(warnings="error"))
     if rebuilt != value:
         raise _CliInputError("draft is not normalized")
     return rebuilt

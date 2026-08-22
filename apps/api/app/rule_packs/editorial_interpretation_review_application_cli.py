@@ -54,10 +54,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 def _parser() -> argparse.ArgumentParser:
     parser = _StaticArgumentParser(
-        prog=(
-            "python -m app.rule_packs."
-            "editorial_interpretation_review_application_cli"
-        ),
+        prog=("python -m app.rule_packs.editorial_interpretation_review_application_cli"),
         add_help=False,
     )
     parser.add_argument("--pack-root", required=True)

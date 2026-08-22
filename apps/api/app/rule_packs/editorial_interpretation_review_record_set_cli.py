@@ -71,9 +71,7 @@ def main(argv: tuple[str, ...] | None = None) -> int:
         ):
             raise _CliInputError("metadata is invalid")
         packet_raw, packet_bytes = _read_restricted_json(_absolute_file(args.packet))
-        decisions_raw, decision_bytes = _read_restricted_json(
-            _absolute_file(args.decisions)
-        )
+        decisions_raw, decision_bytes = _read_restricted_json(_absolute_file(args.decisions))
         if packet_bytes + decision_bytes > MAX_TOTAL_JSON_BYTES:
             raise _CliInputError("cumulative JSON input is too large")
         packet = EditorialInterpretationReviewPacketV1.model_validate_json(

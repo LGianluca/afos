@@ -136,6 +136,8 @@ def approval_record_v1_projection(**values: object) -> dict[str, object]:
             final_review_packet_sha256=values["final_review_packet_sha256"],
         )
     return projection
+
+
 def approval_record_v1_record_sha256(**values: object) -> str:
     return _digest(
         "approval-record", str(values["schema_version"]), approval_record_v1_projection(**values)

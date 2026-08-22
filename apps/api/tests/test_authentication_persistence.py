@@ -17,12 +17,6 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.authentication import (
-    AuthenticationFailedError,
-    AuthenticationRequiredError,
-    AuthenticationService,
-    RegistrationConflictError,
-)
 from app.core.security import hash_password, session_token_digest
 from app.db.auth import (
     SQLAlchemyAuthenticationTransaction,
@@ -34,6 +28,12 @@ from app.db.models.user import User, UserStatus
 from app.db.models.user_session import UserSession
 from app.db.session import create_engine_from_url, create_session_factory
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
+from app.services.authentication import (
+    AuthenticationFailedError,
+    AuthenticationRequiredError,
+    AuthenticationService,
+    RegistrationConflictError,
+)
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 USER_ID = UUID("11111111-1111-4111-8111-111111111111")
@@ -213,8 +213,8 @@ def test_logout_lock_order_is_user_then_specific_session() -> None:
     assert user_session.revoked_at == NOW
 
 
-def test_auth_application_boundary_has_no_http_or_orm_imports() -> None:
-    path = API_ROOT / "app" / "application" / "authentication.py"
+def test_auth_service_boundary_has_no_http_or_orm_imports() -> None:
+    path = API_ROOT / "app" / "services" / "authentication.py"
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -227,7 +227,7 @@ def test_auth_application_boundary_has_no_http_or_orm_imports() -> None:
 
 
 def test_router_has_no_sqlalchemy_or_orm_imports() -> None:
-    path = API_ROOT / "app" / "api" / "v1" / "auth.py"
+    path = API_ROOT / "app" / "api" / "v1" / "routers" / "auth.py"
     source = path.read_text(encoding="utf-8")
     assert "sqlalchemy" not in source
     assert "app.db" not in source

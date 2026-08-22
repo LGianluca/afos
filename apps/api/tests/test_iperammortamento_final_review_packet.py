@@ -26,7 +26,7 @@ import app.rule_packs.pre_eligibility_dossier as dossier_boundary
 import app.rule_packs.release as release_boundary
 import app.rule_packs.release_registry as registry_boundary
 import app.rule_packs.runner as generic_runner_boundary
-import app.workflows.pre_eligibility as runtime_boundary
+import app.services.workflows.pre_eligibility as runtime_boundary
 from app.models.approval_governance import (
     ActorKind,
     AssuranceLevel,
@@ -380,9 +380,12 @@ def test_builder_and_public_validator_use_the_same_full_helper_once(
         nonlocal helper_calls
         helper_calls += 1
         assert type(value) is IperammortamentoPublicationReadinessOutcome
-        assert IperammortamentoPublicationReadinessOutcome.model_validate_json(
-            value.model_dump_json(warnings="error")
-        ) == value
+        assert (
+            IperammortamentoPublicationReadinessOutcome.model_validate_json(
+                value.model_dump_json(warnings="error")
+            )
+            == value
+        )
         return real_helper(value)
 
     monkeypatch.setattr(readiness_boundary, "_validate_publication_readiness_outcome", counted)
@@ -400,12 +403,10 @@ def test_builder_and_public_validator_use_the_same_full_helper_once(
     assert tuple(public_parameters) == ("value",)
     assert tuple(helper_parameters) == ("value",)
     assert all(
-        parameter.default is inspect.Parameter.empty
-        for parameter in public_parameters.values()
+        parameter.default is inspect.Parameter.empty for parameter in public_parameters.values()
     )
     assert all(
-        parameter.default is inspect.Parameter.empty
-        for parameter in helper_parameters.values()
+        parameter.default is inspect.Parameter.empty for parameter in helper_parameters.values()
     )
 
 
@@ -507,8 +508,8 @@ def test_pr45_digest_guard_map_is_exact_individual_and_reason_aware() -> None:
             expected_input,
             reason,
         )
-        packet_guard = "packet_report_binding" if kind == "test-report" else (
-            f"packet_{guard_stem}_binding"
+        packet_guard = (
+            "packet_report_binding" if kind == "test-report" else (f"packet_{guard_stem}_binding")
         )
         expected[("packet_outcome_binding", packet_guard)] = (
             kind,
@@ -560,9 +561,7 @@ def test_pr45_digest_guard_map_is_exact_individual_and_reason_aware() -> None:
     assert all(parameter.default is inspect.Parameter.empty for parameter in parameters.values())
     helper_tree = ast.parse(inspect.getsource(packet_boundary._compare_digest_guarded))
     assert [
-        ast.unparse(node.func)
-        for node in ast.walk(helper_tree)
-        if isinstance(node, ast.Call)
+        ast.unparse(node.func) for node in ast.walk(helper_tree) if isinstance(node, ast.Call)
     ] == ["hmac.compare_digest"]
 
 

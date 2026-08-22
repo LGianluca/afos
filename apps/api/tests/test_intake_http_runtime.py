@@ -9,9 +9,10 @@ from uuid import UUID
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.composition import INTAKE_RUNTIME_STATE_KEY, create_app
+from app.api.lib.runtime_state import INTAKE_RUNTIME_STATE_KEY
 from app.api.v1.routers.intake import create_intake_router
-from app.application.intake import DossierStatus
+from app.main import create_app
+from app.services.intake import DossierStatus
 
 ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 WORKSPACE = "bbbbbbbb-bbbb-4bbb-8bb2-bbbbbbbbbbbb"

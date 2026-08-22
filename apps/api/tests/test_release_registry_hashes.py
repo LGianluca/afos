@@ -48,9 +48,7 @@ def test_registry_hash_golden_values() -> None:
 
 def test_not_found_record_binds_request_and_registry_without_replay() -> None:
     snapshot = registry()
-    first = resolve_executable_rule_pack(
-        snapshot, resolution_request(as_of=date(2026, 7, 30))
-    )
+    first = resolve_executable_rule_pack(snapshot, resolution_request(as_of=date(2026, 7, 30)))
     different_request = resolve_executable_rule_pack(
         snapshot,
         resolution_request(

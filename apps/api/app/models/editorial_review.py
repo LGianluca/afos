@@ -7,9 +7,9 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rule_packs import validate_safe_relative_path
 from app.models.rules import LifecycleStatus
-from app.models.test import validate_utc_timestamp
 
 IDENTIFIER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:-]*$"
 SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"
@@ -24,12 +24,10 @@ EXPECTED_ARTIFACT_COUNT = 25
 EXPECTED_INTERPRETATION_COUNT = 12
 EXPECTED_MANIFEST_PATH = "manifest.yaml"
 EXPECTED_RULE_PATHS = tuple(
-    f"rules/SUBJ-{index:03d}.yaml"
-    for index in range(1, EXPECTED_INTERPRETATION_COUNT + 1)
+    f"rules/SUBJ-{index:03d}.yaml" for index in range(1, EXPECTED_INTERPRETATION_COUNT + 1)
 )
 EXPECTED_TEST_PATHS = tuple(
-    f"tests/SUBJ-{index:03d}.yaml"
-    for index in range(1, EXPECTED_INTERPRETATION_COUNT + 1)
+    f"tests/SUBJ-{index:03d}.yaml" for index in range(1, EXPECTED_INTERPRETATION_COUNT + 1)
 )
 EXPECTED_ARTIFACT_PATHS = (
     EXPECTED_MANIFEST_PATH,
@@ -86,18 +84,14 @@ class EditorialReviewFindingCode(EditorialReviewEnum):
 
 
 FINDING_MESSAGES = {
-    EditorialReviewFindingCode.INPUT_DRAFT_INCOHERENT: (
-        "draft validation input is not coherent"
-    ),
+    EditorialReviewFindingCode.INPUT_DRAFT_INCOHERENT: ("draft validation input is not coherent"),
     EditorialReviewFindingCode.DOCUMENT_CATALOG_INCOHERENT: (
         "declared document catalog is not coherent"
     ),
     EditorialReviewFindingCode.PACKET_METADATA_INVALID: (
         "editorial review packet metadata is invalid"
     ),
-    EditorialReviewFindingCode.PACKET_BUILD_FAILED: (
-        "editorial review packet construction failed"
-    ),
+    EditorialReviewFindingCode.PACKET_BUILD_FAILED: ("editorial review packet construction failed"),
     EditorialReviewFindingCode.INPUT_PACKET_INCOHERENT: (
         "editorial review packet input is not coherent"
     ),
@@ -178,8 +172,7 @@ class EditorialInterpretationSnapshotV0(EditorialReviewModel):
         )
 
         keys = tuple(
-            (item.source_id, item.source_version, item.locator)
-            for item in self.source_references
+            (item.source_id, item.source_version, item.locator) for item in self.source_references
         )
         if keys != tuple(sorted(set(keys))):
             raise ValueError("snapshot source references must be unique and ordered")
@@ -192,9 +185,7 @@ class EditorialInterpretationSnapshotV0(EditorialReviewModel):
 
 
 class EditorialReviewPacketV0(EditorialReviewModel):
-    schema_version: Literal["afos.editorial-review-packet/v0"] = (
-        "afos.editorial-review-packet/v0"
-    )
+    schema_version: Literal["afos.editorial-review-packet/v0"] = "afos.editorial-review-packet/v0"
     editorial_review_contract_version: Literal[EDITORIAL_REVIEW_CONTRACT_VERSION] = (
         EDITORIAL_REVIEW_CONTRACT_VERSION
     )
@@ -241,10 +232,7 @@ class EditorialReviewPacketV0(EditorialReviewModel):
         rule_artifacts = tuple(artifact_by_path[path] for path in EXPECTED_RULE_PATHS)
         if any(item.semantic_sha256 is None for item in rule_artifacts):
             raise ValueError("packet rule semantic hashes are incomplete")
-        if any(
-            artifact_by_path[path].semantic_sha256 is not None
-            for path in EXPECTED_TEST_PATHS
-        ):
+        if any(artifact_by_path[path].semantic_sha256 is not None for path in EXPECTED_TEST_PATHS):
             raise ValueError("packet test artifact semantic hashes are inconsistent")
         source_keys = tuple(
             (item.source_id, item.source_version) for item in self.normative_sources
@@ -252,23 +240,19 @@ class EditorialReviewPacketV0(EditorialReviewModel):
         if source_keys != tuple(sorted(set(source_keys))):
             raise ValueError("packet normative sources must be unique and ordered")
         interpretation_keys = tuple(
-            (item.interpretation_id, item.interpretation_version)
-            for item in self.interpretations
+            (item.interpretation_id, item.interpretation_version) for item in self.interpretations
         )
         if interpretation_keys != EXPECTED_INTERPRETATION_IDENTITIES:
             raise ValueError("packet interpretations do not match Piemonte scope")
         rule_keys = tuple(
-            (item.linked_rule_id, item.linked_rule_version)
-            for item in self.interpretations
+            (item.linked_rule_id, item.linked_rule_version) for item in self.interpretations
         )
         if rule_keys != EXPECTED_RULE_IDENTITIES:
             raise ValueError("packet linked rules do not match Piemonte scope")
         linked_semantic_hashes = tuple(
             item.linked_rule_semantic_sha256 for item in self.interpretations
         )
-        artifact_semantic_hashes = tuple(
-            item.semantic_sha256 for item in rule_artifacts
-        )
+        artifact_semantic_hashes = tuple(item.semantic_sha256 for item in rule_artifacts)
         if (
             len(set(linked_semantic_hashes)) != EXPECTED_INTERPRETATION_COUNT
             or linked_semantic_hashes != artifact_semantic_hashes
@@ -288,9 +272,7 @@ class EditorialReviewPacketV0(EditorialReviewModel):
             for reference in item.source_references
         ):
             raise ValueError("snapshot source is not present in packet source catalog")
-        if not hmac.compare_digest(
-            editorial_review_packet_sha256(self), self.packet_sha256
-        ):
+        if not hmac.compare_digest(editorial_review_packet_sha256(self), self.packet_sha256):
             raise ValueError("editorial review packet hash mismatch")
         return self
 
@@ -327,9 +309,7 @@ class EditorialReviewDecisionV0(EditorialReviewModel):
             editorial_review_decision_sha256,
         )
 
-        if not hmac.compare_digest(
-            editorial_review_decision_sha256(self), self.decision_sha256
-        ):
+        if not hmac.compare_digest(editorial_review_decision_sha256(self), self.decision_sha256):
             raise ValueError("editorial review decision hash mismatch")
         return self
 
@@ -366,8 +346,7 @@ class EditorialReviewRecordSetV0(EditorialReviewModel):
         )
 
         decision_keys = tuple(
-            (item.interpretation_id, item.interpretation_version)
-            for item in self.decisions
+            (item.interpretation_id, item.interpretation_version) for item in self.decisions
         )
         if decision_keys != tuple(sorted(set(decision_keys))):
             raise ValueError("editorial review decisions must be unique and ordered")
@@ -403,8 +382,7 @@ class EditorialReviewRecordSetV0(EditorialReviewModel):
         prepared_at = _utc(self.packet.prepared_at)
         recorded_at = _utc(self.recorded_at)
         if recorded_at < prepared_at or any(
-            _utc(item.reviewed_at) < prepared_at
-            or _utc(item.reviewed_at) > recorded_at
+            _utc(item.reviewed_at) < prepared_at or _utc(item.reviewed_at) > recorded_at
             for item in self.decisions
         ):
             raise ValueError("editorial review timestamps are inconsistent")

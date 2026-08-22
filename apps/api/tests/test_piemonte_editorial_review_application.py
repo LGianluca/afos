@@ -89,8 +89,7 @@ def _source_root(tmp_path: Path) -> Path:
                 f"    reviewed_by: {AUTHORIZED_REVIEWER}", "    reviewed_by: null", 1
             )
             manifest = manifest.replace(
-                "    decision_record_id: "
-                f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}",
+                f"    decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}",
                 "    decision_record_id: null",
                 1,
             )
@@ -109,9 +108,7 @@ def _source_root(tmp_path: Path) -> Path:
                 in_tests = True
             elif in_tests and line.startswith("    source_sha256: "):
                 ending = "\n" if line.endswith("\n") else ""
-                lines[line_index] = (
-                    f"    source_sha256: {OLD_TEST_HASHES[test_index]}{ending}"
-                )
+                lines[line_index] = f"    source_sha256: {OLD_TEST_HASHES[test_index]}{ending}"
                 test_index += 1
         assert test_index == 12
         manifest_path.write_text("".join(lines), encoding="utf-8", newline="")
@@ -132,9 +129,7 @@ def _authorized_inputs(tmp_path: Path):
     packet = packet_outcome.packet
     assert packet is not None
     assert packet.packet_sha256 == AUTHORIZED_PACKET_SHA256
-    decisions = tuple(
-        _decision(packet, index) for index in range(1, 13)
-    )
+    decisions = tuple(_decision(packet, index) for index in range(1, 13))
     record_outcome = evaluate_piemonte_editorial_review(
         packet,
         decisions,
@@ -164,12 +159,8 @@ def _decision(packet, index: int) -> EditorialReviewDecisionV0:
         "reviewer_id": AUTHORIZED_REVIEWER,
         "decision": EditorialReviewDecision.APPROVE,
         "reviewed_at": "2026-08-02T15:16:07Z",
-        "decision_record_id": (
-            f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}"
-        ),
-        "rationale_reference_id": (
-            f"IT.PIE.VDPMI2026.EDITORIAL-REVIEW.MEMO.002.SUBJ.{index:03d}"
-        ),
+        "decision_record_id": (f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}"),
+        "rationale_reference_id": (f"IT.PIE.VDPMI2026.EDITORIAL-REVIEW.MEMO.002.SUBJ.{index:03d}"),
     }
     draft = EditorialReviewDecisionV0.model_construct(**values, decision_sha256="0" * 64)
     return EditorialReviewDecisionV0(
@@ -192,9 +183,7 @@ def _application(tmp_path: Path):
 def _replace_record_set(record_set: EditorialReviewRecordSetV0, **changes):
     values = record_set.model_dump(mode="python", exclude={"record_set_sha256"})
     values.update(changes)
-    draft = EditorialReviewRecordSetV0.model_construct(
-        **values, record_set_sha256="0" * 64
-    )
+    draft = EditorialReviewRecordSetV0.model_construct(**values, record_set_sha256="0" * 64)
     return EditorialReviewRecordSetV0(
         **values,
         record_set_sha256=editorial_review_record_set_sha256(draft),
@@ -221,15 +210,12 @@ def test_real_twelve_approve_decisions_build_exact_deterministic_plan(
     assert manifest.count(f"    reviewed_by: {AUTHORIZED_REVIEWER}") == 12
     for index in range(1, 13):
         assert (
-            f"decision_record_id: "
-            f"IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}"
+            f"decision_record_id: IT.PIE.VDPMI2026.EDITORIAL-DECISION.002.SUBJ.{index:03d}"
         ) in manifest
 
 
 def test_application_changes_only_authorized_fields(tmp_path: Path) -> None:
-    (draft, documents, _packet, _record_input, _record), outcome = _application(
-        tmp_path
-    )
+    (draft, documents, _packet, _record_input, _record), outcome = _application(tmp_path)
     assert draft.manifest is not None and outcome.plan is not None
     source = {item.source_file: item.content for item in documents}
     applied = {item.source_file: item.content_utf8.encode() for item in outcome.plan.applied_files}
@@ -243,8 +229,18 @@ def test_application_changes_only_authorized_fields(tmp_path: Path) -> None:
         after = applied[f"tests/SUBJ-{index:03d}.yaml"].decode()
         assert after == before.replace("pack_version: 0.2.0", "pack_version: 0.2.1", 1)
     assert tuple(item.interpretation_version for item in draft.manifest.interpretations) == (
-        "0.2.0", "0.2.0", "0.2.0", "0.1.0", "0.1.0", "0.1.0",
-        "0.1.0", "0.2.0", "0.1.0", "0.1.0", "0.1.0", "0.1.0",
+        "0.2.0",
+        "0.2.0",
+        "0.2.0",
+        "0.1.0",
+        "0.1.0",
+        "0.1.0",
+        "0.1.0",
+        "0.2.0",
+        "0.1.0",
+        "0.1.0",
+        "0.1.0",
+        "0.1.0",
     )
 
 
@@ -265,9 +261,7 @@ def test_external_file_hash_mismatch_blocks(tmp_path: Path, artifact: str) -> No
 
 
 @pytest.mark.parametrize("artifact", ["packet", "record_set"])
-def test_internal_hash_mismatch_or_model_construct_blocks(
-    tmp_path: Path, artifact: str
-) -> None:
+def test_internal_hash_mismatch_or_model_construct_blocks(tmp_path: Path, artifact: str) -> None:
     draft, documents, packet, record_input, record = _authorized_inputs(tmp_path)
     if artifact == "packet":
         assert packet.packet is not None
@@ -352,9 +346,7 @@ def test_incoherent_decision_catalog_blocks(tmp_path: Path, variant: str) -> Non
 
 
 @pytest.mark.parametrize("tamper", ["manifest", "rule", "suite", "partial"])
-def test_changed_or_partially_approved_pack_blocks(
-    tmp_path: Path, tamper: str
-) -> None:
+def test_changed_or_partially_approved_pack_blocks(tmp_path: Path, tamper: str) -> None:
     draft, documents, packet, record_input, record = _authorized_inputs(tmp_path)
     changed = list(documents)
     path = {

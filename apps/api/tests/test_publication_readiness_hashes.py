@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.models.test import EditorialRuleTestSuiteV0
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,

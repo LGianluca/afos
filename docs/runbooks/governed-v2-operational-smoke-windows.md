@@ -58,7 +58,7 @@ Set-Location .\apps\api
 Eseguire la CLI con nove valori espliciti:
 
 ```powershell
-python -m app.governed_v2_operational_smoke_cli `
+python -m app.cli.governed_v2_operational_smoke `
   --pack-root 'C:\ABSOLUTE\PATH\afos\rule-packs\it\piemonte\voucher-digitalizzazione-pmi-2026' `
   --base-url 'http://127.0.0.1:8000' `
   --case-id 'case-operational-smoke-001' `

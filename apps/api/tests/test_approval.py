@@ -193,9 +193,7 @@ def test_duplicate_attestations_block(bundle, duplicate) -> None:
         changes["attestation_id"] = owner.attestation_id
     else:
         changes["role"] = owner.role
-    duplicate_item = valid_approval_attestation(
-        candidate, report, policy, evaluation, **changes
-    )
+    duplicate_item = valid_approval_attestation(candidate, report, policy, evaluation, **changes)
     outcome = evaluate(bundle, (owner, duplicate_item))
     assert outcome.status is ApprovalRecordOutcomeStatus.BLOCKED
     assert outcome.blocking_findings[0].reason_code is (
@@ -227,8 +225,10 @@ def test_extra_attestation_blocks(bundle) -> None:
 )
 def test_hash_coherent_wrong_attestation_binding_blocks(bundle, field) -> None:
     candidate, report, policy, evaluation, owner, reviewer = bundle
-    replacement = "f" * 64 if field.endswith("sha256") else (
-        "9.9.9" if field == "policy_version" else "other-id"
+    replacement = (
+        "f" * 64
+        if field.endswith("sha256")
+        else ("9.9.9" if field == "policy_version" else "other-id")
     )
     wrong = valid_approval_attestation(
         candidate, report, policy, evaluation, **{field: replacement}
@@ -318,9 +318,7 @@ def test_hash_coherent_tampered_evidence_is_rejected_by_replay(bundle) -> None:
 
 
 @pytest.mark.parametrize("hostile_field", ["call", "status", "evaluation"])
-def test_hostile_replay_is_fail_closed_and_sanitized(
-    bundle, monkeypatch, hostile_field
-) -> None:
+def test_hostile_replay_is_fail_closed_and_sanitized(bundle, monkeypatch, hostile_field) -> None:
     import app.rule_packs.approval as approval_module
 
     marker = "C:/customer/replay-secret.pdf"
@@ -365,9 +363,7 @@ def test_list_attestation_container_is_rejected(bundle) -> None:
 
 
 @pytest.mark.parametrize("hostile_method", ["len", "iter"])
-def test_tuple_subclass_is_rejected_without_invoking_protocol(
-    bundle, hostile_method
-) -> None:
+def test_tuple_subclass_is_rejected_without_invoking_protocol(bundle, hostile_method) -> None:
     *_, owner, reviewer = bundle
     marker = "C:/customer/container-secret.pdf"
 

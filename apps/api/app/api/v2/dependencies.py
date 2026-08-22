@@ -1,6 +1,6 @@
 """Version 2 dependency ownership over neutral application providers."""
 
-from app.application.pre_eligibility import (
+from app.services.pre_eligibility import (
     GovernedRegistryProvider,
     StaticGovernedRegistryProvider,
 )

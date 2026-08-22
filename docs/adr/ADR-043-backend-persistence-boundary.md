@@ -4,6 +4,10 @@
 - Data: 2026-08-20
 - Ambito: PR51 logica
 
+> Current-path note (ADR-051): references below describe the historical PR51
+> layout. The neutral application boundary now lives in `app.services`; the
+> persistence and database packages retain their original responsibilities.
+
 ## Contesto
 
 La baseline post-PR50 contiene già la foundation PostgreSQL, SQLAlchemy e Alembic

@@ -72,9 +72,7 @@ def _read_json_artifact(path: Path, model_type):
         trusted = model_type.model_validate_json(
             json.dumps(raw, ensure_ascii=False, allow_nan=False)
         )
-        trusted = model_type.model_validate_json(
-            trusted.model_dump_json(warnings="error")
-        )
+        trusted = model_type.model_validate_json(trusted.model_dump_json(warnings="error"))
     except Exception as exc:
         raise _CliInputError("artifact JSON is invalid") from exc
     return content, trusted
@@ -101,9 +99,7 @@ def _finite_float(value: str) -> float:
     return result
 
 
-def _apply_plan_with_rollback(
-    pack_root: Path, plan: EditorialReviewApplicationPlanV0
-) -> None:
+def _apply_plan_with_rollback(pack_root: Path, plan: EditorialReviewApplicationPlanV0) -> None:
     root = pack_root.resolve(strict=True)
     staged: list[tuple[Path, Path, Path]] = []
     replaced: list[tuple[Path, Path]] = []
@@ -165,9 +161,7 @@ def hmac_compare(left: str, right: str) -> bool:
 def main(argv: tuple[str, ...] | None = None) -> int:
     try:
         args = _parser().parse_args(argv)
-        packet_bytes, packet = _read_json_artifact(
-            args.packet, EditorialReviewPacketOutcome
-        )
+        packet_bytes, packet = _read_json_artifact(args.packet, EditorialReviewPacketOutcome)
         record_bytes, record_set = _read_json_artifact(
             args.record_set, EditorialReviewRecordSetOutcome
         )
@@ -183,9 +177,7 @@ def main(argv: tuple[str, ...] | None = None) -> int:
             record_input,
             record_set,
             packet_file_sha256=hashlib.sha256(packet_bytes).hexdigest(),
-            record_set_input_file_sha256=hashlib.sha256(
-                record_input_bytes
-            ).hexdigest(),
+            record_set_input_file_sha256=hashlib.sha256(record_input_bytes).hexdigest(),
             record_set_file_sha256=hashlib.sha256(record_bytes).hexdigest(),
         )
         if args.apply and outcome.plan is not None:

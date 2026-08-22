@@ -38,9 +38,7 @@ def _released(tmp_path, *, second_rule=False, rule_changes=None):
     policy = valid_publication_policy()
     evaluation = completed_policy_evaluation(candidate, report, policy)
     approval = completed_approval_record(candidate, report, policy, evaluation)
-    outcome = completed_publication_release(
-        candidate, report, policy, evaluation, approval
-    )
+    outcome = completed_publication_release(candidate, report, policy, evaluation, approval)
     assert outcome.rule_pack_release is not None
     assert outcome.executable_rule_pack is not None
     return outcome
@@ -56,13 +54,9 @@ def test_models_are_strict_frozen_extra_forbid_and_json_round_trip(tmp_path):
     with pytest.raises(ValidationError):
         RulePackRelease.model_validate({**release.model_dump(), "extra": True})
     with pytest.raises(ValidationError):
-        ExecutableRulePack.model_validate(
-            {**pack.model_dump(), "entries": list(pack.entries)}
-        )
+        ExecutableRulePack.model_validate({**pack.model_dump(), "entries": list(pack.entries)})
     with pytest.raises(ValidationError):
-        PublicationReleaseOutcome.model_validate(
-            {**outcome.model_dump(), "status": "RELEASED"}
-        )
+        PublicationReleaseOutcome.model_validate({**outcome.model_dump(), "status": "RELEASED"})
     with pytest.raises(ValidationError):
         release.release_id = "changed"  # type: ignore[misc]
 
@@ -143,14 +137,10 @@ def test_hash_coherent_provenance_mismatch_is_rejected_by_outcome(tmp_path):
     }
     changed_pack = ExecutableRulePack(
         **changed_pack_values,
-        executable_rule_pack_sha256=executable_rule_pack_record_sha256(
-            **changed_pack_values
-        ),
+        executable_rule_pack_sha256=executable_rule_pack_record_sha256(**changed_pack_values),
     )
     assert changed_release.release_sha256 != release.release_sha256
-    assert changed_pack.executable_rule_pack_sha256 != (
-        pack.executable_rule_pack_sha256
-    )
+    assert changed_pack.executable_rule_pack_sha256 != (pack.executable_rule_pack_sha256)
     with pytest.raises(ValidationError):
         PublicationReleaseOutcome(
             status=PublicationReleaseOutcomeStatus.RELEASED,
@@ -171,9 +161,7 @@ def test_hash_coherent_provenance_mismatch_is_rejected_by_outcome(tmp_path):
         **pack_values,
         executable_rule_pack_sha256=executable_rule_pack_record_sha256(**pack_values),
     )
-    assert changed_release.draft_pack_semantic_sha256 != (
-        rebound_pack.draft_pack_semantic_sha256
-    )
+    assert changed_release.draft_pack_semantic_sha256 != (rebound_pack.draft_pack_semantic_sha256)
     with pytest.raises(ValidationError):
         PublicationReleaseOutcome(
             status=PublicationReleaseOutcomeStatus.RELEASED,
@@ -213,9 +201,7 @@ def test_authentic_release_rejects_pack_from_semantically_different_candidate(
     first_root.mkdir()
     second_root.mkdir()
     first = _released(first_root)
-    second = _released(
-        second_root, rule_changes={"title": "Semantically different title"}
-    )
+    second = _released(second_root, rule_changes={"title": "Semantically different title"})
     first_release = first.rule_pack_release
     second_pack = second.executable_rule_pack
     assert first_release is not None and second_pack is not None
@@ -223,9 +209,7 @@ def test_authentic_release_rejects_pack_from_semantically_different_candidate(
         second_pack.pack_id,
         second_pack.pack_version,
     )
-    assert first_release.draft_pack_semantic_sha256 != (
-        second_pack.draft_pack_semantic_sha256
-    )
+    assert first_release.draft_pack_semantic_sha256 != (second_pack.draft_pack_semantic_sha256)
     with pytest.raises(ValidationError):
         PublicationReleaseOutcome(
             status=PublicationReleaseOutcomeStatus.RELEASED,
@@ -335,9 +319,7 @@ def test_same_rule_id_with_two_versions_is_rejected_with_rehashed_release(tmp_pa
     release = _released(tmp_path).rule_pack_release
     assert release is not None
     first = release.transitions[0]
-    second = RuleLifecycleTransition.model_validate(
-        {**first.model_dump(), "rule_version": "2.0.0"}
-    )
+    second = RuleLifecycleTransition.model_validate({**first.model_dump(), "rule_version": "2.0.0"})
     transitions = (first, second)
     assert tuple((item.rule_id, item.rule_version) for item in transitions) == tuple(
         sorted((item.rule_id, item.rule_version) for item in transitions)
@@ -384,9 +366,7 @@ def test_100_rule_release_is_accepted(tmp_path):
     policy = valid_publication_policy()
     evaluation = completed_policy_evaluation(candidate, report, policy)
     approval = completed_approval_record(candidate, report, policy, evaluation)
-    outcome = completed_publication_release(
-        candidate, report, policy, evaluation, approval
-    )
+    outcome = completed_publication_release(candidate, report, policy, evaluation, approval)
     assert outcome.status is PublicationReleaseOutcomeStatus.RELEASED
     assert outcome.executable_rule_pack is not None
     assert len(outcome.executable_rule_pack.entries) == 100

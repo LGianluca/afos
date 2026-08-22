@@ -133,11 +133,14 @@ def test_every_semantic_field_is_hash_relevant() -> None:
 
 def test_domain_separation_produces_distinct_hashes() -> None:
     packet, decision, record_set = artifacts()
-    assert len(
-        {
-            packet.interpretations[0].interpretation_snapshot_sha256,
-            packet.packet_sha256,
-            decision.decision_sha256,
-            record_set.record_set_sha256,
-        }
-    ) == 4
+    assert (
+        len(
+            {
+                packet.interpretations[0].interpretation_snapshot_sha256,
+                packet.packet_sha256,
+                decision.decision_sha256,
+                record_set.record_set_sha256,
+            }
+        )
+        == 4
+    )

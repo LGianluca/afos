@@ -14,6 +14,7 @@ from app.models.candidate import (
     CandidatePreparationStatus,
     CandidateSuiteKind,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rule_packs import (
     DraftRulePackValidation,
     IssueCode,
@@ -21,7 +22,6 @@ from app.models.rule_packs import (
     SourceVerificationStatus,
 )
 from app.models.rules import LifecycleStatus
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.candidate import prepare_candidate
 from app.rule_packs.loader import LoadedEditorialDocument
 
@@ -29,15 +29,9 @@ EXPECTED_PACK_ID = "IT.NAT.IPERAMM2026"
 EXPECTED_PACK_VERSION = "0.3.0"
 EXPECTED_MEASURE_ID = "IT.NAT.IPERAMM2026"
 EXPECTED_MEASURE_VERSION = "LEGAL_BASELINE_2026-07-20"
-EXPECTED_MANIFEST_SHA256 = (
-    "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
-)
-EXPECTED_PACK_SEMANTIC_SHA256 = (
-    "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
-)
-EXPECTED_ARTIFACT_SET_SHA256 = (
-    "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
-)
+EXPECTED_MANIFEST_SHA256 = "3330aa449cb3cc0bb30a8ffe533d04da54407d6b59c114bb20104b1142f2dc02"
+EXPECTED_PACK_SEMANTIC_SHA256 = "c2635d29f90af0940ce78ebf910e53e6f24993e4a8d91d4102fd227b6c5d6d90"
+EXPECTED_ARTIFACT_SET_SHA256 = "1ad5625d3e1a7991ebfa11b14aee6dd2ea00a4718289d1cf9969f26d7d2ff75d"
 EXPECTED_DOCUMENT_COUNT = 36
 EXPECTED_SOURCE_COUNT = 8
 EXPECTED_INTERPRETATION_COUNT = 12
@@ -251,22 +245,15 @@ def _validate_golden_inputs(
         EXPECTED_MEASURE_VERSION,
     ):
         _raise(CandidateSnapshotInputCode.SCOPE_MISMATCH)
-    if (
-        report.pack_id != manifest.pack_id
-        or report.pack_version != manifest.pack_version
-    ):
+    if report.pack_id != manifest.pack_id or report.pack_version != manifest.pack_version:
         _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
 
     warnings = Counter(
-        item.issue_code
-        for item in report.issues
-        if item.severity is IssueSeverity.WARNING
+        item.issue_code for item in report.issues if item.severity is IssueSeverity.WARNING
     )
     if warnings != EXPECTED_WARNINGS or report.warning_count != 2:
         _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
-    if not hmac.compare_digest(
-        report.pack_semantic_sha256 or "", EXPECTED_PACK_SEMANTIC_SHA256
-    ):
+    if not hmac.compare_digest(report.pack_semantic_sha256 or "", EXPECTED_PACK_SEMANTIC_SHA256):
         _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
     if (
         len(manifest.normative_sources),
@@ -289,8 +276,7 @@ def _validate_golden_inputs(
             item.decision_record_id,
         )
         for item in manifest.interpretations
-        if item.status is LifecycleStatus.APPROVED
-        and item.reviewed_by == EXPECTED_REVIEWER
+        if item.status is LifecycleStatus.APPROVED and item.reviewed_by == EXPECTED_REVIEWER
     }
     if actual_interpretations != EXPECTED_INTERPRETATIONS:
         _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
@@ -307,15 +293,15 @@ def _validate_golden_inputs(
             _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
         applicability_policy = compiled.rule.applicability_evidence_policy
         if compiled.rule.applicability.mode == "predicate":
-            if applicability_policy is None or tuple(
-                item.key for item in applicability_policy.allowed_qualifications
-            ) != QUALIFIED_EVIDENCE_PAIRS:
+            if (
+                applicability_policy is None
+                or tuple(item.key for item in applicability_policy.allowed_qualifications)
+                != QUALIFIED_EVIDENCE_PAIRS
+            ):
                 _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
         elif applicability_policy is not None:
             _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
-    actual_mapping = {
-        key: mapping.get(key, set()) for key in EXPECTED_INTERPRETATIONS
-    }
+    actual_mapping = {key: mapping.get(key, set()) for key in EXPECTED_INTERPRETATIONS}
     if actual_mapping != EXPECTED_RULE_MAPPING:
         _raise(CandidateSnapshotInputCode.GOLDEN_INVARIANT_MISMATCH)
 
@@ -394,9 +380,7 @@ def _validate_candidate(
         EXPECTED_PACK_SEMANTIC_SHA256,
     ):
         _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
-    if not hmac.compare_digest(
-        candidate.artifact_set_sha256, EXPECTED_ARTIFACT_SET_SHA256
-    ):
+    if not hmac.compare_digest(candidate.artifact_set_sha256, EXPECTED_ARTIFACT_SET_SHA256):
         _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
     artifact_counts = Counter(item.artifact_kind for item in candidate.artifacts)
     suite_counts = Counter(item.kind for item in candidate.test_suites)
@@ -425,16 +409,10 @@ def _validate_candidate(
             CandidateArtifactKind.RULE_TEST_SUITE: 17,
             CandidateArtifactKind.AGGREGATE_TEST_SUITE: 1,
         }
-    ) or suite_counts != Counter(
-        {CandidateSuiteKind.RULE: 17, CandidateSuiteKind.AGGREGATE: 1}
-    ):
+    ) or suite_counts != Counter({CandidateSuiteKind.RULE: 17, CandidateSuiteKind.AGGREGATE: 1}):
         _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)
     manifest_artifact = next(
-        item
-        for item in candidate.artifacts
-        if item.artifact_kind is CandidateArtifactKind.MANIFEST
+        item for item in candidate.artifacts if item.artifact_kind is CandidateArtifactKind.MANIFEST
     )
-    if not hmac.compare_digest(
-        manifest_artifact.source_sha256, EXPECTED_MANIFEST_SHA256
-    ):
+    if not hmac.compare_digest(manifest_artifact.source_sha256, EXPECTED_MANIFEST_SHA256):
         _raise(CandidateSnapshotInputCode.CANDIDATE_OUTCOME_INCOHERENT)

@@ -58,8 +58,7 @@ def test_measure_binding_is_derived_only_from_revalidated_manifest() -> None:
         draft.manifest.measure_version,
     )
     assert all(
-        compiled.measure_id == outcome.snapshot.measure_id
-        for compiled in draft.compiled_rules
+        compiled.measure_id == outcome.snapshot.measure_id for compiled in draft.compiled_rules
     )
 
 

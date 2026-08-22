@@ -55,12 +55,8 @@ FINDING_MESSAGES = {
     ),
     ReadinessFindingCode.TEST_RUN_BLOCKED: "deterministic test run is blocked",
     ReadinessFindingCode.TEST_REPORT_NOT_PASSED: "deterministic test report is not passed",
-    ReadinessFindingCode.PUBLICATION_POLICY_BLOCKED: (
-        "publication policy evaluation is blocked"
-    ),
-    ReadinessFindingCode.PUBLICATION_POLICY_NOT_SATISFIED: (
-        "publication policy is not satisfied"
-    ),
+    ReadinessFindingCode.PUBLICATION_POLICY_BLOCKED: ("publication policy evaluation is blocked"),
+    ReadinessFindingCode.PUBLICATION_POLICY_NOT_SATISFIED: ("publication policy is not satisfied"),
     ReadinessFindingCode.READINESS_REQUIREMENTS_NOT_MET: (
         "publication readiness requirements are not met"
     ),
@@ -227,12 +223,8 @@ class PublicationReadinessBundleV0(PublicationReadinessModel):
     official_passed_case_count: int | None = Field(default=None, ge=0, le=1_000)
     official_failed_case_count: int | None = Field(default=None, ge=0, le=1_000)
     official_blocked_case_count: int | None = Field(default=None, ge=0, le=1_000)
-    official_direct_coverage_basis_points: int | None = Field(
-        default=None, ge=0, le=10_000
-    )
-    official_execution_coverage_basis_points: int | None = Field(
-        default=None, ge=0, le=10_000
-    )
+    official_direct_coverage_basis_points: int | None = Field(default=None, ge=0, le=10_000)
+    official_execution_coverage_basis_points: int | None = Field(default=None, ge=0, le=10_000)
     warning_summary: tuple[DraftWarningSummary, ...] = Field(max_length=10)
     source_reference_catalog: tuple[SourceReferenceCatalogEntry, ...] = Field(max_length=100)
     interpretation_review_catalog: tuple[InterpretationReviewCatalogEntry, ...] = Field(
@@ -339,9 +331,7 @@ class PublicationReadinessBundleV0(PublicationReadinessModel):
             raise ValueError("official metrics require test report digest")
         if (self.test_report_sha256 is None) != (self.test_report_passed is None):
             raise ValueError("test report decision is inconsistent")
-        if self.test_report_passed is not None and self.test_report_passed != (
-            official[2] == 0
-        ):
+        if self.test_report_passed is not None and self.test_report_passed != (official[2] == 0):
             raise ValueError("test report decision does not match official metrics")
         finding_codes = {item.reason_code for item in self.findings}
         candidate_absent = self.candidate_sha256 is None
@@ -356,9 +346,7 @@ class PublicationReadinessBundleV0(PublicationReadinessModel):
         if test_run_blocked != (not candidate_absent and report_absent):
             raise ValueError("test run finding is inconsistent")
         report_not_passed = ReadinessFindingCode.TEST_REPORT_NOT_PASSED in finding_codes
-        if report_not_passed != (
-            not report_absent and self.test_report_passed is False
-        ):
+        if report_not_passed != (not report_absent and self.test_report_passed is False):
             raise ValueError("test report finding is inconsistent")
         policy_blocked = ReadinessFindingCode.PUBLICATION_POLICY_BLOCKED in finding_codes
         if policy_blocked != (not report_absent and evaluation_absent):
@@ -376,9 +364,7 @@ class PublicationReadinessBundleV0(PublicationReadinessModel):
         readiness_requirements_not_met = (
             ReadinessFindingCode.READINESS_REQUIREMENTS_NOT_MET in finding_codes
         )
-        upstream_findings = finding_codes - {
-            ReadinessFindingCode.READINESS_REQUIREMENTS_NOT_MET
-        }
+        upstream_findings = finding_codes - {ReadinessFindingCode.READINESS_REQUIREMENTS_NOT_MET}
         final_metrics_gap = (
             not review_incomplete
             and not candidate_absent

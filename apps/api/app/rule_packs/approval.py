@@ -26,8 +26,8 @@ from app.models.publication_policy import (
     PublicationPolicyOutcomeStatus,
     PublicationPolicyV0,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.runner import TestRunReport
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.approval_hashes import approval_record_record_sha256
 from app.rule_packs.publication_policy import evaluate_publication_policy
 
@@ -50,9 +50,7 @@ def evaluate_approval_record(
         return _blocked(ApprovalRecordBlockingReasonCode.APPROVAL_RECORD_METADATA_INVALID)
 
     try:
-        validated_candidate = PublicationCandidate.model_validate_json(
-            candidate.model_dump_json()
-        )
+        validated_candidate = PublicationCandidate.model_validate_json(candidate.model_dump_json())
     except Exception:  # noqa: BLE001 - untrusted public boundary is sanitized
         return _blocked(ApprovalRecordBlockingReasonCode.INPUT_CANDIDATE_INCOHERENT)
     try:
@@ -68,9 +66,7 @@ def evaluate_approval_record(
             policy_evaluation.model_dump_json()
         )
     except Exception:  # noqa: BLE001 - untrusted public boundary is sanitized
-        return _blocked(
-            ApprovalRecordBlockingReasonCode.INPUT_POLICY_EVALUATION_INCOHERENT
-        )
+        return _blocked(ApprovalRecordBlockingReasonCode.INPUT_POLICY_EVALUATION_INCOHERENT)
     if type(attestations) is not tuple or len(attestations) > MAX_ATTESTATIONS:
         return _blocked(ApprovalRecordBlockingReasonCode.ATTESTATION_SET_INCOHERENT)
     validated_attestations: list[ApprovalAttestationV0] = []
@@ -185,52 +181,57 @@ def _contracts_supported(candidate, report, policy, evaluation, attestations) ->
         and evaluation.runner_contract_version == RUNNER_CONTRACT_VERSION
         and evaluation.rule_engine_contract_version == RULE_ENGINE_CONTRACT_VERSION
         and all(
-            item.approval_contract_version == APPROVAL_CONTRACT_VERSION
-            for item in attestations
+            item.approval_contract_version == APPROVAL_CONTRACT_VERSION for item in attestations
         )
     )
 
 
 def _artifact_identity_matches(candidate, report, policy, evaluation) -> bool:
     return (
-        candidate.candidate_id,
-        candidate.candidate_sha256,
-        candidate.pack_id,
-        candidate.pack_version,
-        candidate.measure_id,
-        candidate.measure_version,
-    ) == (
-        report.candidate_id,
-        report.candidate_sha256,
-        report.pack_id,
-        report.pack_version,
-        report.measure_id,
-        report.measure_version,
-    ) and (
-        evaluation.candidate_id,
-        evaluation.candidate_sha256,
-        evaluation.test_run_id,
-        evaluation.test_report_sha256,
-        evaluation.pack_id,
-        evaluation.pack_version,
-        evaluation.measure_id,
-        evaluation.measure_version,
-        evaluation.policy.policy_id,
-        evaluation.policy.policy_version,
-        evaluation.policy_sha256,
-    ) == (
-        candidate.candidate_id,
-        candidate.candidate_sha256,
-        report.run_id,
-        report.test_report_sha256,
-        candidate.pack_id,
-        candidate.pack_version,
-        candidate.measure_id,
-        candidate.measure_version,
-        policy.policy_id,
-        policy.policy_version,
-        policy.policy_sha256,
-    ) and evaluation.policy == policy
+        (
+            candidate.candidate_id,
+            candidate.candidate_sha256,
+            candidate.pack_id,
+            candidate.pack_version,
+            candidate.measure_id,
+            candidate.measure_version,
+        )
+        == (
+            report.candidate_id,
+            report.candidate_sha256,
+            report.pack_id,
+            report.pack_version,
+            report.measure_id,
+            report.measure_version,
+        )
+        and (
+            evaluation.candidate_id,
+            evaluation.candidate_sha256,
+            evaluation.test_run_id,
+            evaluation.test_report_sha256,
+            evaluation.pack_id,
+            evaluation.pack_version,
+            evaluation.measure_id,
+            evaluation.measure_version,
+            evaluation.policy.policy_id,
+            evaluation.policy.policy_version,
+            evaluation.policy_sha256,
+        )
+        == (
+            candidate.candidate_id,
+            candidate.candidate_sha256,
+            report.run_id,
+            report.test_report_sha256,
+            candidate.pack_id,
+            candidate.pack_version,
+            candidate.measure_id,
+            candidate.measure_version,
+            policy.policy_id,
+            policy.policy_version,
+            policy.policy_sha256,
+        )
+        and evaluation.policy == policy
+    )
 
 
 def _attestations_bound(candidate, report, policy, evaluation, attestations) -> bool:

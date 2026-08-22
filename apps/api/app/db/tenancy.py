@@ -10,17 +10,6 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.application.tenancy import (
-    OrganizationAccess,
-    OrganizationMembershipRecord,
-    OrganizationRecord,
-    OrganizationRole,
-    ResourceConflictError,
-    ResourceNotFoundError,
-    WorkspaceAccess,
-    WorkspaceMembershipRecord,
-    WorkspaceRecord,
-)
 from app.db.models.tenancy import (
     Organization,
     OrganizationMembership,
@@ -31,6 +20,17 @@ from app.db.models.user import User, UserStatus
 from app.db.models.user_session import UserSession
 from app.db.session import acquire_session
 from app.persistence.errors import PersistenceOperationError
+from app.services.tenancy import (
+    OrganizationAccess,
+    OrganizationMembershipRecord,
+    OrganizationRecord,
+    OrganizationRole,
+    ResourceConflictError,
+    ResourceNotFoundError,
+    WorkspaceAccess,
+    WorkspaceMembershipRecord,
+    WorkspaceRecord,
+)
 
 _OPERATION_FAILED = "tenancy persistence operation failed"
 _COMMIT_FAILED = "tenancy persistence commit failed"

@@ -32,9 +32,9 @@ from app.models.editorial_review_application import (
     EditorialReviewAppliedFileV0,
     EditorialReviewRecordSetInputV0,
 )
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
 from app.models.rule_packs import DraftRulePackManifest, DraftRulePackValidation
 from app.models.rules import LifecycleStatus
-from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs.canonical import pack_projection, semantic_sha256
 from app.rule_packs.editorial_review_application_hashes import (
     editorial_review_application_plan_record_sha256,
@@ -91,15 +91,11 @@ def build_piemonte_editorial_review_application_plan(
         record_set_input_file_sha256=record_set_input_file_sha256,
         record_set_file_sha256=record_set_file_sha256,
     ):
-        return _blocked(
-            EditorialReviewApplicationFindingCode.AUTHORIZED_ARTIFACT_INVALID
-        )
+        return _blocked(EditorialReviewApplicationFindingCode.AUTHORIZED_ARTIFACT_INVALID)
     if not _record_set_fully_approved(record_result):
         return _blocked(EditorialReviewApplicationFindingCode.RECORD_SET_NOT_APPROVED)
     if not _current_snapshot_matches(draft, documents, packet_result):
-        return _blocked(
-            EditorialReviewApplicationFindingCode.PRE_APPLICATION_SNAPSHOT_MISMATCH
-        )
+        return _blocked(EditorialReviewApplicationFindingCode.PRE_APPLICATION_SNAPSHOT_MISMATCH)
     try:
         plan = _build_plan(draft, documents, record_result)
         trusted = EditorialReviewApplicationPlanV0.model_validate_json(
@@ -133,22 +129,16 @@ def _authorized_artifacts_valid(
             and record_set_outcome.status is EditorialReviewOutcomeStatus.COMPLETED
             and not record_set_outcome.blocking_findings
             and record_set is not None
-            and hmac.compare_digest(
-                packet_file_sha256, AUTHORIZED_PACKET_FILE_SHA256
-            )
+            and hmac.compare_digest(packet_file_sha256, AUTHORIZED_PACKET_FILE_SHA256)
             and hmac.compare_digest(
                 record_set_input_file_sha256,
                 AUTHORIZED_RECORD_SET_INPUT_FILE_SHA256,
             )
-            and hmac.compare_digest(
-                record_set_file_sha256, AUTHORIZED_RECORD_SET_FILE_SHA256
-            )
+            and hmac.compare_digest(record_set_file_sha256, AUTHORIZED_RECORD_SET_FILE_SHA256)
             and packet.packet_id == AUTHORIZED_PACKET_ID
             and hmac.compare_digest(packet.packet_sha256, AUTHORIZED_PACKET_SHA256)
             and record_set.record_set_id == AUTHORIZED_RECORD_SET_ID
-            and hmac.compare_digest(
-                record_set.record_set_sha256, AUTHORIZED_RECORD_SET_SHA256
-            )
+            and hmac.compare_digest(record_set.record_set_sha256, AUTHORIZED_RECORD_SET_SHA256)
             and record_set.recorded_by == AUTHORIZED_RECORDED_BY
             and record_set.packet == packet
             and record_set_input.packet == packet
@@ -216,8 +206,7 @@ def _current_snapshot_matches(
             prepared_by=packet.prepared_by,
         )
         return bool(
-            rebuilt.status is EditorialReviewOutcomeStatus.COMPLETED
-            and rebuilt.packet == packet
+            rebuilt.status is EditorialReviewOutcomeStatus.COMPLETED and rebuilt.packet == packet
         )
     except Exception:
         return False
@@ -322,9 +311,7 @@ def _replace_once(value: str, old: str, new: str) -> str:
     return value.replace(old, new, 1)
 
 
-def _apply_decision(
-    manifest: str, interpretation_id: str, decision_record_id: str
-) -> str:
+def _apply_decision(manifest: str, interpretation_id: str, decision_record_id: str) -> str:
     anchor = f"  - interpretation_id: {interpretation_id}\n"
     start = manifest.find(anchor)
     if start < 0 or manifest.find(anchor, start + 1) >= 0:
@@ -359,9 +346,7 @@ def _replace_declared_test_hash(manifest: str, path: str, digest: str) -> str:
     block = manifest[start:end]
     lines = block.splitlines(keepends=True)
     hash_lines = [
-        index
-        for index, line in enumerate(lines)
-        if line.startswith("    source_sha256: ")
+        index for index, line in enumerate(lines) if line.startswith("    source_sha256: ")
     ]
     if len(hash_lines) != 1:
         raise ValueError("test declaration hash anchor is invalid")

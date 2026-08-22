@@ -12,7 +12,7 @@ from rule_pack_builders import (
     valid_rule_test_suite,
 )
 
-from app.models.test import (
+from app.models.rule_pack_test import (
     EditorialAggregateTestSuiteV0,
     EditorialDecimalValue,
     EditorialObservation,

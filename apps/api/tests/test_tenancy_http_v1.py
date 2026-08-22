@@ -15,16 +15,26 @@ from sqlalchemy import select
 from starlette import exceptions as starlette_exceptions
 
 from alembic import command
-from app.api.composition import create_app
-from app.api.v1.auth import SESSION_COOKIE_NAME
-from app.api.v1.tenancy import create_tenancy_router
-from app.api.v1.tenancy_errors import TenancyApiErrorCode, tenancy_error_spec
-from app.application.authentication import (
+from app.api.v1.errors.tenancy import TenancyApiErrorCode, tenancy_error_spec
+from app.api.v1.routers.auth import SESSION_COOKIE_NAME
+from app.api.v1.routers.tenancy import create_tenancy_router
+from app.db.models.tenancy import (
+    Organization,
+    OrganizationMembership,
+    Workspace,
+    WorkspaceMembership,
+)
+from app.db.models.user import User, UserStatus
+from app.db.models.user_session import UserSession
+from app.db.session import create_engine_from_url, create_session_factory
+from app.main import create_app
+from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
+from app.services.authentication import (
     AuthenticatedPrincipal,
     AuthenticatedUser,
     AuthenticationRequiredError,
 )
-from app.application.tenancy import (
+from app.services.tenancy import (
     AuthorizationDeniedError,
     OrganizationMembershipRecord,
     OrganizationRecord,
@@ -39,16 +49,6 @@ from app.application.tenancy import (
     WorkspaceRole,
     WorkspaceStatus,
 )
-from app.db.models.tenancy import (
-    Organization,
-    OrganizationMembership,
-    Workspace,
-    WorkspaceMembership,
-)
-from app.db.models.user import User, UserStatus
-from app.db.models.user_session import UserSession
-from app.db.session import create_engine_from_url, create_session_factory
-from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
 
 StarletteDeprecationWarning = getattr(
     starlette_exceptions,

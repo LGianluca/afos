@@ -58,12 +58,8 @@ def main(argv: tuple[str, ...] | None = None) -> int:
         outcome = evaluate_iperammortamento_publication_approval(
             wrapper,
             presented_packet_sha256=args.presented_packet_sha256,
-            expected_automated_evidence_sha256=(
-                args.expected_automated_evidence_sha256
-            ),
-            expected_human_attestation_sha256=(
-                args.expected_human_attestation_sha256
-            ),
+            expected_automated_evidence_sha256=(args.expected_automated_evidence_sha256),
+            expected_human_attestation_sha256=(args.expected_human_attestation_sha256),
             expected_decision=ApprovalDecision(args.expected_decision),
             expected_automated_system_id=args.expected_automated_system_id,
             expected_model_id=args.expected_model_id,

@@ -131,9 +131,7 @@ class RulePackReleaseRegistryEntryV0(ReleaseRegistryModel):
         )
         if validated_release != release or validated_pack != pack:
             raise ValueError("release artifacts are not coherent")
-        released_on = datetime.strptime(
-            release.released_at, "%Y-%m-%dT%H:%M:%SZ"
-        ).date()
+        released_on = datetime.strptime(release.released_at, "%Y-%m-%dT%H:%M:%SZ").date()
         if self.active_from < released_on:
             raise ValueError("active_from cannot precede the UTC release date")
         if (
@@ -176,9 +174,7 @@ class RulePackReleaseRegistryEntryV0(ReleaseRegistryModel):
             pack.executable_catalog_sha256,
         ):
             raise ValueError("release and executable pack binding mismatch")
-        transition_keys = tuple(
-            (item.rule_id, item.rule_version) for item in release.transitions
-        )
+        transition_keys = tuple((item.rule_id, item.rule_version) for item in release.transitions)
         entry_keys = tuple((item.rule_id, item.rule_version) for item in pack.entries)
         if transition_keys != entry_keys:
             raise ValueError("release transitions must cover executable rules")
@@ -206,9 +202,7 @@ class RulePackReleaseRegistryV0(ReleaseRegistryModel):
         "afos.rule-pack-release-registry/v0"
     )
     registry_id: str = Field(pattern=IDENTIFIER_PATTERN, max_length=100)
-    entries: tuple[RulePackReleaseRegistryEntryV0, ...] = Field(
-        max_length=MAX_REGISTRY_ENTRIES
-    )
+    entries: tuple[RulePackReleaseRegistryEntryV0, ...] = Field(max_length=MAX_REGISTRY_ENTRIES)
     registry_sha256: str = Field(pattern=SHA256_PATTERN)
 
     @model_validator(mode="after")
@@ -256,9 +250,7 @@ class RulePackReleaseRegistryV0(ReleaseRegistryModel):
             )
             if previous_pack_digest != binding:
                 raise ValueError("pack digest has incompatible registry bindings")
-        if not hmac.compare_digest(
-            rule_pack_release_registry_sha256(self), self.registry_sha256
-        ):
+        if not hmac.compare_digest(rule_pack_release_registry_sha256(self), self.registry_sha256):
             raise ValueError("registry hash mismatch")
         return self
 
@@ -339,9 +331,7 @@ class RulePackReleaseNotFoundRecordV0(ReleaseRegistryModel):
             raise ValueError("measure version cannot be blank")
         if self.message != NOT_FOUND_MESSAGES[self.reason_code]:
             raise ValueError("not-found message must be static")
-        if not hmac.compare_digest(
-            rule_pack_release_not_found_sha256(self), self.not_found_sha256
-        ):
+        if not hmac.compare_digest(rule_pack_release_not_found_sha256(self), self.not_found_sha256):
             raise ValueError("not-found record hash mismatch")
         return self
 

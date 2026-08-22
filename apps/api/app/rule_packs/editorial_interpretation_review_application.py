@@ -43,15 +43,12 @@ def build_editorial_interpretation_review_application_plan(
     _exact_strings(plan_id, target_pack_version, planned_at, planned_by)
     draft = _revalidate_exact(DraftRulePackValidation, draft_validation)
     trusted_packet = _revalidate_exact(EditorialInterpretationReviewPacketV1, packet)
-    trusted_record_set = _revalidate_exact(
-        EditorialInterpretationReviewRecordSetV1, record_set
-    )
+    trusted_record_set = _revalidate_exact(EditorialInterpretationReviewRecordSetV1, record_set)
     manifest = draft.manifest
     if manifest is None or draft.report.pack_semantic_sha256 is None:
         raise ValueError("draft validation is incomplete")
-    if (
-        type(documents) is not tuple
-        or any(type(item) is not LoadedEditorialDocument for item in documents)
+    if type(documents) is not tuple or any(
+        type(item) is not LoadedEditorialDocument for item in documents
     ):
         raise TypeError("documents must be a built-in tuple of exact document values")
     if (
@@ -65,8 +62,7 @@ def build_editorial_interpretation_review_application_plan(
             "application plan requires a manifest-only Rule Pack"
         )
     if (
-        trusted_record_set.status
-        is not EditorialInterpretationReviewRecordSetStatus.COMPLETED
+        trusted_record_set.status is not EditorialInterpretationReviewRecordSetStatus.COMPLETED
         or trusted_record_set.packet != trusted_packet
         or trusted_record_set.record_set_sha256 is None
     ):
@@ -138,9 +134,7 @@ def build_editorial_interpretation_review_application_plan(
             EditorialInterpretationReviewApplicationChangeV1(
                 interpretation_id=decision.interpretation_id,
                 interpretation_version=decision.interpretation_version,
-                interpretation_snapshot_sha256=(
-                    decision.interpretation_snapshot_sha256
-                ),
+                interpretation_snapshot_sha256=(decision.interpretation_snapshot_sha256),
                 decision_sha256=decision.decision_sha256,
                 current_status=LifecycleStatus.DRAFT,
                 target_status=LifecycleStatus.APPROVED,

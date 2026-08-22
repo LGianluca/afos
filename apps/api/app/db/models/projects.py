@@ -31,7 +31,9 @@ class Project(Base):
     __tablename__ = "projects"
     __table_args__ = (
         UniqueConstraint(
-            "organization_id", "workspace_id", "project_id",
+            "organization_id",
+            "workspace_id",
+            "project_id",
             name="uq_projects_organization_workspace_project",
         ),
         ForeignKeyConstraint(
@@ -100,9 +102,7 @@ class Project(Base):
     workspace_id: Mapped[UUID] = mapped_column()
     display_name: Mapped[str] = mapped_column(String(200))
     normalized_name: Mapped[str] = mapped_column(String(200))
-    status: Mapped[ProjectStatus] = mapped_column(
-        SqlEnum(ProjectStatus, name="project_status")
-    )
+    status: Mapped[ProjectStatus] = mapped_column(SqlEnum(ProjectStatus, name="project_status"))
     created_by_user_id: Mapped[UUID] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

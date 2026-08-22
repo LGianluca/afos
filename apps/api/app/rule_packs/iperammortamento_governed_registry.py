@@ -17,7 +17,7 @@ from app.models.approval_governance import (
 from app.models.release import PublicationReleaseOutcomeStatus
 from app.models.release_governance import PublicationReleaseOutcomeV1
 from app.models.release_registry import RulePackReleaseActivationStatus
-from app.models.test import validate_utc_timestamp
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.rule_packs.iperammortamento_publication_approval import (
     IperammortamentoPublicationApprovalOutcomeV1,
 )

@@ -18,20 +18,6 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.authentication import AuthenticationRequiredError
-from app.application.tenancy import (
-    Actor,
-    AuthorizationDeniedError,
-    OrganizationMembershipRecord,
-    OrganizationRole,
-    OrganizationStatus,
-    ResourceConflictError,
-    ResourceNotFoundError,
-    TenancyService,
-    WorkspaceMembershipRecord,
-    WorkspaceRole,
-    WorkspaceStatus,
-)
 from app.core.security import hash_password
 from app.db.base import Base
 from app.db.models.password_credential import PasswordCredential
@@ -46,6 +32,20 @@ from app.db.models.user_session import UserSession
 from app.db.session import create_engine_from_url, create_session_factory
 from app.db.tenancy import SQLAlchemyTenancyTransaction, create_tenancy_transaction_factory
 from app.persistence.errors import PersistenceOperationError, PersistenceUnavailableError
+from app.services.authentication import AuthenticationRequiredError
+from app.services.tenancy import (
+    Actor,
+    AuthorizationDeniedError,
+    OrganizationMembershipRecord,
+    OrganizationRole,
+    OrganizationStatus,
+    ResourceConflictError,
+    ResourceNotFoundError,
+    TenancyService,
+    WorkspaceMembershipRecord,
+    WorkspaceRole,
+    WorkspaceStatus,
+)
 
 NOW = datetime(2026, 8, 21, 10, 0, tzinfo=UTC)
 ORG = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
@@ -301,9 +301,9 @@ def test_workspace_missing_and_hidden_locked_probes_have_identical_query_shape()
     assert shapes[0] == shapes[1]
 
 
-def test_tenancy_application_and_adapter_import_boundaries() -> None:
-    application_path = API_ROOT / "app" / "application" / "tenancy.py"
-    tree = ast.parse(application_path.read_text(encoding="utf-8"))
+def test_tenancy_service_and_adapter_import_boundaries() -> None:
+    service_path = API_ROOT / "app" / "services" / "tenancy.py"
+    tree = ast.parse(service_path.read_text(encoding="utf-8"))
     imports = {
         node.module
         for node in ast.walk(tree)

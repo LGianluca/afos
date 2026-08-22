@@ -26,6 +26,12 @@ from app.models.candidate import (
     candidate_contract_violations,
     candidate_finding_sort_key,
 )
+from app.models.rule_pack_test import (
+    EditorialAggregateTestSuiteV0,
+    EditorialRuleTestSuiteV0,
+    EditorialTestSuite,
+    validate_utc_timestamp,
+)
 from app.models.rule_packs import (
     DraftRulePackValidation,
     IssueCode,
@@ -34,12 +40,6 @@ from app.models.rule_packs import (
     validate_safe_relative_path,
 )
 from app.models.rules import BindingLevel, LifecycleStatus
-from app.models.test import (
-    EditorialAggregateTestSuiteV0,
-    EditorialRuleTestSuiteV0,
-    EditorialTestSuite,
-    validate_utc_timestamp,
-)
 from app.rule_packs.candidate_hashes import (
     artifact_set_sha256,
     candidate_record_sha256,

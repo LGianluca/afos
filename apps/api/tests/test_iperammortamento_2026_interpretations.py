@@ -7,19 +7,10 @@ from app.rule_packs import DraftRulePackValidation, validate_draft_rule_pack
 from app.rule_packs.canonical import pack_projection, semantic_sha256
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-PACK_ROOT = (
-    REPOSITORY_ROOT
-    / "rule-packs"
-    / "it"
-    / "national"
-    / "iperammortamento-2026-2028"
-)
+PACK_ROOT = REPOSITORY_ROOT / "rule-packs" / "it" / "national" / "iperammortamento-2026-2028"
 README_PATH = PACK_ROOT / "README.md"
 ARCHITECTURE_PATH = (
-    REPOSITORY_ROOT
-    / "docs"
-    / "architecture"
-    / "iperammortamento-2026-interpretations-v0.md"
+    REPOSITORY_ROOT / "docs" / "architecture" / "iperammortamento-2026-interpretations-v0.md"
 )
 CORRECTIONS_ARCHITECTURE_PATH = (
     REPOSITORY_ROOT
@@ -44,10 +35,7 @@ TUIR_KEY = (
     "IT.NAT.IPERAMM2026.TUIR.ART109",
     "NORMATTIVA_DPR917_ART109_VIGENTE_2026-07-20",
 )
-TUIR_LOCATOR = (
-    "Articolo 109, comma 1 e comma 2, lettere a) e b), testo vigente al "
-    "20 luglio 2026"
-)
+TUIR_LOCATOR = "Articolo 109, comma 1 e comma 2, lettere a) e b), testo vigente al 20 luglio 2026"
 TIME_TITLE = "Completamento dell'investimento nel periodo agevolato"
 TIME_RATIONALE = (
     "L'unico requisito temporale qui rappresentato è che la data di completamento "
@@ -150,8 +138,7 @@ AUTHORIZED_INTERPRETATION_CONTENT_SHA256 = {
 }
 
 SUBJ_002_TITLE = (
-    "Definizione e localizzazione della struttura produttiva nel territorio "
-    "dello Stato"
+    "Definizione e localizzazione della struttura produttiva nel territorio dello Stato"
 )
 SUBJ_002_RATIONALE = (
     "La struttura produttiva ubicata nel territorio dello Stato è un sito costituito "
@@ -202,16 +189,14 @@ def test_interpretation_registry_is_exact_approved_and_pack_remains_non_executab
         item.status.value == "APPROVED"
         and item.authored_by == "YEPA_RESEARCH_GIANLUCA_LAMMINO"
         and item.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
-        and item.decision_record_id
-        == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
+        and item.decision_record_id == EXPECTED_DECISION_RECORD_IDS[item.interpretation_id]
         for item in manifest.interpretations
     )
-    assert len(
-        {item.decision_record_id for item in manifest.interpretations}
-    ) == len(EXPECTED_DECISION_RECORD_IDS)
+    assert len({item.decision_record_id for item in manifest.interpretations}) == len(
+        EXPECTED_DECISION_RECORD_IDS
+    )
     versions = {
-        item.interpretation_id: item.interpretation_version
-        for item in manifest.interpretations
+        item.interpretation_id: item.interpretation_version for item in manifest.interpretations
     }
     corrected_versions = {
         "IT.NAT.IPERAMM2026.INT.SUBJ.002": "0.1.1",
@@ -235,8 +220,7 @@ def test_every_interpretation_source_ref_resolves_exactly() -> None:
     manifest = _load_validation().manifest
     assert manifest is not None
     source_keys = {
-        (source.source_id, source.source_version)
-        for source in manifest.normative_sources
+        (source.source_id, source.source_version) for source in manifest.normative_sources
     }
 
     assert len(manifest.normative_sources) == 8
@@ -303,9 +287,10 @@ def test_semantic_change_is_limited_to_authorized_application_fields() -> None:
             ),
         }
     )
-    assert semantic_sha256(
-        pack_projection(pre_application, ())
-    ) == "863035ac53bf76c94a962514d7dbb3c9f66e25dcdc3133643748a87fe0b06dd4"
+    assert (
+        semantic_sha256(pack_projection(pre_application, ()))
+        == "863035ac53bf76c94a962514d7dbb3c9f66e25dcdc3133643748a87fe0b06dd4"
+    )
 
 
 def test_subj_002_preserves_structure_definition_and_separates_fer_siting() -> None:
@@ -321,8 +306,7 @@ def test_subj_002_preserves_structure_definition_and_separates_fer_siting() -> N
     assert item.title == SUBJ_002_TITLE
     assert item.rationale == SUBJ_002_RATIONALE
     assert tuple(
-        (reference.source_id, reference.source_version)
-        for reference in item.source_refs
+        (reference.source_id, reference.source_version) for reference in item.source_refs
     ) == (LAW_KEY, DECREE_KEY, DECREE_KEY)
     assert tuple(reference.locator for reference in item.source_refs) == (
         "Articolo 1, comma 427, strutture produttive ubicate nel territorio dello Stato",
@@ -359,8 +343,7 @@ def test_subj_006_is_narrowly_bound_to_worker_social_contributions() -> None:
     assert item.title == SUBJ_006_TITLE
     assert item.rationale == SUBJ_006_RATIONALE
     assert tuple(
-        (reference.source_id, reference.source_version)
-        for reference in item.source_refs
+        (reference.source_id, reference.source_version) for reference in item.source_refs
     ) == (LAW_KEY,)
     assert item.source_refs[0].locator.endswith(
         "contributi previdenziali e assistenziali a favore dei lavoratori"
@@ -382,8 +365,7 @@ def test_inv_005_is_a_negative_guardrail_bound_to_both_legal_versions() -> None:
     guardrail = by_id["IT.NAT.IPERAMM2026.INT.INV.005"]
 
     assert tuple(
-        (reference.source_id, reference.source_version)
-        for reference in guardrail.source_refs
+        (reference.source_id, reference.source_version) for reference in guardrail.source_refs
     ) == (LAW_KEY, AMENDMENT_KEY)
     assert "non è un requisito" in guardrail.rationale
     assert "non deve generare una futura regola territoriale" in guardrail.rationale
@@ -405,32 +387,23 @@ def test_time_001_has_one_temporal_predicate_and_two_explicit_date_routes() -> N
     temporal = by_id["IT.NAT.IPERAMM2026.INT.TIME.001"]
 
     assert tuple(
-        (reference.source_id, reference.source_version)
-        for reference in temporal.source_refs
+        (reference.source_id, reference.source_version) for reference in temporal.source_refs
     ) == (LAW_KEY, DECREE_KEY, DECREE_KEY, TUIR_KEY)
     assert temporal.source_refs[-1].locator == TUIR_LOCATOR
     assert temporal.title == TIME_TITLE
     assert temporal.rationale == TIME_RATIONALE
     assert temporal.status.value == "APPROVED"
     assert temporal.reviewed_by == "YEPA_RESEARCH_LLM_REVIEWER"
-    assert temporal.decision_record_id == EXPECTED_DECISION_RECORD_IDS[
-        temporal.interpretation_id
-    ]
+    assert temporal.decision_record_id == EXPECTED_DECISION_RECORD_IDS[temporal.interpretation_id]
     assert "intervallo inclusivo" in temporal.rationale
     assert "investimenti FER coincide con la data di fine lavori" in temporal.rationale
-    assert "Interconnessione, entrata in funzione e adempimenti GSE" in (
-        temporal.rationale
-    )
+    assert "Interconnessione, entrata in funzione e adempimenti GSE" in (temporal.rationale)
 
 
 def test_documentation_records_scope_evidence_and_handoff_boundaries() -> None:
     readme = " ".join(README_PATH.read_text(encoding="utf-8").split())
-    architecture = " ".join(
-        ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
-    )
-    corrections = " ".join(
-        CORRECTIONS_ARCHITECTURE_PATH.read_text(encoding="utf-8").split()
-    )
+    architecture = " ".join(ARCHITECTURE_PATH.read_text(encoding="utf-8").split())
+    corrections = " ".join(CORRECTIONS_ARCHITECTURE_PATH.read_text(encoding="utf-8").split())
 
     for statement in (
         "dato dichiarato dall'impresa",

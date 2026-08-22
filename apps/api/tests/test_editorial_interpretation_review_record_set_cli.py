@@ -53,9 +53,7 @@ def _args(packet: Path, decisions: Path) -> tuple[str, ...]:
     )
 
 
-def test_record_set_cli_accepts_mixed_outcomes_and_writes_no_files(
-    tmp_path: Path, capsys
-) -> None:
+def test_record_set_cli_accepts_mixed_outcomes_and_writes_no_files(tmp_path: Path, capsys) -> None:
     packet, decisions = _files(tmp_path)
     before = {path.name: path.read_bytes() for path in tmp_path.iterdir() if path.is_file()}
     assert cli.main(_args(packet, decisions)) == 0
@@ -77,9 +75,7 @@ def test_record_set_cli_accepts_mixed_outcomes_and_writes_no_files(
     assert after == before
 
 
-def test_incomplete_catalog_returns_two_without_partial_artifact(
-    tmp_path: Path, capsys
-) -> None:
+def test_incomplete_catalog_returns_two_without_partial_artifact(tmp_path: Path, capsys) -> None:
     packet, decisions = _files(tmp_path, 2)
     payload = json.loads(decisions.read_text(encoding="utf-8"))
     payload["decisions"].pop()
@@ -90,9 +86,7 @@ def test_incomplete_catalog_returns_two_without_partial_artifact(
     assert captured.err == cli.STATIC_BLOCKED + "\n"
 
 
-def test_duplicate_flags_and_noncanonical_paths_are_rejected(
-    tmp_path: Path, capsys
-) -> None:
+def test_duplicate_flags_and_noncanonical_paths_are_rejected(tmp_path: Path, capsys) -> None:
     packet, decisions = _files(tmp_path, 1)
     duplicate = list(_args(packet, decisions))
     duplicate[8] = "--packet"
@@ -146,9 +140,7 @@ def test_oversized_input_and_output_are_rejected_before_stdout(
 
 
 @pytest.mark.parametrize("kind", ["depth", "nodes"])
-def test_json_depth_and_node_count_are_bounded(
-    tmp_path: Path, capsys, kind: str
-) -> None:
+def test_json_depth_and_node_count_are_bounded(tmp_path: Path, capsys, kind: str) -> None:
     packet, decisions = _files(tmp_path, 1)
     if kind == "depth":
         content = b'{"decisions":' + b"[" * 65 + b"0" + b"]" * 65 + b"}"
@@ -175,9 +167,7 @@ def test_cumulative_json_input_is_bounded(tmp_path: Path, capsys) -> None:
     assert captured.err == cli.STATIC_ERROR + "\n"
 
 
-def test_hard_link_and_file_identity_race_are_rejected(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
+def test_hard_link_and_file_identity_race_are_rejected(tmp_path: Path, monkeypatch, capsys) -> None:
     packet, decisions = _files(tmp_path, 1)
     hard_link = tmp_path / "decisions-hard-link.json"
     os.link(decisions, hard_link)
