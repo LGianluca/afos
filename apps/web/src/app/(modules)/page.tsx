@@ -30,14 +30,14 @@ export default async function Home() {
         <div className={styles.sectionHeading}>
           <h2 id="demo-title">{copy.homePage.simulations}</h2>
         </div>
-        <div className={styles.demoGrid}>
+        {chats.length ? <div className={styles.demoGrid}>
           {chats.slice(0, 3).map((chat) => (
             <Link key={chat.id} href={`/chat/${chat.id}`} className={styles.demoCard}>
               <strong>{chat.title}</strong>
               <small>{copy.homePage.demoLabel} · {chat.createdAt}</small>
             </Link>
           ))}
-        </div>
+        </div> : <p>Nessuna conversazione persistita è disponibile.</p>}
       </section>
       <HomeTeam />
       <p className={styles.attribution}>{APP_CONFIG.attribution}</p>
