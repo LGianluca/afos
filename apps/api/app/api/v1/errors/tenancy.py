@@ -10,18 +10,18 @@ from pydantic import Field, model_validator
 
 from app.api.lib.errors import SECURITY_HEADERS
 from app.api.lib.request import RequestFailure, RequestFailureCode
-from app.services.tenancy import (
-    AuthorizationDeniedError,
-    ResourceConflictError,
-    ResourceNotFoundError,
-    TenancyValidationError,
-)
 from app.models.pre_eligibility import ApplicationModel
 from app.persistence.errors import (
     PersistenceConfigurationError,
     PersistenceInitializationError,
     PersistenceOperationError,
     PersistenceUnavailableError,
+)
+from app.services.tenancy import (
+    AuthorizationDeniedError,
+    ResourceConflictError,
+    ResourceNotFoundError,
+    TenancyValidationError,
 )
 
 TENANCY_API_ERROR_VERSION = "afos.tenancy-api-error/v1"

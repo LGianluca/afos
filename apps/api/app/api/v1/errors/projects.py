@@ -10,18 +10,18 @@ from pydantic import Field, model_validator
 
 from app.api.lib.errors import SECURITY_HEADERS
 from app.api.lib.request import RequestFailure, RequestFailureCode
-from app.services.projects import (
-    ProjectAuthorizationDeniedError,
-    ProjectConflictError,
-    ProjectNotFoundError,
-    ProjectValidationError,
-)
 from app.models.pre_eligibility import ApplicationModel
 from app.persistence.errors import (
     PersistenceConfigurationError,
     PersistenceInitializationError,
     PersistenceOperationError,
     PersistenceUnavailableError,
+)
+from app.services.projects import (
+    ProjectAuthorizationDeniedError,
+    ProjectConflictError,
+    ProjectNotFoundError,
+    ProjectValidationError,
 )
 
 PROJECT_API_ERROR_VERSION = "afos.project-api-error/v1"
