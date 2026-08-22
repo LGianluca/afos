@@ -6,7 +6,7 @@
   background: var(--sidebar-bg);
 }
 
-.newRequest {
+.newChat {
   border: 1px solid var(--line);
   border-radius: 0.65rem;
   color: var(--text);
@@ -16,7 +16,7 @@
   @include prim.interactive-transition;
 }
 
-.newRequest:hover {
+.newChat:hover {
   border-color: var(--accent);
   background: var(--sidebar-hover);
   box-shadow:
@@ -25,7 +25,7 @@
   transform: translateY(-1px);
 }
 
-.newRequest svg {
+.newChat svg {
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
@@ -33,7 +33,7 @@
   stroke-width: 1.7;
 }
 
-.newRequest:hover svg {
+.newChat:hover svg {
   color: var(--accent);
 }
 
@@ -57,10 +57,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .newRequest,
-  .sidebar {
+  .newChat {
     transition: none !important;
     animation: none !important;
     transform: none !important;
+  }
+
+  .sidebar {
+    transition: none !important;
   }
 }
