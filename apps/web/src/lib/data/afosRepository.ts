@@ -9,6 +9,7 @@ import type {
 import type { ProjectView } from "@/lib/types/viewModels.types";
 import type { GovernedPreEligibilityOutcome } from "@/lib/types/api/preEligibility.types";
 import type { TenantContext } from "./tenantContext";
+import type { PreEligibilityCaseSnapshot } from "@/lib/types/caseSnapshot.types";
 
 export interface WorkspaceContextData {
   agentPlan: AgentPlan;
@@ -31,5 +32,5 @@ export interface AfosRepository {
   listChats(): Promise<Chat[]>;
   getChat(id: string): Promise<Chat | undefined>;
   getShellData(tenant: TenantContext, projects: ProjectView[]): Promise<ShellData>;
-  evaluatePreEligibility(request: string): Promise<GovernedPreEligibilityOutcome>;
+  evaluatePreEligibility(snapshot: PreEligibilityCaseSnapshot): Promise<GovernedPreEligibilityOutcome>;
 }

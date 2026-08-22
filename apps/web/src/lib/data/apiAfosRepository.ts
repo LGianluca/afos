@@ -1,10 +1,6 @@
 import { afosApi } from "@/lib/api/afosApiClient";
 import type { AfosRepository } from "./afosRepository";
 
-function unsupportedCapability(capability: string): never {
-  throw new Error(`${capability} is not available yet`);
-}
-
 /**
  * API-backed adapter. Capabilities without a real endpoint return an explicit
  * empty state or fail rather than substituting demo data.
@@ -27,7 +23,10 @@ export function createApiAfosRepository(): AfosRepository {
         artifacts: [],
       },
     }),
-    evaluatePreEligibility: async () =>
-      unsupportedCapability("Governed pre-eligibility evaluation"),
+    evaluatePreEligibility: (snapshot) =>
+      afosApi.preEligibility.governed({
+        schema_version: "afos.pre-eligibility-api-request/v1",
+        snapshot,
+      }),
   };
 }
