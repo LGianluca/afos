@@ -254,9 +254,7 @@ def _finite_float(value: str) -> float:
 
 
 def _model(model_type, raw):
-    return model_type.model_validate_json(
-        json.dumps(raw, ensure_ascii=False, allow_nan=False)
-    )
+    return model_type.model_validate_json(json.dumps(raw, ensure_ascii=False, allow_nan=False))
 
 
 def _json(value) -> str:

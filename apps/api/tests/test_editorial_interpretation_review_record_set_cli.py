@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from editorial_interpretation_review_builders import decision_for, packet_for
 
-import app.rule_packs.editorial_interpretation_review_record_set_cli as cli
+import app.api.rule_packs.editorial_interpretation_review_record_set_cli as cli
 from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewOutcome,
     EditorialInterpretationReviewRecordSetV1,

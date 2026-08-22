@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel
 
-from app.api.shared.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
+from app.api.lib.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
 from app.api.v2.schemas import GovernedPreEligibilityApiRequest
 from app.models.approval_governance import AssuranceLevel
 from app.models.case_intake import (
@@ -25,24 +25,24 @@ from app.models.case_intake import (
     PreEligibilityCaseSnapshot,
 )
 from app.models.registry_backed_pre_eligibility import RegistryBackedPreEligibilityStatus
-from app.models.rule_packs import IDENTIFIER_PATTERN
-from app.rule_packs.case_intake import prepare_pre_eligibility_case
-from app.rule_packs.case_intake_hashes import case_snapshot_sha256
-from app.rule_packs.pre_eligibility_governance import (
+from app.api.models.rule_packs import IDENTIFIER_PATTERN
+from app.api.rule_packs.case_intake import prepare_pre_eligibility_case
+from app.api.rule_packs.case_intake_hashes import case_snapshot_sha256
+from app.api.rule_packs.pre_eligibility_governance import (
     PreEligibilityDossierV1,
     PreEligibilityEvaluationV1,
     pre_eligibility_dossier_v1_sha256,
     pre_eligibility_evaluation_v1_sha256,
     render_pre_eligibility_dossier_markdown_v1,
 )
-from app.rule_packs.release_registry_governance import (
+from app.api.rule_packs.release_registry_governance import (
     RulePackReleaseResolutionRecordV1,
     resolution_v1_record_sha256,
 )
-from app.rule_packs.runtime_evaluation_governance import (
+from app.api.rule_packs.runtime_evaluation_governance import (
     runtime_evaluation_report_v1_sha256,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 from app.schemas.system import HealthResponse
 from app.workflows.governed_pre_eligibility import GovernedPreEligibilityOutcome
 

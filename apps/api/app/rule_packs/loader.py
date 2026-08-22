@@ -85,11 +85,7 @@ class RestrictedSafeLoader(yaml.SafeLoader):
 
 
 RestrictedSafeLoader.yaml_implicit_resolvers = {
-    key: [
-        resolver
-        for resolver in resolvers
-        if resolver[0] != "tag:yaml.org,2002:timestamp"
-    ]
+    key: [resolver for resolver in resolvers if resolver[0] != "tag:yaml.org,2002:timestamp"]
     for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
 }
 
@@ -117,9 +113,7 @@ RestrictedSafeLoader.add_constructor(
 )
 
 
-def inspect_rule_pack_root(
-    path: Path, limits: LoaderLimits = DEFAULT_LIMITS
-) -> PackInventory:
+def inspect_rule_pack_root(path: Path, limits: LoaderLimits = DEFAULT_LIMITS) -> PackInventory:
     resolved_root = _validate_rule_pack_root(path)
     files: list[str] = []
     total_bytes = 0
@@ -177,9 +171,7 @@ def validate_relative_path(relative_path: str) -> str:
     try:
         return validate_safe_relative_path(relative_path)
     except DeclaredPathError as exc:
-        raise EditorialBoundaryError(
-            exc.code, "manifest.yaml", exc.safe_message
-        ) from exc
+        raise EditorialBoundaryError(exc.code, "manifest.yaml", exc.safe_message) from exc
 
 
 def load_editorial_document(

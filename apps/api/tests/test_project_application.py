@@ -6,8 +6,8 @@ from uuid import UUID
 
 import pytest
 
-from app.application.authentication import AuthenticationRequiredError
-from app.application.projects import (
+from app.services.authentication import AuthenticationRequiredError
+from app.services.projects import (
     ProjectAuthorizationDeniedError,
     ProjectConflictError,
     ProjectError,
@@ -21,7 +21,7 @@ from app.application.projects import (
     is_project_allowed,
     normalize_project_name,
 )
-from app.application.tenancy import (
+from app.services.tenancy import (
     Actor,
     OrganizationRole,
     OrganizationStatus,
@@ -298,7 +298,7 @@ def test_project_dataclass_repr_is_sanitized_without_changing_dataclass_semantic
         page.next_cursor = None
 
 
-def test_project_errors_never_include_sensitive_record_canaries() -> None:
+def test_errors.projects_never_include_sensitive_record_canaries() -> None:
     canaries = ("Cliente Segreto - Acquisizione", "a1000000-0000-4000-8000-000000000001")
     errors = (
         ProjectValidationError("project request is invalid"),

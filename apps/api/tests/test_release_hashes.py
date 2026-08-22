@@ -11,7 +11,7 @@ from rule_pack_builders import (
 
 from app.models.release import ExecutableRuleEntry
 from app.models.rules import Rule
-from app.rule_packs.release_hashes import (
+from app.api.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_sha256,
@@ -198,7 +198,7 @@ def test_rule_change_cascades_through_rule_catalog_release_and_pack_hashes(tmp_p
         **original.model_dump(exclude={"executable_rule_sha256"}),
         "rule": changed_rule,
     }
-    from app.rule_packs.release_hashes import executable_rule_record_sha256
+    from app.api.rule_packs.release_hashes import executable_rule_record_sha256
 
     changed_entry = ExecutableRuleEntry(
         **entry_values,

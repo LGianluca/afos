@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.models.rules import LifecycleStatus
-from app.rule_packs import DraftRulePackValidation, validate_draft_rule_pack
-from app.rule_packs.canonical import pack_projection, semantic_sha256
+from app.api.rule_packs import DraftRulePackValidation, validate_draft_rule_pack
+from app.api.rule_packs.canonical import pack_projection, semantic_sha256
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = (

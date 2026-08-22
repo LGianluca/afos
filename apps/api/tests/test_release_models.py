@@ -23,7 +23,7 @@ from app.models.release import (
     RuleLifecycleTransition,
     RulePackRelease,
 )
-from app.rule_packs.release_hashes import (
+from app.api.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     rule_pack_release_record_sha256,

@@ -10,6 +10,11 @@ from app.models.candidate import (
     CandidateSuiteKind,
     PublicationCandidate,
 )
+from app.models.rule_pack_test import (
+    EditorialAggregateTestSuiteV0,
+    EditorialRuleTestSuiteV0,
+    validate_utc_timestamp,
+)
 from app.models.rules import (
     BindingLevel,
     LifecycleStatus,
@@ -36,11 +41,6 @@ from app.models.runner import (
     build_coverage,
     finding_sort_key,
     rule_result_mismatches,
-)
-from app.models.test import (
-    EditorialAggregateTestSuiteV0,
-    EditorialRuleTestSuiteV0,
-    validate_utc_timestamp,
 )
 from app.rule_packs.runner_hashes import test_report_record_sha256
 from app.rules.engine import aggregate_results, evaluate_rule

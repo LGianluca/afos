@@ -20,7 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
-from app.application.tenancy import (
+from app.services.tenancy import (
     OrganizationRole,
     OrganizationStatus,
     TenancyValidationError,

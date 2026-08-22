@@ -32,6 +32,7 @@ from app.models.publication_readiness import (
     SourceReferenceCatalogEntry,
     required_human_review_checklist,
 )
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
 from app.models.rule_packs import (
     DraftRulePackManifest,
     DraftRulePackValidation,
@@ -44,7 +45,6 @@ from app.models.runner import (
     TestRunOutcomeStatus,
     TestRunReportStatus,
 )
-from app.models.test import EditorialRuleTestSuiteV0
 from app.rule_packs.candidate import prepare_candidate
 from app.rule_packs.canonical import (
     editorial_rule_projection,
@@ -332,7 +332,8 @@ def build_piemonte_publication_readiness(
     }
     digest = publication_readiness_bundle_record_sha256(**values)
     bundle = PublicationReadinessBundleV0(
-        **values, readiness_bundle_sha256=digest  # type: ignore[arg-type]
+        **values,
+        readiness_bundle_sha256=digest,  # type: ignore[arg-type]
     )
     bundle = PublicationReadinessBundleV0.model_validate_json(bundle.model_dump_json())
     return PublicationReadinessOutcome(bundle=bundle)
@@ -446,9 +447,7 @@ def _validate_documents(
         if (
             parsed_manifest != manifest
             or manifest_artifact.semantic_sha256 is None
-            or not hmac.compare_digest(
-                manifest_semantic, manifest_artifact.semantic_sha256
-            )
+            or not hmac.compare_digest(manifest_semantic, manifest_artifact.semantic_sha256)
         ):
             _raise_input(PublicationReadinessInputCode.DOCUMENT_CATALOG_INCOHERENT)
 
@@ -489,9 +488,7 @@ def _validate_documents(
                 _raise_input(PublicationReadinessInputCode.DOCUMENT_CATALOG_INCOHERENT)
 
         for path, declaration in sorted(test_declarations.items()):
-            if not hmac.compare_digest(
-                declaration.source_sha256, document_map[path].source_sha256
-            ):
+            if not hmac.compare_digest(declaration.source_sha256, document_map[path].source_sha256):
                 _raise_input(PublicationReadinessInputCode.DOCUMENT_CATALOG_INCOHERENT)
         recalculated_pack = semantic_sha256(pack_projection(manifest, draft.compiled_rules))
         if not hmac.compare_digest(recalculated_pack, draft.report.pack_semantic_sha256):
@@ -523,9 +520,7 @@ def _validate_suites(
         document_map = {item.source_file: item.content for item in documents}
         parsed: list[EditorialRuleTestSuiteV0] = []
         for declaration in draft.manifest.test_vector_files:
-            raw = parse_editorial_yaml(
-                document_map[declaration.path], source_file=declaration.path
-            )
+            raw = parse_editorial_yaml(document_map[declaration.path], source_file=declaration.path)
             parsed.append(EditorialRuleTestSuiteV0.model_validate(raw))
         supplied_by_id = {item.suite_id: item for item in validated_supplied}
         parsed_by_id = {item.suite_id: item for item in parsed}
@@ -535,9 +530,7 @@ def _validate_suites(
             or supplied_by_id != parsed_by_id
         ):
             _raise_input(PublicationReadinessInputCode.TEST_SUITE_CATALOG_INCOHERENT)
-        rule_keys = {
-            (item.rule.id, item.rule.rule_version) for item in draft.compiled_rules
-        }
+        rule_keys = {(item.rule.id, item.rule.rule_version) for item in draft.compiled_rules}
         targets: list[tuple[str, str]] = []
         for suite in parsed:
             case_targets = {(case.rule_id, case.rule_version) for case in suite.cases}

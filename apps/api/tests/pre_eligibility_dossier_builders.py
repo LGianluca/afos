@@ -3,11 +3,11 @@ from __future__ import annotations
 from pre_eligibility_evaluation_builders import evaluation_inputs
 
 from app.models.pre_eligibility_dossier import PreEligibilityDossier
-from app.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
-from app.rule_packs.pre_eligibility_dossier_hashes import (
+from app.api.rule_packs.pre_eligibility_dossier import build_pre_eligibility_dossier
+from app.api.rule_packs.pre_eligibility_dossier_hashes import (
     pre_eligibility_dossier_record_sha256,
 )
-from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 
 
 def dossier_inputs(*, rule_count: int = 1, value: str | None = "IT-21"):

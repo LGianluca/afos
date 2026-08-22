@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import app.rule_packs.piemonte_publication_approval as approval_module
-import app.rule_packs.piemonte_publication_approval_cli as cli_module
+import app.api.rule_packs.piemonte_publication_approval as approval_module
+import app.api.rule_packs.piemonte_publication_approval_cli as cli_module
 from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     ActorKind,
@@ -27,18 +27,18 @@ from app.models.approval_governance import (
 )
 from app.models.piemonte_publication_approval import FinalReviewPacketV0
 from app.models.publication_readiness import PublicationReadinessStatus
-from app.models.test import EditorialRuleTestSuiteV0
-from app.rule_packs.approval_governance_hashes import (
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
+from app.api.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from app.rule_packs.candidate import (
+from app.api.rule_packs.candidate import (
     load_declared_candidate_documents,
     prepare_candidate,
 )
-from app.rule_packs.loader import parse_editorial_yaml
-from app.rule_packs.piemonte_publication_approval import (
+from app.api.rule_packs.loader import parse_editorial_yaml
+from app.api.rule_packs.piemonte_publication_approval import (
     PublicationApprovalInputError,
     build_piemonte_automated_review_evidence,
     build_piemonte_final_review_packet,
@@ -46,23 +46,23 @@ from app.rule_packs.piemonte_publication_approval import (
     evaluate_piemonte_publication_approval,
     render_piemonte_human_verification_markdown,
 )
-from app.rule_packs.piemonte_publication_approval_cli import (
+from app.api.rule_packs.piemonte_publication_approval_cli import (
     MAX_STDIN_BYTES,
     _read_bounded_stdin,
 )
-from app.rule_packs.piemonte_publication_approval_cli import (
+from app.api.rule_packs.piemonte_publication_approval_cli import (
     main as cli_main,
 )
-from app.rule_packs.piemonte_publication_approval_hashes import (
+from app.api.rule_packs.piemonte_publication_approval_hashes import (
     final_review_packet_record_sha256,
 )
-from app.rule_packs.piemonte_publication_readiness import (
+from app.api.rule_packs.piemonte_publication_readiness import (
     build_piemonte_publication_policy,
     build_piemonte_publication_readiness,
 )
-from app.rule_packs.publication_policy import evaluate_publication_policy
-from app.rule_packs.runner import run_candidate_tests
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.publication_policy import evaluate_publication_policy
+from app.api.rule_packs.runner import run_candidate_tests
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]

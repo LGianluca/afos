@@ -16,14 +16,14 @@ from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
     EditorialInterpretationReviewRecordSetV1,
 )
-from app.models.rule_packs import RuleFileDeclaration
+from app.api.models.rule_packs import RuleFileDeclaration
 from app.models.rules import LifecycleStatus
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.editorial_interpretation_review_application import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.editorial_interpretation_review_application import (
     EditorialInterpretationReviewApplicationPlanNotProducibleError,
     build_editorial_interpretation_review_application_plan,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 
 def _build(root: Path, **metadata):
@@ -340,7 +340,7 @@ def test_inputs_are_not_mutated_and_no_manifest_is_emitted(tmp_path: Path) -> No
 
 
 def test_core_has_no_side_effect_capability_imports() -> None:
-    import app.rule_packs.editorial_interpretation_review_application as workflow
+    import app.api.rule_packs.editorial_interpretation_review_application as workflow
 
     source = inspect.getsource(workflow)
     assert "os.environ" not in source

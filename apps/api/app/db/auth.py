@@ -10,7 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.application.authentication import AuthenticatedPrincipal, AuthenticatedUser, LoginAccount
+from app.services.authentication import AuthenticatedPrincipal, AuthenticatedUser, LoginAccount
 from app.db.models.password_credential import PasswordCredential
 from app.db.models.user import User, UserStatus
 from app.db.models.user_session import UserSession
@@ -67,7 +67,7 @@ class SQLAlchemyAuthenticationTransaction:
             raise PersistenceOperationError(_CLOSE_FAILED) from None
 
     def register_user(self, email: str, display_name: str, password_hash: str) -> AuthenticatedUser:
-        from app.application.authentication import RegistrationConflictError
+        from app.services.authentication import RegistrationConflictError
 
         user = User(
             email_normalized=email,

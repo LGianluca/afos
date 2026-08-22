@@ -21,11 +21,11 @@ from app.models.publication_policy import (
     PublicationPolicyViolationCode,
 )
 from app.models.runner import TestRunReport
-from app.rule_packs import evaluate_publication_policy
-from app.rule_packs.publication_policy_hashes import (
+from app.api.rule_packs import evaluate_publication_policy
+from app.api.rule_packs.publication_policy_hashes import (
     publication_policy_record_sha256,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
 from app.rules import (
@@ -444,7 +444,7 @@ def test_evaluation_build_error_is_sanitized_without_partial_result(
     def fail(*args, **kwargs):
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.rule_packs.publication_policy._build_evidence", fail)
+    monkeypatch.setattr("app.api.rule_packs.publication_policy._build_evidence", fail)
     candidate = prepared_candidate(tmp_path / "pack")
     outcome = evaluate(candidate, completed_test_report(candidate))
     assert outcome.status is PublicationPolicyOutcomeStatus.BLOCKED

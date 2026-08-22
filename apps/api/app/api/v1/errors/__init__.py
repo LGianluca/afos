@@ -1,8 +1,8 @@
 """Deterministic application-to-HTTP error mapping owned by API v1."""
 
-from app.api.shared.errors import ApiErrorCode, HttpErrorSpec
-from app.api.shared.request import RequestFailure, RequestFailureCode
-from app.application.errors import (
+from app.api.lib.errors import ApiErrorCode, HttpErrorSpec
+from app.api.lib.request import RequestFailure, RequestFailureCode
+from app.services.errors import (
     ApplicationUnavailableError,
     ApplicationValidationError,
 )

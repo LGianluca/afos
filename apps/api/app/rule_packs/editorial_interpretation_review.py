@@ -145,20 +145,16 @@ def build_editorial_interpretation_review_record_set(
     if type(decisions) is not tuple:
         raise TypeError("decisions must be a built-in tuple")
     trusted_decisions = tuple(
-        _revalidate_exact(EditorialInterpretationReviewDecisionV1, item)
-        for item in decisions
+        _revalidate_exact(EditorialInterpretationReviewDecisionV1, item) for item in decisions
     )
     snapshot_keys = tuple(
         (item.interpretation_id, item.interpretation_version)
         for item in trusted_packet.interpretations
     )
     decision_keys = tuple(
-        (item.interpretation_id, item.interpretation_version)
-        for item in trusted_decisions
+        (item.interpretation_id, item.interpretation_version) for item in trusted_decisions
     )
-    if len(decision_keys) != len(set(decision_keys)) or set(decision_keys) != set(
-        snapshot_keys
-    ):
+    if len(decision_keys) != len(set(decision_keys)) or set(decision_keys) != set(snapshot_keys):
         raise EditorialInterpretationReviewNotProducibleError(
             "decision catalog does not cover the packet exactly"
         )
@@ -211,16 +207,12 @@ def build_editorial_interpretation_review_record_set(
         "packet": trusted_packet,
         "decisions": ordered,
         "approved_count": counts[EditorialInterpretationReviewOutcome.APPROVED],
-        "changes_requested_count": counts[
-            EditorialInterpretationReviewOutcome.CHANGES_REQUESTED
-        ],
+        "changes_requested_count": counts[EditorialInterpretationReviewOutcome.CHANGES_REQUESTED],
         "rejected_count": counts[EditorialInterpretationReviewOutcome.REJECTED],
     }
     return EditorialInterpretationReviewRecordSetV1(
         **values,  # type: ignore[arg-type]
-        record_set_sha256=(
-            editorial_interpretation_review_record_set_record_sha256(**values)
-        ),
+        record_set_sha256=(editorial_interpretation_review_record_set_record_sha256(**values)),
     )
 
 
@@ -293,9 +285,7 @@ def build_editorial_interpretation_review_decision(
     }
     return EditorialInterpretationReviewDecisionV1(
         **values,  # type: ignore[arg-type]
-        decision_sha256=(
-            editorial_interpretation_review_decision_record_sha256(**values)
-        ),
+        decision_sha256=(editorial_interpretation_review_decision_record_sha256(**values)),
     )
 
 
@@ -333,13 +323,9 @@ def _coherent_documents(
         ):
             raise ValueError("declared document digest is incoherent")
     parsed_manifest = DraftRulePackManifest.model_validate(
-        parse_editorial_yaml(
-            document_map["manifest.yaml"].content, source_file="manifest.yaml"
-        )
+        parse_editorial_yaml(document_map["manifest.yaml"].content, source_file="manifest.yaml")
     )
-    parsed_manifest = DraftRulePackManifest.model_validate_json(
-        parsed_manifest.model_dump_json()
-    )
+    parsed_manifest = DraftRulePackManifest.model_validate_json(parsed_manifest.model_dump_json())
     manifest_artifact = artifact_map["manifest.yaml"]
     if (
         parsed_manifest != manifest

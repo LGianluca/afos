@@ -15,7 +15,7 @@ from app.models.approval_governance import (
     GovernanceRole,
 )
 from app.models.publication_readiness import PublicationReadinessStatus
-from app.models.test import validate_utc_timestamp
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.rule_packs.candidate_hashes import domain_sha256
 from app.rule_packs.iperammortamento_candidate_snapshot import (
     EXPECTED_MEASURE_ID,

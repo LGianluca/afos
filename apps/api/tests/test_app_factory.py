@@ -16,7 +16,7 @@ from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     RegistryAdapterErrorCode,
 )
-from app.api.v1.registry_provider import StaticRegistryProvider
+from app.api.v1.routers.registry_provider import StaticRegistryProvider
 from app.main import (
     GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE,
     REGISTRY_PATH_ENVIRONMENT_VARIABLE,

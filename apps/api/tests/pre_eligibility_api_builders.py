@@ -11,14 +11,14 @@ from app.models.release import (
 )
 from app.models.release_registry import RulePackReleaseRegistryV0
 from app.models.rules import FactSet, Rule
-from app.rule_packs.case_intake_hashes import case_snapshot_record_sha256
-from app.rule_packs.release_hashes import (
+from app.api.rule_packs.case_intake_hashes import case_snapshot_record_sha256
+from app.api.rule_packs.release_hashes import (
     executable_rule_catalog_sha256,
     executable_rule_pack_record_sha256,
     executable_rule_record_sha256,
     rule_pack_release_record_sha256,
 )
-from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 
 def api_inputs(*, value: str | None = "IT-21"):

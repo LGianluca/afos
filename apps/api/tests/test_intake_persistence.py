@@ -15,15 +15,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.intake import (
+from app.services.intake import (
     DocumentRecord,
     DocumentStatus,
     DossierRecord,
     DossierStatus,
     IntakeConflictError,
 )
-from app.application.projects import ProjectStatus
-from app.application.tenancy import OrganizationStatus, WorkspaceStatus
+from app.services.projects import ProjectStatus
+from app.services.tenancy import OrganizationStatus, WorkspaceStatus
 from app.db.base import Base
 from app.db.intake import SQLAlchemyIntakeTransaction
 from app.db.models.document import Document

@@ -18,8 +18,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.authentication import AuthenticationRequiredError
-from app.application.tenancy import (
+from app.services.authentication import AuthenticationRequiredError
+from app.services.tenancy import (
     Actor,
     AuthorizationDeniedError,
     OrganizationMembershipRecord,

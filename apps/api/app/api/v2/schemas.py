@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, TypeAlias
 
-from app.api.shared.errors import ApiError
+from app.api.lib.errors import ApiError
 from app.models.case_intake import PreEligibilityCaseSnapshot
 from app.models.pre_eligibility import ApplicationModel
 from app.workflows.governed_pre_eligibility import GovernedPreEligibilityOutcome

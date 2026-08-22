@@ -16,7 +16,7 @@ from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
     EditorialInterpretationReviewRecordSetV1,
 )
-from app.rule_packs.editorial_interpretation_review import (
+from app.api.rule_packs.editorial_interpretation_review import (
     EditorialInterpretationReviewNotProducibleError,
 )
 

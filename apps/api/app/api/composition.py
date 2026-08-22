@@ -12,12 +12,12 @@ from fastapi.openapi.utils import get_openapi
 from pydantic.json_schema import models_json_schema
 from starlette.responses import JSONResponse
 
-from app.api.v1.auth import create_authentication_router
-from app.api.v1.auth_schemas import LoginRequest, RegistrationRequest
+from app.api.v1.routers.auth import create_authentication_router
+from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
-from app.api.v1.project_schemas import CreateProjectRequest, UpdateProjectRequest
-from app.api.v1.projects import create_project_router
-from app.api.v1.registry_provider import StaticRegistryProvider
+from app.api.v1.schemas.project import CreateProjectRequest, UpdateProjectRequest
+from app.api.v1.routers.project import create_project_router
+from app.api.v1.routers.registry_provider import StaticRegistryProvider
 from app.api.v1.routers.intake import create_intake_router
 from app.api.v1.schemas import PreEligibilityApiRequest
 from app.api.v1.schemas.intake import (
@@ -25,8 +25,8 @@ from app.api.v1.schemas.intake import (
     RegisterDocumentRequest,
     UpdateDossierRequest,
 )
-from app.api.v1.tenancy import create_tenancy_router
-from app.api.v1.tenancy_schemas import (
+from app.api.v1.routers.tenancy import create_tenancy_router
+from app.api.v1.schemas.tenancy import (
     AddOrganizationMemberRequest,
     ChangeOrganizationRoleRequest,
     CreateOrganizationRequest,
@@ -37,7 +37,7 @@ from app.api.v2.dependencies import StaticGovernedRegistryProvider
 from app.api.v2.pre_eligibility import create_pre_eligibility_v2_router
 from app.api.v2.schemas import GovernedPreEligibilityApiRequest
 from app.models.release_registry import RulePackReleaseRegistryV0
-from app.rule_packs.release_registry_governance import RulePackReleaseRegistryV1
+from app.api.rule_packs.release_registry_governance import RulePackReleaseRegistryV1
 from app.schemas.system import HealthResponse
 
 DATABASE_RUNTIME_STATE_KEY = "afos_database_runtime"
@@ -175,7 +175,7 @@ def create_app(
         try:
             try:
                 runtime.initialize(database_environ)
-                from app.api.auth_config import authentication_settings_from_env
+                from app.api.lib.auth_config import authentication_settings_from_env
 
                 try:
                     settings = authentication_settings_from_env(
@@ -190,7 +190,7 @@ def create_app(
                     session_factory = getattr(runtime, "session_factory", None)
                     if callable(session_factory):
                         try:
-                            from app.application.authentication import AuthenticationService
+                            from app.services.authentication import AuthenticationService
                             from app.db.auth import create_authentication_transaction_factory
 
                             service = AuthenticationService(
@@ -205,7 +205,7 @@ def create_app(
                     tenancy_service = None
                     if service is not None and callable(session_factory):
                         try:
-                            from app.application.tenancy import TenancyService
+                            from app.services.tenancy import TenancyService
                             from app.db.tenancy import create_tenancy_transaction_factory
 
                             tenancy_service = TenancyService(

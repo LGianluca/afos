@@ -17,15 +17,15 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import app.rule_packs.approval_governance as approval_boundary
-import app.rule_packs.candidate as candidate_boundary
-import app.rule_packs.iperammortamento_final_review_packet as packet_boundary
-import app.rule_packs.iperammortamento_final_review_packet_cli as packet_cli
-import app.rule_packs.iperammortamento_publication_readiness as readiness_boundary
-import app.rule_packs.pre_eligibility_dossier as dossier_boundary
-import app.rule_packs.release as release_boundary
-import app.rule_packs.release_registry as registry_boundary
-import app.rule_packs.runner as generic_runner_boundary
+import app.api.rule_packs.approval_governance as approval_boundary
+import app.api.rule_packs.candidate as candidate_boundary
+import app.api.rule_packs.iperammortamento_final_review_packet as packet_boundary
+import app.api.rule_packs.iperammortamento_final_review_packet_cli as packet_cli
+import app.api.rule_packs.iperammortamento_publication_readiness as readiness_boundary
+import app.api.rule_packs.pre_eligibility_dossier as dossier_boundary
+import app.api.rule_packs.release as release_boundary
+import app.api.rule_packs.release_registry as registry_boundary
+import app.api.rule_packs.runner as generic_runner_boundary
 import app.workflows.pre_eligibility as runtime_boundary
 from app.models.approval_governance import (
     ActorKind,
@@ -41,11 +41,11 @@ from app.models.publication_policy import (
 )
 from app.models.rules import AggregateReasonCode, ReasonCode, RuleState
 from app.models.runner import TestRunReportStatus
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.iperammortamento_candidate_snapshot import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.iperammortamento_candidate_snapshot import (
     build_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.iperammortamento_final_review_packet import (
+from app.api.rule_packs.iperammortamento_final_review_packet import (
     EXPECTED_ACCOUNTABLE_PUBLISHER_ID,
     EXPECTED_ARTIFACT_SET_SHA256,
     EXPECTED_AUTOMATED_REVIEWER_ID,
@@ -62,7 +62,7 @@ from app.rule_packs.iperammortamento_final_review_packet import (
     packet_record_sha256,
     packet_sha256,
 )
-from app.rule_packs.iperammortamento_publication_readiness import (
+from app.api.rule_packs.iperammortamento_publication_readiness import (
     IperammortamentoPublicationReadinessError,
     IperammortamentoPublicationReadinessOutcome,
     IperammortamentoReadinessReasonCode,
@@ -70,15 +70,15 @@ from app.rule_packs.iperammortamento_publication_readiness import (
     readiness_record_sha256,
     validate_iperammortamento_publication_readiness_outcome,
 )
-from app.rule_packs.iperammortamento_runner import (
+from app.api.rule_packs.iperammortamento_runner import (
     IperammortamentoRunnerEnvelope,
     run_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.publication_policy_hashes import (
+from app.api.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
     publication_policy_record_sha256,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = REPOSITORY_ROOT / "rule-packs/it/national/iperammortamento-2026-2028"
@@ -1471,7 +1471,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44_pr45(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_candidate_snapshot_cli",
+            "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
             "--pack-root",
             str(controlled_pack),
             "--candidate-id",
@@ -1484,7 +1484,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44_pr45(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_runner_cli",
+            "app.api.rule_packs.iperammortamento_runner_cli",
             "--expected-candidate-id",
             CANDIDATE_ID,
             "--expected-candidate-sha256",
@@ -1499,7 +1499,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44_pr45(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_publication_readiness_cli",
+            "app.api.rule_packs.iperammortamento_publication_readiness_cli",
             "--expected-candidate-id",
             CANDIDATE_ID,
             "--expected-candidate-sha256",
@@ -1522,7 +1522,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44_pr45(tmp_path: Path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_final_review_packet_cli",
+            "app.api.rule_packs.iperammortamento_final_review_packet_cli",
             *_cli_args(),
         ),
     )

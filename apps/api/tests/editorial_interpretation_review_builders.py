@@ -10,13 +10,13 @@ from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
     EditorialInterpretationReviewRecordSetV1,
 )
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.editorial_interpretation_review import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.editorial_interpretation_review import (
     build_editorial_interpretation_review_decision,
     build_editorial_interpretation_review_packet,
     build_editorial_interpretation_review_record_set,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 
 def write_manifest_only_pack(root: Path, count: int = 3) -> Path:

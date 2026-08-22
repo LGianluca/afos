@@ -8,7 +8,7 @@ from pre_eligibility_dossier_builders import dossier_inputs
 from pre_eligibility_evaluation_builders import rebound_snapshot
 from rule_pack_builders import executable_rule_pack, valid_evidence
 
-import app.rule_packs.pre_eligibility_dossier as boundary
+import app.api.rule_packs.pre_eligibility_dossier as boundary
 from app.models.case_intake import (
     CaseFactRole,
     CaseFactValueType,
@@ -24,7 +24,7 @@ from app.models.pre_eligibility_evaluation import (
     PreEligibilityEvaluationOutcome,
 )
 from app.models.rules import AggregateState, FactSet
-from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 
 @pytest.mark.parametrize(

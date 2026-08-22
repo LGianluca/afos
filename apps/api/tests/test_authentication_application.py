@@ -7,7 +7,7 @@ import pytest
 from argon2 import PasswordHasher
 from argon2.low_level import Type
 
-from app.application.authentication import (
+from app.services.authentication import (
     AuthenticatedPrincipal,
     AuthenticatedUser,
     AuthenticationError,

@@ -111,8 +111,8 @@ def test_analyzer_detects_cross_version_imports(version: str, other: str, templa
 @pytest.mark.parametrize(
     "source",
     [
-        "from app.api.shared import errors",
-        "from app.application import pre_eligibility",
+        "from app.api.lib import errors",
+        "from app.services import pre_eligibility",
         "import json",
         "value = 'app.api.{other}.schemas'",
         "item: 'app.api.{other}.schemas'  # app.api.{other}",
@@ -244,4 +244,4 @@ def test_deterministic_modules_never_import_tenancy_orm() -> None:
     )
     for path in files:
         assert not any(name.startswith("app.db.models.tenancy") for name in _imports(path)), path
-        assert not any(name.startswith("app.application.projects") for name in _imports(path)), path
+        assert not any(name.startswith("app.services.projects") for name in _imports(path)), path

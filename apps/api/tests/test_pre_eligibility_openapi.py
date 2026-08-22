@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_registry
 from pydantic import ValidationError
 
-from app.api.shared.errors import ApiError, ApiErrorCode
+from app.api.lib.errors import ApiError, ApiErrorCode
 from app.main import create_app
 
 app = create_app()

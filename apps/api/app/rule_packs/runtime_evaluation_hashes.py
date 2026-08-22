@@ -46,9 +46,7 @@ def _canonical_decimal(value: Decimal) -> str:
     else:
         decimal_position = len(coefficient) + exponent
         if decimal_position > 0:
-            canonical = (
-                coefficient[:decimal_position] + "." + coefficient[decimal_position:]
-            )
+            canonical = coefficient[:decimal_position] + "." + coefficient[decimal_position:]
         else:
             canonical = "0." + ("0" * -decimal_position) + coefficient
     return ("-" if sign else "") + canonical
@@ -99,9 +97,7 @@ def fact_set_projection(facts: FactSet) -> dict[str, object]:
                             "locator": observation.evidence.locator,
                             "extraction_method": observation.evidence.extraction_method,
                         },
-                        "observed_at": _canonical_utc_datetime(
-                            observation.observed_at
-                        ),
+                        "observed_at": _canonical_utc_datetime(observation.observed_at),
                         "effective_date": observation.effective_date,
                         "observation_version": observation.observation_version,
                     }

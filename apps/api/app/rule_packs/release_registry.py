@@ -50,14 +50,10 @@ def resolve_executable_rule_pack(
         return _blocked(preflight_failure)
     validated_registry = _revalidate_registry(registry)
     if validated_registry is None:
-        return _blocked(
-            RulePackReleaseResolutionBlockingReasonCode.INPUT_REGISTRY_INCOHERENT
-        )
+        return _blocked(RulePackReleaseResolutionBlockingReasonCode.INPUT_REGISTRY_INCOHERENT)
     validated_request = _revalidate_request(request)
     if validated_request is None:
-        return _blocked(
-            RulePackReleaseResolutionBlockingReasonCode.INPUT_REQUEST_INCOHERENT
-        )
+        return _blocked(RulePackReleaseResolutionBlockingReasonCode.INPUT_REQUEST_INCOHERENT)
     as_of = validated_request.evaluation_context.as_of
     applicable = tuple(
         entry
@@ -68,13 +64,9 @@ def resolve_executable_rule_pack(
         and entry.active_from <= as_of <= entry.active_to
     )
     if len(applicable) > 1:
-        return _blocked(
-            RulePackReleaseResolutionBlockingReasonCode.AMBIGUOUS_ACTIVE_RELEASE
-        )
+        return _blocked(RulePackReleaseResolutionBlockingReasonCode.AMBIGUOUS_ACTIVE_RELEASE)
     if _has_active_overlap(validated_registry):
-        return _blocked(
-            RulePackReleaseResolutionBlockingReasonCode.ACTIVE_RELEASE_INTERVAL_OVERLAP
-        )
+        return _blocked(RulePackReleaseResolutionBlockingReasonCode.ACTIVE_RELEASE_INTERVAL_OVERLAP)
     if not applicable:
         return _not_found(validated_registry, validated_request)
 
@@ -115,9 +107,7 @@ def resolve_executable_rule_pack(
             blocking_findings=(),
         )
     except Exception:
-        return _blocked(
-            RulePackReleaseResolutionBlockingReasonCode.RESOLUTION_BUILD_FAILED
-        )
+        return _blocked(RulePackReleaseResolutionBlockingReasonCode.RESOLUTION_BUILD_FAILED)
 
 
 def _registry_preflight_failure(
@@ -130,9 +120,7 @@ def _registry_preflight_failure(
         if type(entries) is not tuple:
             raise TypeError("unsupported registry entries")
         if len(entries) > MAX_REGISTRY_ENTRIES:
-            return (
-                RulePackReleaseResolutionBlockingReasonCode.REGISTRY_ENTRY_LIMIT_EXCEEDED
-            )
+            return RulePackReleaseResolutionBlockingReasonCode.REGISTRY_ENTRY_LIMIT_EXCEEDED
         total = 0
         for entry in entries:
             if type(entry) is not RulePackReleaseRegistryEntryV0:
@@ -143,10 +131,7 @@ def _registry_preflight_failure(
                 raise TypeError("unsupported release artifacts")
             transitions = release.transitions
             executable_entries = pack.entries
-            if (
-                type(transitions) is not tuple
-                or type(executable_entries) is not tuple
-            ):
+            if type(transitions) is not tuple or type(executable_entries) is not tuple:
                 raise TypeError("unsupported release artifact containers")
             transition_count = len(transitions)
             executable_entry_count = len(executable_entries)
@@ -154,9 +139,7 @@ def _registry_preflight_failure(
                 raise ValueError("release and pack rule counts do not match")
             total += executable_entry_count
             if total > MAX_REGISTRY_EXECUTABLE_RULE_ENTRIES:
-                return (
-                    RulePackReleaseResolutionBlockingReasonCode.REGISTRY_RULE_LIMIT_EXCEEDED
-                )
+                return RulePackReleaseResolutionBlockingReasonCode.REGISTRY_RULE_LIMIT_EXCEEDED
             if any(type(item) is not RuleLifecycleTransition for item in transitions):
                 raise TypeError("unsupported release transitions")
             if any(type(item) is not ExecutableRuleEntry for item in executable_entries):
@@ -216,16 +199,12 @@ def _registry_integrity_matches(registry: RulePackReleaseRegistryV0) -> bool:
                 executable_rule_catalog_sha256(pack.entries),
                 pack.executable_catalog_sha256,
             )
-            or not hmac.compare_digest(
-                rule_pack_release_sha256(release), release.release_sha256
-            )
+            or not hmac.compare_digest(rule_pack_release_sha256(release), release.release_sha256)
             or not hmac.compare_digest(
                 executable_rule_pack_sha256(pack), pack.executable_rule_pack_sha256
             )
             or any(
-                not hmac.compare_digest(
-                    executable_rule_sha256(item), item.executable_rule_sha256
-                )
+                not hmac.compare_digest(executable_rule_sha256(item), item.executable_rule_sha256)
                 for item in pack.entries
             )
         ):
@@ -297,6 +276,4 @@ def _not_found(
             blocking_findings=(),
         )
     except Exception:
-        return _blocked(
-            RulePackReleaseResolutionBlockingReasonCode.RESOLUTION_BUILD_FAILED
-        )
+        return _blocked(RulePackReleaseResolutionBlockingReasonCode.RESOLUTION_BUILD_FAILED)

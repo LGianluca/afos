@@ -25,8 +25,8 @@ from app.models.release_registry import (
     RulePackReleaseResolutionStatus,
 )
 from app.models.rules import EvaluationContext
-from app.rule_packs.release_registry import resolve_executable_rule_pack
-from app.rule_packs.release_registry_hashes import (
+from app.api.rule_packs.release_registry import resolve_executable_rule_pack
+from app.api.rule_packs.release_registry_hashes import (
     rule_pack_release_not_found_record_sha256,
     rule_pack_release_resolution_record_sha256,
 )

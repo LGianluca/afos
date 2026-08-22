@@ -46,9 +46,7 @@ def evaluate_executable_rule_pack(
             raise TypeError("unsupported executable rule pack instance")
         pack = ExecutableRulePack.model_validate_json(pack_json)
     except Exception:
-        return _blocked(
-            RuntimeEvaluationBlockingReasonCode.INPUT_EXECUTABLE_RULE_PACK_INCOHERENT
-        )
+        return _blocked(RuntimeEvaluationBlockingReasonCode.INPUT_EXECUTABLE_RULE_PACK_INCOHERENT)
     try:
         facts_json = facts.model_dump_json()
         if type(facts) is not FactSet:
@@ -62,36 +60,26 @@ def evaluate_executable_rule_pack(
             raise TypeError("unsupported evaluation context instance")
         validated_context = EvaluationContext.model_validate_json(context_json)
     except Exception:
-        return _blocked(
-            RuntimeEvaluationBlockingReasonCode.INPUT_EVALUATION_CONTEXT_INCOHERENT
-        )
+        return _blocked(RuntimeEvaluationBlockingReasonCode.INPUT_EVALUATION_CONTEXT_INCOHERENT)
 
-    observation_count = sum(
-        len(fact.observations) for fact in validated_facts.facts
-    )
+    observation_count = sum(len(fact.observations) for fact in validated_facts.facts)
     if (
         len(validated_facts.facts) > MAX_RUNTIME_FACTS
         or observation_count > MAX_RUNTIME_OBSERVATIONS
     ):
-        return _blocked(
-            RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_LIMIT_EXCEEDED
-        )
+        return _blocked(RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_LIMIT_EXCEEDED)
     evidence_ids = tuple(
         observation.evidence.evidence_id
         for fact in validated_facts.facts
         for observation in fact.observations
     )
     if len(evidence_ids) > MAX_RUNTIME_EVIDENCE_IDS:
-        return _blocked(
-            RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_LIMIT_EXCEEDED
-        )
+        return _blocked(RuntimeEvaluationBlockingReasonCode.INPUT_FACT_SET_LIMIT_EXCEEDED)
     if len(evidence_ids) != len(set(evidence_ids)):
         return _blocked(RuntimeEvaluationBlockingReasonCode.EVIDENCE_ID_COLLISION)
     available_evidence_ids = tuple(sorted(evidence_ids))
     evidence_ids_by_fact_path = {
-        fact.path: frozenset(
-            observation.evidence.evidence_id for observation in fact.observations
-        )
+        fact.path: frozenset(observation.evidence.evidence_id for observation in fact.observations)
         for fact in sorted(validated_facts.facts, key=lambda item: item.path)
     }
     try:
@@ -109,9 +97,7 @@ def evaluate_executable_rule_pack(
         try:
             result = RuleResult.model_validate_json(raw_result.model_dump_json())
         except Exception:
-            return _blocked(
-                RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-            )
+            return _blocked(RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
         used_evidence = (
             set(result.applicability_evidence_ids)
             | set(result.used_evidence_ids)
@@ -126,14 +112,10 @@ def evaluate_executable_rule_pack(
             or result.expected != entry.rule.expected
             or result.normative_references != entry.rule.normative_references
             or not used_evidence.issubset(available_evidence)
-            or not _evidence_binding_matches(
-                result, entry.rule, evidence_ids_by_fact_path
-            )
+            or not _evidence_binding_matches(result, entry.rule, evidence_ids_by_fact_path)
             or any(existing.rule_id == result.rule_id for existing in results)
         ):
-            return _blocked(
-                RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH
-            )
+            return _blocked(RuntimeEvaluationBlockingReasonCode.RULE_RESULT_BINDING_MISMATCH)
         results.append(result)
 
     ordered_results = tuple(results)
@@ -170,9 +152,7 @@ def evaluate_executable_rule_pack(
     )
     values = {
         "schema_version": "afos.runtime-evaluation-report/v0",
-        "runtime_contract_version": (
-            "afos.executable-rule-pack-runtime-evaluation/v0"
-        ),
+        "runtime_contract_version": ("afos.executable-rule-pack-runtime-evaluation/v0"),
         "release_id": pack.release_id,
         "release_sha256": pack.release_sha256,
         "pack_id": pack.pack_id,
@@ -191,15 +171,11 @@ def evaluate_executable_rule_pack(
     }
     try:
         digest = runtime_evaluation_report_record_sha256(**values)
-        report = RuntimeEvaluationReport(
-            **values, runtime_evaluation_report_sha256=digest
-        )
+        report = RuntimeEvaluationReport(**values, runtime_evaluation_report_sha256=digest)
         report = RuntimeEvaluationReport.model_validate_json(report.model_dump_json())
     except Exception:
         return _blocked(RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED)
-    if not hmac.compare_digest(
-        report.runtime_evaluation_report_sha256, digest
-    ):
+    if not hmac.compare_digest(report.runtime_evaluation_report_sha256, digest):
         return _blocked(RuntimeEvaluationBlockingReasonCode.REPORT_BUILD_FAILED)
     return RuntimeEvaluationOutcome(
         status=RuntimeEvaluationStatus.COMPLETED,

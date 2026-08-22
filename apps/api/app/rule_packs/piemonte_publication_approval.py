@@ -39,8 +39,8 @@ from app.models.publication_readiness import (
     PublicationReadinessBundleV0,
     PublicationReadinessStatus,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.runner import TestRunReport, TestRunReportStatus
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.approval_governance import evaluate_approval_governance
 from app.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
@@ -52,6 +52,7 @@ from app.rule_packs.piemonte_publication_approval_hashes import (
 )
 
 MAX_RENDERED_MARKDOWN_BYTES = 64 * 1024
+
 
 class PublicationApprovalInputError(ValueError):
     pass
@@ -169,8 +170,7 @@ def build_piemonte_final_review_packet(
                     source="DRAFT",
                     code=item.warning_code.value,
                     message=(
-                        f"{item.warning_code.value.replace('_', ' ').lower()} "
-                        f"(count: {item.count})"
+                        f"{item.warning_code.value.replace('_', ' ').lower()} (count: {item.count})"
                     ),
                 )
                 for item in readiness_v.warning_summary
@@ -250,9 +250,7 @@ def build_piemonte_final_review_packet(
         packet = FinalReviewPacketV0(
             **values, packet_sha256=final_review_packet_record_sha256(**values)
         )
-        return FinalReviewPacketV0.model_validate_json(
-            packet.model_dump_json(warnings="error")
-        )
+        return FinalReviewPacketV0.model_validate_json(packet.model_dump_json(warnings="error"))
     except Exception:
         raise PublicationApprovalInputError("final review packet build failed") from None
 
@@ -477,11 +475,17 @@ def render_piemonte_human_verification_markdown(
     if packet_v is None or evidence_v is None or not _evidence_matches(packet_v, evidence_v):
         raise PublicationApprovalInputError("verification rendering input is incoherent")
     esc = _markdown_escape
-    findings = "None" if not evidence_v.findings else "; ".join(
-        f"{esc(item.finding_id)}: {esc(item.summary)}" for item in evidence_v.findings
+    findings = (
+        "None"
+        if not evidence_v.findings
+        else "; ".join(
+            f"{esc(item.finding_id)}: {esc(item.summary)}" for item in evidence_v.findings
+        )
     )
-    warnings = "None" if not packet_v.warnings else "; ".join(
-        f"{esc(item.code)}: {esc(item.message)}" for item in packet_v.warnings
+    warnings = (
+        "None"
+        if not packet_v.warnings
+        else "; ".join(f"{esc(item.code)}: {esc(item.message)}" for item in packet_v.warnings)
     )
     divergence = (
         "None detected in artifact binding."

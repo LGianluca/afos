@@ -10,7 +10,7 @@ from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry as governed_registry
 
 import app.governed_v2_operational_smoke_cli as cli
-from app.api.shared.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
+from app.api.lib.errors import API_ERROR_MESSAGES, ApiError, ApiErrorCode
 from app.models.case_intake import CasePreparationStatus
 from app.schemas.system import HealthResponse
 from app.workflows.governed_pre_eligibility import (

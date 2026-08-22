@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import app.rule_packs.iperammortamento_publication_readiness as readiness
-import app.rule_packs.iperammortamento_publication_readiness_cli as readiness_cli
-import app.rule_packs.iperammortamento_runner as runner_boundary
+import app.api.rule_packs.iperammortamento_publication_readiness as readiness
+import app.api.rule_packs.iperammortamento_publication_readiness_cli as readiness_cli
+import app.api.rule_packs.iperammortamento_runner as runner_boundary
 from app.models.candidate import CandidatePreparationOutcome, PublicationCandidate
 from app.models.publication_policy import (
     BLOCKING_MESSAGES,
@@ -40,32 +40,32 @@ from app.models.runner import (
     TestRunReportStatus,
     build_coverage,
 )
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.candidate_hashes import artifact_set_sha256, candidate_record_sha256
-from app.rule_packs.iperammortamento_candidate_snapshot import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.candidate_hashes import artifact_set_sha256, candidate_record_sha256
+from app.api.rule_packs.iperammortamento_candidate_snapshot import (
     build_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.iperammortamento_publication_readiness import (
+from app.api.rule_packs.iperammortamento_publication_readiness import (
     IperammortamentoPublicationReadinessError,
     IperammortamentoReadinessReasonCode,
     build_iperammortamento_publication_readiness,
     readiness_sha256,
 )
-from app.rule_packs.iperammortamento_runner import (
+from app.api.rule_packs.iperammortamento_runner import (
     IperammortamentoRunnerEnvelope,
     IperammortamentoRunnerError,
     IperammortamentoRunnerReasonCode,
     run_iperammortamento_candidate_snapshot,
     validate_iperammortamento_runner_envelope,
 )
-from app.rule_packs.publication_policy_hashes import (
+from app.api.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
     publication_policy_record_sha256,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = REPOSITORY_ROOT / "rule-packs/it/national/iperammortamento-2026-2028"
@@ -1774,7 +1774,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     candidate_args = (
         sys.executable,
         "-m",
-        "app.rule_packs.iperammortamento_candidate_snapshot_cli",
+        "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
         "--pack-root",
         str(controlled_pack),
         "--candidate-id",
@@ -1787,7 +1787,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     runner_args = (
         sys.executable,
         "-m",
-        "app.rule_packs.iperammortamento_runner_cli",
+        "app.api.rule_packs.iperammortamento_runner_cli",
         "--expected-candidate-id",
         CANDIDATE_ID,
         "--expected-candidate-sha256",
@@ -1802,7 +1802,7 @@ def test_real_subprocess_pipe_pr42_pr43_pr44(tmp_path: Path) -> None:
     readiness_args = (
         sys.executable,
         "-m",
-        "app.rule_packs.iperammortamento_publication_readiness_cli",
+        "app.api.rule_packs.iperammortamento_publication_readiness_cli",
         *_cli_args(),
     )
     pr42 = subprocess.run(

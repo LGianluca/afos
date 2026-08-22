@@ -23,8 +23,8 @@ from app.models.release_registry import (
     RulePackReleaseResolutionStatus,
 )
 from app.models.rules import EvaluationContext
-from app.rule_packs.release_registry import resolve_executable_rule_pack
-from app.rule_packs.release_registry_hashes import (
+from app.api.rule_packs.release_registry import resolve_executable_rule_pack
+from app.api.rule_packs.release_registry_hashes import (
     rule_pack_release_registry_entry_record_sha256,
     rule_pack_release_registry_record_sha256,
 )
@@ -388,15 +388,15 @@ def test_preflight_failures_precede_serialization_hashing_and_record_build(
 
     monkeypatch.setattr(RulePackReleaseRegistryV0, "model_dump_json", forbidden)
     monkeypatch.setattr(
-        "app.rule_packs.release_registry.rule_pack_release_registry_sha256",
+        "app.api.rule_packs.release_registry.rule_pack_release_registry_sha256",
         forbidden,
     )
     monkeypatch.setattr(
-        "app.rule_packs.release_registry.rule_pack_release_resolution_record_sha256",
+        "app.api.rule_packs.release_registry.rule_pack_release_resolution_record_sha256",
         forbidden,
     )
     monkeypatch.setattr(
-        "app.rule_packs.release_registry.rule_pack_release_not_found_record_sha256",
+        "app.api.rule_packs.release_registry.rule_pack_release_not_found_record_sha256",
         forbidden,
     )
     for function_name in (
@@ -407,7 +407,7 @@ def test_preflight_failures_precede_serialization_hashing_and_record_build(
         "executable_rule_sha256",
     ):
         monkeypatch.setattr(
-            f"app.rule_packs.release_registry.{function_name}", forbidden
+            f"app.api.rule_packs.release_registry.{function_name}", forbidden
         )
     outcome = resolve_executable_rule_pack(snapshot, request)
     assert outcome.status is RulePackReleaseResolutionStatus.BLOCKED
@@ -577,9 +577,9 @@ def test_registry_does_not_call_forbidden_workflows(monkeypatch: pytest.MonkeyPa
     def forbidden(*args: object, **kwargs: object) -> None:
         raise AssertionError("forbidden workflow called")
 
-    monkeypatch.setattr("app.rule_packs.release.build_publication_release", forbidden)
+    monkeypatch.setattr("app.api.rule_packs.release.build_publication_release", forbidden)
     monkeypatch.setattr(
-        "app.rule_packs.runtime_evaluation.evaluate_executable_rule_pack",
+        "app.api.rule_packs.runtime_evaluation.evaluate_executable_rule_pack",
         forbidden,
     )
     outcome = resolve_executable_rule_pack(registry(), resolution_request())

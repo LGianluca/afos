@@ -8,7 +8,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import pytest
 
-from app.rule_packs import (
+from app.api.rule_packs import (
     DraftRulePackManifest,
     DraftRulePackValidation,
     NormativeSource,

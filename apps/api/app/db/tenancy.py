@@ -10,7 +10,7 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.application.tenancy import (
+from app.services.tenancy import (
     OrganizationAccess,
     OrganizationMembershipRecord,
     OrganizationRecord,

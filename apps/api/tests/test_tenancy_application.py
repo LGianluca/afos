@@ -5,8 +5,8 @@ from uuid import UUID
 
 import pytest
 
-from app.application.authentication import AuthenticationRequiredError
-from app.application.tenancy import (
+from app.services.authentication import AuthenticationRequiredError
+from app.services.tenancy import (
     Actor,
     AuthorizationDeniedError,
     OrganizationAccess,

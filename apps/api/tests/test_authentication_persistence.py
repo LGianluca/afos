@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.authentication import (
+from app.services.authentication import (
     AuthenticationFailedError,
     AuthenticationRequiredError,
     AuthenticationService,

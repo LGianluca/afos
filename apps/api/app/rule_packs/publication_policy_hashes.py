@@ -25,20 +25,14 @@ def publication_policy_record_projection(**values: object) -> dict[str, object]:
         "runner_contract_version": values["runner_contract_version"],
         "rule_engine_contract_version": values["rule_engine_contract_version"],
         "require_test_report_passed": values["require_test_report_passed"],
-        "minimum_direct_coverage_basis_points": values[
-            "minimum_direct_coverage_basis_points"
-        ],
+        "minimum_direct_coverage_basis_points": values["minimum_direct_coverage_basis_points"],
         "minimum_execution_coverage_basis_points": values[
             "minimum_execution_coverage_basis_points"
         ],
         "minimum_direct_cases_per_rule": values["minimum_direct_cases_per_rule"],
         "minimum_aggregate_case_count": values["minimum_aggregate_case_count"],
-        "required_direct_rule_states_per_rule": values[
-            "required_direct_rule_states_per_rule"
-        ],
-        "required_direct_reason_codes_per_rule": values[
-            "required_direct_reason_codes_per_rule"
-        ],
+        "required_direct_rule_states_per_rule": values["required_direct_rule_states_per_rule"],
+        "required_direct_reason_codes_per_rule": values["required_direct_reason_codes_per_rule"],
         "required_aggregate_states": values["required_aggregate_states"],
         "required_aggregate_reason_codes": values["required_aggregate_reason_codes"],
         "target_pack_id": values["target_pack_id"],

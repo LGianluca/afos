@@ -8,8 +8,8 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-from app.rule_packs import evaluate_publication_policy
-from app.rule_packs.publication_policy_hashes import (
+from app.api.rule_packs import evaluate_publication_policy
+from app.api.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_projection,
     publication_policy_evaluation_sha256,
     publication_policy_projection,

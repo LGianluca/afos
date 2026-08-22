@@ -23,9 +23,7 @@ def editorial_review_application_plan_projection(**values: object) -> dict[str, 
         "record_set_sha256": values["record_set_sha256"],
         "record_set_input_file_sha256": values["record_set_input_file_sha256"],
         "reviewer_id": values["reviewer_id"],
-        "previous_manifest_source_sha256": values[
-            "previous_manifest_source_sha256"
-        ],
+        "previous_manifest_source_sha256": values["previous_manifest_source_sha256"],
         "applied_manifest_source_sha256": values["applied_manifest_source_sha256"],
         "previous_pack_semantic_sha256": values["previous_pack_semantic_sha256"],
         "applied_pack_semantic_sha256": values["applied_pack_semantic_sha256"],

@@ -15,12 +15,12 @@ import test_iperammortamento_publication_approval as approval_tests
 import test_iperammortamento_publication_release as release_tests
 import test_release_registry_governance as generic_registry_tests
 
-import app.rule_packs.iperammortamento_governed_registry as registry_module
-import app.rule_packs.iperammortamento_governed_registry_cli as registry_cli
-import app.rule_packs.iperammortamento_publication_release as release_module
+import app.api.rule_packs.iperammortamento_governed_registry as registry_module
+import app.api.rule_packs.iperammortamento_governed_registry_cli as registry_cli
+import app.api.rule_packs.iperammortamento_publication_release as release_module
 from app.models.approval import ApprovalDecision
 from app.models.release_registry import RulePackReleaseActivationStatus
-from app.rule_packs.iperammortamento_governed_registry import (
+from app.api.rule_packs.iperammortamento_governed_registry import (
     EXPECTED_EXECUTABLE_CATALOG_SHA256,
     EXPECTED_EXECUTABLE_RULE_PACK_SHA256,
     EXPECTED_REGISTERED_AT,
@@ -32,7 +32,7 @@ from app.rule_packs.iperammortamento_governed_registry import (
     IperammortamentoGovernedRegistryReasonCode,
     build_iperammortamento_governed_registry,
 )
-from app.rule_packs.release_registry_governance import (
+from app.api.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryEntryV2,
     RulePackReleaseRegistryV2,
     build_governed_registry_genesis_v2,
@@ -965,7 +965,7 @@ def test_real_subprocess_pipe_pr46_through_pr48(tmp_path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_publication_approval_cli",
+            "app.api.rule_packs.iperammortamento_publication_approval_cli",
             *approval_tests._cli_args(approval_input),
         ),
         cwd=isolated_cwd,
@@ -980,7 +980,7 @@ def test_real_subprocess_pipe_pr46_through_pr48(tmp_path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_publication_release_cli",
+            "app.api.rule_packs.iperammortamento_publication_release_cli",
             *release_tests._argv(
                 None,
                 **release_tests.APPROVED_ANCHORS,
@@ -1017,7 +1017,7 @@ def test_real_subprocess_pipe_pr46_through_pr48(tmp_path) -> None:
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_governed_registry_cli",
+            "app.api.rule_packs.iperammortamento_governed_registry_cli",
             *_cli_args(),
         ),
         cwd=isolated_cwd,

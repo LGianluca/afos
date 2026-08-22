@@ -17,11 +17,11 @@ import pytest
 from pydantic import ValidationError
 from test_iperammortamento_final_review_packet import PACK_ROOT
 
-import app.rule_packs.approval_governance as generic_approval_module
-import app.rule_packs.iperammortamento_final_review_packet as packet_module
-import app.rule_packs.iperammortamento_publication_approval as approval_module
-import app.rule_packs.iperammortamento_publication_approval_cli as approval_cli
-import app.rule_packs.iperammortamento_runner as runner_module
+import app.api.rule_packs.approval_governance as generic_approval_module
+import app.api.rule_packs.iperammortamento_final_review_packet as packet_module
+import app.api.rule_packs.iperammortamento_publication_approval as approval_module
+import app.api.rule_packs.iperammortamento_publication_approval_cli as approval_cli
+import app.api.rule_packs.iperammortamento_runner as runner_module
 from app.models.approval import ApprovalDecision
 from app.models.approval_governance import (
     APPROVAL_GOVERNANCE_CONTRACT_VERSION,
@@ -40,18 +40,18 @@ from app.models.approval_governance import (
     HumanApprovalAttestationV0,
 )
 from app.models.candidate import CandidatePreparationOutcome
-from app.rule_packs.approval_governance_hashes import (
+from app.api.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
     automated_review_evidence_record_sha256,
     human_approval_attestation_record_sha256,
 )
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.candidate_hashes import candidate_record_sha256 as _candidate_record_sha256
-from app.rule_packs.canonical import canonicalize_semantic_projection
-from app.rule_packs.iperammortamento_candidate_snapshot import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.candidate_hashes import candidate_record_sha256 as _candidate_record_sha256
+from app.api.rule_packs.canonical import canonicalize_semantic_projection
+from app.api.rule_packs.iperammortamento_candidate_snapshot import (
     build_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.iperammortamento_final_review_packet import (
+from app.api.rule_packs.iperammortamento_final_review_packet import (
     EXPECTED_ACCOUNTABLE_PUBLISHER_ID,
     EXPECTED_ARTIFACT_SET_SHA256,
     EXPECTED_AUTOMATED_REVIEWER_ID,
@@ -68,7 +68,7 @@ from app.rule_packs.iperammortamento_final_review_packet import (
     build_iperammortamento_final_review_packet,
     validate_iperammortamento_final_review_packet,
 )
-from app.rule_packs.iperammortamento_publication_approval import (
+from app.api.rule_packs.iperammortamento_publication_approval import (
     APPROVAL_ARTIFACT_TYPE,
     APPROVAL_SCHEMA_VERSION,
     IperammortamentoPublicationApprovalError,
@@ -78,15 +78,15 @@ from app.rule_packs.iperammortamento_publication_approval import (
     approval_outcome_projection,
     evaluate_iperammortamento_publication_approval,
 )
-from app.rule_packs.iperammortamento_publication_readiness import (
+from app.api.rule_packs.iperammortamento_publication_readiness import (
     build_iperammortamento_publication_readiness,
 )
-from app.rule_packs.iperammortamento_runner import (
+from app.api.rule_packs.iperammortamento_runner import (
     IperammortamentoRunnerEnvelope,
     run_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.runner_hashes import test_report_record_sha256 as _test_report_record_sha256
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.runner_hashes import test_report_record_sha256 as _test_report_record_sha256
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 CANDIDATE_ID = "IT.NAT.IPERAMM2026.CANDIDATE.001"
 RUN_ID = "IT.NAT.IPERAMM2026.RUN.001"
@@ -2322,7 +2322,7 @@ def test_real_subprocess_pipe_pr42_through_pr46_approve_and_reject(
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_candidate_snapshot_cli",
+            "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
             "--pack-root",
             str(controlled_pack),
             "--candidate-id",
@@ -2335,7 +2335,7 @@ def test_real_subprocess_pipe_pr42_through_pr46_approve_and_reject(
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_runner_cli",
+            "app.api.rule_packs.iperammortamento_runner_cli",
             "--expected-candidate-id",
             CANDIDATE_ID,
             "--expected-candidate-sha256",
@@ -2350,7 +2350,7 @@ def test_real_subprocess_pipe_pr42_through_pr46_approve_and_reject(
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_publication_readiness_cli",
+            "app.api.rule_packs.iperammortamento_publication_readiness_cli",
             "--expected-candidate-id",
             CANDIDATE_ID,
             "--expected-candidate-sha256",
@@ -2373,7 +2373,7 @@ def test_real_subprocess_pipe_pr42_through_pr46_approve_and_reject(
         (
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_final_review_packet_cli",
+            "app.api.rule_packs.iperammortamento_final_review_packet_cli",
             "--expected-candidate-sha256",
             EXPECTED_CANDIDATE_SHA256,
             "--expected-artifact-set-sha256",
@@ -2446,7 +2446,7 @@ def test_real_subprocess_pipe_pr42_through_pr46_approve_and_reject(
             (
                 sys.executable,
                 "-m",
-                "app.rule_packs.iperammortamento_publication_approval_cli",
+                "app.api.rule_packs.iperammortamento_publication_approval_cli",
                 *_cli_args(wrapper),
             ),
             cwd=pr46_cwd,

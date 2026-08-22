@@ -20,7 +20,7 @@ from app.models.case_intake import (
     PreEligibilityCasePreparationOutcome,
     PreEligibilityCaseSnapshot,
 )
-from app.models.rule_packs import (
+from app.api.models.rule_packs import (
     CompiledEditorialRule,
     DraftRulePackValidation,
     InterpretationSourceRef,
@@ -38,17 +38,17 @@ from app.models.rules import (
     Operator,
     PredicateApplicability,
 )
-from app.rule_packs.canonical import (
+from app.api.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
     pack_projection,
     semantic_sha256,
 )
-from app.rule_packs.case_intake_hashes import (
+from app.api.rule_packs.case_intake_hashes import (
     case_snapshot_record_sha256,
     document_catalog_sha256,
 )
-from app.rule_packs.runtime_evaluation_hashes import fact_set_sha256
+from app.api.rule_packs.runtime_evaluation_hashes import fact_set_sha256
 
 _DRAFT_WARNING_ALLOWLIST = frozenset(
     {

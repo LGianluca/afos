@@ -14,11 +14,11 @@ from app.models.editorial_interpretation_review import (
 from app.models.editorial_interpretation_review_application import (
     EditorialInterpretationReviewApplicationPlanV1,
 )
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.editorial_interpretation_review_application import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.editorial_interpretation_review_application import (
     build_editorial_interpretation_review_application_plan,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 
 def application_inputs(

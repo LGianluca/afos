@@ -12,12 +12,12 @@ from app.models.editorial_review_application import (
     AUTHORIZED_PACKET_SHA256,
     AUTHORIZED_RECORD_SET_SHA256,
 )
-from app.rule_packs.canonical import canonicalize_semantic_projection
-from app.rule_packs.editorial_interpretation_review import (
+from app.api.rule_packs.canonical import canonicalize_semantic_projection
+from app.api.rule_packs.editorial_interpretation_review import (
     EditorialInterpretationReviewNotProducibleError,
     build_editorial_interpretation_review_record_set,
 )
-from app.rule_packs.editorial_interpretation_review_hashes import (
+from app.api.rule_packs.editorial_interpretation_review_hashes import (
     editorial_interpretation_review_decision_projection,
     editorial_interpretation_review_packet_projection,
     editorial_interpretation_review_record_set_projection,
@@ -87,7 +87,7 @@ def test_source_digest_change_invalidates_existing_decision_binding(tmp_path: Pa
     from app.models.editorial_interpretation_review import (
         EditorialInterpretationReviewPacketV1,
     )
-    from app.rule_packs.editorial_interpretation_review_hashes import (
+    from app.api.rule_packs.editorial_interpretation_review_hashes import (
         editorial_interpretation_review_packet_record_sha256,
     )
 

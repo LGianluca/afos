@@ -9,9 +9,9 @@ from collections.abc import Iterable
 from enum import StrEnum
 from pathlib import Path
 
-from app.application.pre_eligibility import load_server_controlled_legacy_registry
+from app.services.pre_eligibility import load_server_controlled_legacy_registry
 from app.models.release_registry import RulePackReleaseRegistryV0
-from app.rule_packs.release_registry_governance import (
+from app.api.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryV1,
     load_server_controlled_governed_registry,
 )

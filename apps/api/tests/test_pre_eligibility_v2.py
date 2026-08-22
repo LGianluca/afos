@@ -221,7 +221,7 @@ def test_v2_hostile_configured_provider_remains_static_500(tmp_path, monkeypatch
 def test_v2_sensitive_resolver_workflow_and_serializer_failures_are_sanitized(
     tmp_path, monkeypatch
 ) -> None:
-    import app.application.pre_eligibility as service
+    import app.services.pre_eligibility as service
     import app.workflows.governed_pre_eligibility as workflow
 
     registry_root = tmp_path / "registry"

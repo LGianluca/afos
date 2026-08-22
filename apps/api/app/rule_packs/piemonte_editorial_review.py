@@ -28,13 +28,13 @@ from app.models.editorial_review import (
     EditorialReviewRecordSetV0,
     EditorialReviewSourceReferenceV0,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rule_packs import (
     DraftRulePackManifest,
     DraftRulePackValidation,
     EditorialRule,
 )
 from app.models.rules import LifecycleStatus
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.canonical import (
     editorial_rule_projection,
     manifest_projection,
@@ -107,13 +107,9 @@ def evaluate_piemonte_editorial_review(
     if type(packet) is not EditorialReviewPacketV0:
         return _blocked_record_set(EditorialReviewFindingCode.INPUT_PACKET_INCOHERENT)
     if type(decisions) is not tuple or len(decisions) != EXPECTED_INTERPRETATION_COUNT:
-        return _blocked_record_set(
-            EditorialReviewFindingCode.DECISION_CATALOG_INCOHERENT
-        )
+        return _blocked_record_set(EditorialReviewFindingCode.DECISION_CATALOG_INCOHERENT)
     if not _metadata_valid(record_set_id, recorded_at, recorded_by):
-        return _blocked_record_set(
-            EditorialReviewFindingCode.RECORD_SET_METADATA_INVALID
-        )
+        return _blocked_record_set(EditorialReviewFindingCode.RECORD_SET_METADATA_INVALID)
     try:
         trusted_packet = EditorialReviewPacketV0.model_validate_json(
             packet.model_dump_json(warnings="error")
@@ -122,23 +118,15 @@ def evaluate_piemonte_editorial_review(
         return _blocked_record_set(EditorialReviewFindingCode.INPUT_PACKET_INCOHERENT)
     try:
         if any(type(item) is not EditorialReviewDecisionV0 for item in decisions):
-            return _blocked_record_set(
-                EditorialReviewFindingCode.DECISION_CATALOG_INCOHERENT
-            )
+            return _blocked_record_set(EditorialReviewFindingCode.DECISION_CATALOG_INCOHERENT)
         trusted_decisions = tuple(
-            EditorialReviewDecisionV0.model_validate_json(
-                item.model_dump_json(warnings="error")
-            )
+            EditorialReviewDecisionV0.model_validate_json(item.model_dump_json(warnings="error"))
             for item in decisions
         )
     except Exception:
-        return _blocked_record_set(
-            EditorialReviewFindingCode.DECISION_CATALOG_INCOHERENT
-        )
+        return _blocked_record_set(EditorialReviewFindingCode.DECISION_CATALOG_INCOHERENT)
     if not _decision_catalog_valid(trusted_packet, trusted_decisions, recorded_at):
-        return _blocked_record_set(
-            EditorialReviewFindingCode.DECISION_BINDING_MISMATCH
-        )
+        return _blocked_record_set(EditorialReviewFindingCode.DECISION_BINDING_MISMATCH)
     ordered = tuple(
         sorted(
             trusted_decisions,
@@ -146,9 +134,7 @@ def evaluate_piemonte_editorial_review(
         )
     )
     try:
-        approve_count = sum(
-            item.decision is EditorialReviewDecision.APPROVE for item in ordered
-        )
+        approve_count = sum(item.decision is EditorialReviewDecision.APPROVE for item in ordered)
         values = {
             "schema_version": "afos.editorial-review-record-set/v0",
             "editorial_review_contract_version": EDITORIAL_REVIEW_CONTRACT_VERSION,
@@ -163,7 +149,8 @@ def evaluate_piemonte_editorial_review(
         }
         digest = editorial_review_record_set_record_sha256(**values)
         record_set = EditorialReviewRecordSetV0(
-            **values, record_set_sha256=digest  # type: ignore[arg-type]
+            **values,
+            record_set_sha256=digest,  # type: ignore[arg-type]
         )
         record_set = EditorialReviewRecordSetV0.model_validate_json(
             record_set.model_dump_json(warnings="error")
@@ -249,9 +236,7 @@ def _validate_documents(
             ):
                 return None
         parsed_manifest = DraftRulePackManifest.model_validate(
-            parse_editorial_yaml(
-                document_map["manifest.yaml"].content, source_file="manifest.yaml"
-            )
+            parse_editorial_yaml(document_map["manifest.yaml"].content, source_file="manifest.yaml")
         )
         parsed_manifest = DraftRulePackManifest.model_validate_json(
             parsed_manifest.model_dump_json()
@@ -267,9 +252,9 @@ def _validate_documents(
         ):
             return None
         compiled_by_path = {item.source_file: item for item in draft.compiled_rules}
-        if len(compiled_by_path) != EXPECTED_INTERPRETATION_COUNT or set(
-            compiled_by_path
-        ) != set(rule_declarations):
+        if len(compiled_by_path) != EXPECTED_INTERPRETATION_COUNT or set(compiled_by_path) != set(
+            rule_declarations
+        ):
             return None
         for path, declaration in sorted(rule_declarations.items()):
             document = document_map[path]
@@ -304,9 +289,7 @@ def _validate_documents(
             ):
                 return None
         for path, declaration in sorted(test_declarations.items()):
-            if not hmac.compare_digest(
-                declaration.source_sha256, document_map[path].source_sha256
-            ):
+            if not hmac.compare_digest(declaration.source_sha256, document_map[path].source_sha256):
                 return None
         pack_semantic = draft.report.pack_semantic_sha256
         return (
@@ -334,8 +317,7 @@ def _build_packet(
     if manifest is None or draft.report.pack_semantic_sha256 is None:
         raise ValueError("draft is incomplete")
     compiled_by_interpretation = {
-        (item.interpretation_id, item.interpretation_version): item
-        for item in draft.compiled_rules
+        (item.interpretation_id, item.interpretation_version): item for item in draft.compiled_rules
     }
     if len(compiled_by_interpretation) != EXPECTED_INTERPRETATION_COUNT:
         raise ValueError("compiled interpretation catalog is incomplete")
@@ -419,7 +401,8 @@ def _build_packet(
     }
     digest = editorial_review_packet_record_sha256(**values)
     return EditorialReviewPacketV0(
-        **values, packet_sha256=digest  # type: ignore[arg-type]
+        **values,
+        packet_sha256=digest,  # type: ignore[arg-type]
     )
 
 
@@ -429,12 +412,11 @@ def _decision_catalog_valid(
     recorded_at: str,
 ) -> bool:
     try:
-        keys = tuple(
-            (item.interpretation_id, item.interpretation_version) for item in decisions
-        )
-        if len(set(keys)) != EXPECTED_INTERPRETATION_COUNT or len(
-            {item.decision_record_id for item in decisions}
-        ) != EXPECTED_INTERPRETATION_COUNT:
+        keys = tuple((item.interpretation_id, item.interpretation_version) for item in decisions)
+        if (
+            len(set(keys)) != EXPECTED_INTERPRETATION_COUNT
+            or len({item.decision_record_id for item in decisions}) != EXPECTED_INTERPRETATION_COUNT
+        ):
             return False
         snapshots = {
             (item.interpretation_id, item.interpretation_version): item

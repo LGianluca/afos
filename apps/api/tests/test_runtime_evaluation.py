@@ -13,7 +13,7 @@ from rule_pack_builders import (
     valid_evidence,
 )
 
-import app.rule_packs.runtime_evaluation as runtime
+import app.api.rule_packs.runtime_evaluation as runtime
 from app.models.rules import AggregateResult, EvaluationContext, FactSet, RuleResult
 from app.models.runtime_evaluation import (
     MAX_RUNTIME_EVIDENCE_IDS,
@@ -22,7 +22,7 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationBlockingReasonCode,
     RuntimeEvaluationStatus,
 )
-from app.rule_packs import evaluate_executable_rule_pack
+from app.api.rule_packs import evaluate_executable_rule_pack
 from app.rules import engine
 
 
@@ -963,7 +963,7 @@ def test_exact_observation_and_evidence_limit_is_allowed(facts: FactSet) -> None
 
 
 def test_outer_hash_recalculation_cannot_hide_incoherent_entry() -> None:
-    from app.rule_packs.release_hashes import (
+    from app.api.rule_packs.release_hashes import (
         executable_rule_catalog_sha256,
         executable_rule_pack_sha256,
         executable_rule_sha256,
@@ -1004,10 +1004,10 @@ def test_runtime_module_has_no_io_or_upstream_orchestration_dependencies() -> No
 
 
 def test_runtime_does_not_replay_upstream_workflows(monkeypatch) -> None:
-    import app.rule_packs.approval as approval
-    import app.rule_packs.publication_policy as policy
-    import app.rule_packs.release as release
-    import app.rule_packs.runner as runner
+    import app.api.rule_packs.approval as approval
+    import app.api.rule_packs.publication_policy as policy
+    import app.api.rule_packs.release as release
+    import app.api.rule_packs.runner as runner
 
     marker = "UPSTREAM-WORKFLOW-MUST-NOT-RUN"
 

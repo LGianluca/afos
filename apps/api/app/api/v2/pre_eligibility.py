@@ -5,14 +5,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
-from app.api.shared.errors import SECURITY_HEADERS, ApiError, error_response
-from app.api.shared.request import parse_restricted_json_object
+from app.api.lib.errors import SECURITY_HEADERS, ApiError, error_response
+from app.api.lib.request import parse_restricted_json_object
 from app.api.v2.dependencies import GovernedRegistryProvider
 from app.api.v2.errors import map_error
 from app.api.v2.policy import DEPRECATED, ROUTE_PREFIX
 from app.api.v2.schemas import GovernedPreEligibilityApiRequest, GovernedPreEligibilityResponse
-from app.application.errors import ApplicationUnavailableError, ApplicationValidationError
-from app.application.pre_eligibility import execute_governed_pre_eligibility
+from app.services.errors import ApplicationUnavailableError, ApplicationValidationError
+from app.services.pre_eligibility import execute_governed_pre_eligibility
 
 
 async def _create(

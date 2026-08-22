@@ -21,6 +21,7 @@ from app.models.publication_policy import (
     blocking_finding_sort_key,
     evaluate_policy_violations,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.runner import (
     CandidateRuleIdentity,
     CandidateSuiteIdentity,
@@ -28,7 +29,6 @@ from app.models.runner import (
     TestCaseKind,
     TestRunReport,
 )
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
 )
@@ -50,9 +50,7 @@ def evaluate_publication_policy(
         return _blocked(PublicationPolicyBlockingReasonCode.EVALUATION_METADATA_INVALID)
 
     try:
-        validated_candidate = PublicationCandidate.model_validate_json(
-            candidate.model_dump_json()
-        )
+        validated_candidate = PublicationCandidate.model_validate_json(candidate.model_dump_json())
     except Exception:  # noqa: BLE001 - untrusted public boundary is sanitized
         return _blocked(PublicationPolicyBlockingReasonCode.INPUT_CANDIDATE_INCOHERENT)
     try:
@@ -106,11 +104,10 @@ def evaluate_publication_policy(
         }
         digest = publication_policy_evaluation_record_sha256(**values)
         evaluation = PublicationPolicyEvaluation(
-            **values, policy_evaluation_sha256=digest  # type: ignore[arg-type]
+            **values,
+            policy_evaluation_sha256=digest,  # type: ignore[arg-type]
         )
-        evaluation = PublicationPolicyEvaluation.model_validate_json(
-            evaluation.model_dump_json()
-        )
+        evaluation = PublicationPolicyEvaluation.model_validate_json(evaluation.model_dump_json())
         return PublicationPolicyOutcome(
             status=PublicationPolicyOutcomeStatus.COMPLETED,
             evaluation=evaluation,
@@ -120,9 +117,7 @@ def evaluate_publication_policy(
         return _blocked(PublicationPolicyBlockingReasonCode.POLICY_EVALUATION_BUILD_FAILED)
 
 
-def _metadata_valid(
-    evaluation_id: object, evaluated_at: object, evaluated_by: object
-) -> bool:
+def _metadata_valid(evaluation_id: object, evaluated_at: object, evaluated_by: object) -> bool:
     if not isinstance(evaluation_id, str) or IDENTIFIER_RE.fullmatch(evaluation_id) is None:
         return False
     if not isinstance(evaluated_by, str) or IDENTIFIER_RE.fullmatch(evaluated_by) is None:
@@ -217,8 +212,7 @@ def _build_evidence(report: TestRunReport) -> PublicationPolicyEvidenceSnapshot:
         direct = tuple(
             item
             for item in report.rule_case_results
-            if (item.rule_id, item.rule_version)
-            == (identity.rule_id, identity.rule_version)
+            if (item.rule_id, item.rule_version) == (identity.rule_id, identity.rule_version)
         )
         per_rule.append(
             PublicationPolicyRuleEvidence(

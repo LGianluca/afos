@@ -17,7 +17,7 @@ from app.api.composition import (
     PROJECT_RUNTIME_STATE_KEY,
     create_app,
 )
-from app.application.authentication import AuthenticationService
+from app.services.authentication import AuthenticationService
 from app.db.runtime import DatabaseRuntime
 
 StarletteDeprecationWarning = getattr(

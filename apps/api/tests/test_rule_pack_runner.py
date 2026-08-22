@@ -23,7 +23,7 @@ from app.models.runner import (
     TestRunOutcomeStatus,
     TestRunReportStatus,
 )
-from app.rule_packs import run_candidate_tests
+from app.api.rule_packs import run_candidate_tests
 
 
 def execute(candidate, **changes):
@@ -367,7 +367,7 @@ def test_runner_rejects_valid_candidate_with_101_rules_before_evaluation(
         called = True
         raise AssertionError("evaluate_rule must not be called")
 
-    monkeypatch.setattr("app.rule_packs.runner.evaluate_rule", forbidden)
+    monkeypatch.setattr("app.api.rule_packs.runner.evaluate_rule", forbidden)
     outcome = execute(candidate)
     assert outcome.status is TestRunOutcomeStatus.BLOCKED
     assert outcome.test_report is None
@@ -394,7 +394,7 @@ def test_unexpected_engine_error_is_sanitized_without_partial_report(
     def fail(*args, **kwargs):
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.rule_packs.runner.evaluate_rule", fail)
+    monkeypatch.setattr("app.api.rule_packs.runner.evaluate_rule", fail)
     outcome = execute(prepared_candidate(tmp_path / "pack"))
     assert outcome.status is TestRunOutcomeStatus.BLOCKED
     assert outcome.test_report is None
@@ -414,7 +414,7 @@ def test_temporary_conversion_failure_is_sanitized(
     def fail(*args, **kwargs):
         raise ValidationError.from_exception_data("secret", [])
 
-    monkeypatch.setattr("app.rule_packs.runner.Rule.model_validate_json", fail)
+    monkeypatch.setattr("app.api.rule_packs.runner.Rule.model_validate_json", fail)
     outcome = execute(candidate)
     assert outcome.test_report is None
     assert outcome.blocking_findings[0].reason_code is (
@@ -428,7 +428,7 @@ def test_report_build_failure_is_sanitized(tmp_path: Path, monkeypatch: pytest.M
     def fail(*args, **kwargs):
         raise RuntimeError(marker)
 
-    monkeypatch.setattr("app.rule_packs.runner._completed", fail)
+    monkeypatch.setattr("app.api.rule_packs.runner._completed", fail)
     outcome = execute(prepared_candidate(tmp_path / "pack"))
     assert outcome.test_report is None
     assert marker not in outcome.model_dump_json()

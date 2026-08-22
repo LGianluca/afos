@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from app.models.publication_readiness import PublicationReadinessStatus
-from app.models.test import EditorialRuleTestSuiteV0
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
 from app.rule_packs import (
     load_declared_candidate_documents,
     parse_editorial_yaml,
@@ -53,9 +53,7 @@ def main(argv: tuple[str, ...] | None = None) -> int:
         assert draft.manifest is not None
         suites = tuple(
             EditorialRuleTestSuiteV0.model_validate(
-                parse_editorial_yaml(
-                    document_map[declaration.path], source_file=declaration.path
-                )
+                parse_editorial_yaml(document_map[declaration.path], source_file=declaration.path)
             )
             for declaration in draft.manifest.test_vector_files
         )
@@ -79,10 +77,7 @@ def main(argv: tuple[str, ...] | None = None) -> int:
             sort_keys=True,
             separators=(",", ":"),
         )
-        ready = (
-            outcome.bundle.status
-            is PublicationReadinessStatus.READY_FOR_HUMAN_REVIEW
-        )
+        ready = outcome.bundle.status is PublicationReadinessStatus.READY_FOR_HUMAN_REVIEW
     except Exception:
         print("piemonte publication readiness input error", file=sys.stderr)
         return 1

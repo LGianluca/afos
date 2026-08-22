@@ -35,9 +35,7 @@ class _StaticArgumentParser(argparse.ArgumentParser):
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _StaticArgumentParser(
-        prog="python -m app.rule_packs.piemonte_editorial_review_cli"
-    )
+    parser = _StaticArgumentParser(prog="python -m app.rule_packs.piemonte_editorial_review_cli")
     commands = parser.add_subparsers(dest="command", required=True)
     packet = commands.add_parser("packet")
     packet.add_argument("--pack-root", type=Path, required=True)

@@ -22,8 +22,8 @@ from app.models.release_governance import (
     PublicationReleaseOutcomeV1,
     RulePackReleaseV1,
 )
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rules import BindingLevel, LifecycleStatus
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.iperammortamento_publication_approval import (
     IperammortamentoPublicationApprovalOutcomeV1,
     approval_outcome_sha256,

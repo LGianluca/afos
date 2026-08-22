@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-import app.rule_packs.iperammortamento_runner as runner_boundary
-import app.rule_packs.iperammortamento_runner_cli as runner_cli
+import app.api.rule_packs.iperammortamento_runner as runner_boundary
+import app.api.rule_packs.iperammortamento_runner_cli as runner_cli
 from app.models.candidate import CandidatePreparationOutcome, PublicationCandidate
 from app.models.rules import EvaluationContext, RuleResult
 from app.models.runner import (
@@ -27,14 +27,14 @@ from app.models.runner import (
     TestRunReportStatus,
     build_coverage,
 )
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.candidate_hashes import artifact_set_sha256, candidate_record_sha256
-from app.rule_packs.canonical import editorial_rule_projection, semantic_sha256
-from app.rule_packs.iperammortamento_candidate_snapshot import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.candidate_hashes import artifact_set_sha256, candidate_record_sha256
+from app.api.rule_packs.canonical import editorial_rule_projection, semantic_sha256
+from app.api.rule_packs.iperammortamento_candidate_snapshot import (
     build_iperammortamento_candidate_snapshot,
     validate_iperammortamento_candidate_snapshot_outcome,
 )
-from app.rule_packs.iperammortamento_runner import (
+from app.api.rule_packs.iperammortamento_runner import (
     IperammortamentoRunnerEnvelope,
     IperammortamentoRunnerError,
     IperammortamentoRunnerReasonCode,
@@ -43,13 +43,13 @@ from app.rule_packs.iperammortamento_runner import (
     execution_vector_sha256,
     run_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_sha256 as report_sha256,
 )
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.validator import validate_draft_rule_pack
 from app.rules.engine import aggregate_results
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
@@ -1032,7 +1032,7 @@ def test_real_subprocess_pipe_candidate_cli_to_runner_cli() -> None:
         [
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_candidate_snapshot_cli",
+            "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
             *_candidate_cli_args(),
         ],
         cwd=REPOSITORY_ROOT,
@@ -1044,7 +1044,7 @@ def test_real_subprocess_pipe_candidate_cli_to_runner_cli() -> None:
             [
                 sys.executable,
                 "-m",
-                "app.rule_packs.iperammortamento_runner_cli",
+                "app.api.rule_packs.iperammortamento_runner_cli",
                 *_runner_cli_args(),
             ],
             cwd=REPOSITORY_ROOT,

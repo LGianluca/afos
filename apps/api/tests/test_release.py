@@ -15,7 +15,7 @@ from rule_pack_builders import (
     valid_publication_policy,
 )
 
-import app.rule_packs.release as release_module
+import app.api.rule_packs.release as release_module
 from app.models.approval import (
     ApprovalAttestationV0,
     ApprovalDecision,
@@ -36,15 +36,15 @@ from app.models.release import (
 )
 from app.models.rules import BindingLevel, LifecycleStatus
 from app.models.runner import TestRunReport
-from app.rule_packs import build_publication_release, evaluate_approval_record
-from app.rule_packs.approval_hashes import (
+from app.api.rule_packs import build_publication_release, evaluate_approval_record
+from app.api.rule_packs.approval_hashes import (
     approval_attestation_record_sha256,
     approval_record_record_sha256,
 )
-from app.rule_packs.publication_policy_hashes import (
+from app.api.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_record_sha256 as compute_test_report_record_sha256,
 )
 
@@ -557,7 +557,7 @@ def test_valid_candidate_and_report_with_different_catalogs_block_before_promoti
 
 def test_release_boundary_does_not_call_rule_engine_or_runner(tmp_path, monkeypatch):
     import app.models.runner as runner_models
-    import app.rule_packs.runner as runner
+    import app.api.rule_packs.runner as runner
     import app.rules.engine as engine
 
     chain = _chain(tmp_path)

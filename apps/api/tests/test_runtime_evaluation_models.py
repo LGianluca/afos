@@ -19,7 +19,7 @@ from app.models.runtime_evaluation import (
     RuntimeEvaluationReport,
     RuntimeEvaluationStatus,
 )
-from app.rule_packs import evaluate_executable_rule_pack
+from app.api.rule_packs import evaluate_executable_rule_pack
 
 
 def _report() -> RuntimeEvaluationReport:

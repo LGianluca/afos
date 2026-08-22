@@ -8,9 +8,9 @@ from typing import Literal
 from fastapi.responses import JSONResponse
 from pydantic import Field, model_validator
 
-from app.api.shared.errors import SECURITY_HEADERS
-from app.api.shared.request import RequestFailure, RequestFailureCode
-from app.application.intake import (
+from app.api.lib.errors import SECURITY_HEADERS
+from app.api.lib.request import RequestFailure, RequestFailureCode
+from app.services.intake import (
     IntakeAuthorizationDeniedError,
     IntakeConflictError,
     IntakeNotFoundError,

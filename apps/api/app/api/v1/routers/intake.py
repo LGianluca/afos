@@ -9,10 +9,10 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
-from app.api.shared.errors import SECURITY_HEADERS
-from app.api.shared.request import RequestFailure, RequestFailureCode, parse_restricted_json_object
-from app.api.v1.auth import SESSION_COOKIE_NAME
-from app.api.v1.auth_errors import AuthApiError, auth_error_response
+from app.api.lib.errors import SECURITY_HEADERS
+from app.api.lib.request import RequestFailure, RequestFailureCode, parse_restricted_json_object
+from app.api.v1.routers.auth import SESSION_COOKIE_NAME
+from app.api.v1errors.auth import AuthApiError, auth_error_response
 from app.api.v1.errors.intake import IntakeApiError, intake_error_response
 from app.api.v1.schemas.intake import (
     CreateDossierRequest,
@@ -25,14 +25,14 @@ from app.api.v1.schemas.intake import (
     RegisterDocumentRequest,
     UpdateDossierRequest,
 )
-from app.application.authentication import AuthenticationRequiredError, AuthenticationService
-from app.application.intake import (
+from app.services.authentication import AuthenticationRequiredError, AuthenticationService
+from app.services.intake import (
     DocumentRecord,
     DossierRecord,
     IntakeService,
     IntakeValidationError,
 )
-from app.application.tenancy import Actor
+from app.services.tenancy import Actor
 from app.persistence.errors import PersistenceUnavailableError
 
 

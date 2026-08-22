@@ -15,12 +15,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.application.projects import (
+from app.services.projects import (
     ProjectConflictError,
     ProjectRecord,
     ProjectStatus,
 )
-from app.application.tenancy import (
+from app.services.tenancy import (
     OrganizationRole,
     OrganizationStatus,
     WorkspaceStatus,

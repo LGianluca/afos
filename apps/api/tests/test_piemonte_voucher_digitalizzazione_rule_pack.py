@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.models.test import EditorialRuleTestSuiteV0
-from app.rule_packs import (
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0
+from app.api.rule_packs import (
     IssueCode,
     IssueSeverity,
     inspect_rule_pack_root,

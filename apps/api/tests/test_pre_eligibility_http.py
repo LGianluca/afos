@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 from pre_eligibility_api_builders import api_json, api_registry, maximal_api_envelope
 from release_registry_builders import registry, registry_entry
 
-from app.api.shared.request import MAX_API_REQUEST_BYTES
+from app.api.lib.request import MAX_API_REQUEST_BYTES
 from app.api.v1.pre_eligibility import create_pre_eligibility_router
-from app.api.v1.registry_provider import StaticRegistryProvider
+from app.api.v1.routers.registry_provider import StaticRegistryProvider
 from app.main import create_app
 from app.models.release_registry import RulePackReleaseActivationStatus
 
@@ -91,7 +91,7 @@ def test_application_service_exception_is_static_internal_error(monkeypatch):
 def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import app.application.pre_eligibility as service
+    import app.services.pre_eligibility as service
     import app.workflows.registry_backed_pre_eligibility as workflow
 
     marker = "C:/private/resolver-or-serializer-marker.json"
@@ -119,7 +119,7 @@ def test_sensitive_resolver_and_application_serializer_failures_are_sanitized(
 
 
 def test_application_service_foreign_subclass_and_constructed_outputs_are_500(monkeypatch):
-    import app.application.pre_eligibility as service
+    import app.services.pre_eligibility as service
     from app.api.v1.schemas import PreEligibilityApiRequest
     from app.models.registry_backed_pre_eligibility import (
         RegistryBackedPreEligibilityOutcome,

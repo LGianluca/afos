@@ -9,14 +9,14 @@ import pytest
 from fastapi import FastAPI
 from starlette import exceptions as starlette_exceptions
 
-from app.api.auth_config import (
+from app.api.lib.auth_config import (
     AuthenticationConfigurationError,
     authentication_settings_from_env,
 )
 from app.api.composition import create_app
-from app.api.v1.auth import create_authentication_router
-from app.api.v1.auth_schemas import LoginRequest, RegistrationRequest
-from app.application.authentication import (
+from app.api.v1.routers.auth import create_authentication_router
+from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
+from app.services.authentication import (
     AuthenticatedUser,
     AuthenticationFailedError,
     AuthenticationRequiredError,

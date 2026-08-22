@@ -8,27 +8,27 @@ import pytest
 import test_release_registry_governance as registry_tests
 
 from app.models.approval_governance import AssuranceLevel, GovernanceProfile
-from app.rule_packs.release_registry_activation_v2 import (
+from app.api.rule_packs.release_registry_activation_v2 import (
     RegistryActivationBlockingReasonV1,
     RegistryActivationStatusV1,
     RulePackReleaseActivationRecordV1,
     activate_governed_registry_entry_v2,
 )
-from app.rule_packs.release_registry_governance import (
+from app.api.rule_packs.release_registry_governance import (
     RulePackReleaseRegistryEntryV2,
     RulePackReleaseRegistryV2,
     build_governed_registry_genesis_v2,
     registry_entry_v2_record_sha256,
     registry_v2_record_sha256,
 )
-from app.rule_packs.release_registry_loader_v2 import (
+from app.api.rule_packs.release_registry_loader_v2 import (
     MAX_SERIALIZED_REGISTRY_BYTES_V2,
     GovernedRegistryV2LoaderError,
     GovernedRegistryV2LoaderReason,
     load_governed_registry_v2_json,
     preflight_governed_registry_v2,
 )
-from app.rule_packs.release_registry_resolution_v2 import (
+from app.api.rule_packs.release_registry_resolution_v2 import (
     RulePackReleaseNotFoundReasonV2,
     RulePackReleaseResolutionBlockingReasonV2,
     RulePackReleaseResolutionStatusV2,
@@ -319,7 +319,7 @@ def test_typed_preflight_rejects_a_foreign_graph_type() -> None:
 def test_typed_preflight_propagates_control_flow_exceptions(
     source_registry, monkeypatch, signal
 ) -> None:
-    import app.rule_packs.release_registry_loader_v2 as loader
+    import app.api.rule_packs.release_registry_loader_v2 as loader
 
     calls = 0
 
@@ -335,7 +335,7 @@ def test_typed_preflight_propagates_control_flow_exceptions(
 
 
 def test_loader_byte_limit_is_inclusive(source_registry, monkeypatch) -> None:
-    import app.rule_packs.release_registry_loader_v2 as loader
+    import app.api.rule_packs.release_registry_loader_v2 as loader
 
     payload = source_registry.model_dump_json().encode()
     monkeypatch.setattr(loader, "MAX_SERIALIZED_REGISTRY_BYTES_V2", len(payload))

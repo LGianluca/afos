@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from app.models.test import (
+from app.models.rule_pack_test import (
     EditorialAggregateTestCase,
     EditorialFactSet,
     EditorialRuleTestCase,
     EditorialRuleTestSuiteV0,
     EditorialTestSuite,
 )
-from app.rule_packs.canonical import canonicalize_semantic_projection
+from app.api.rule_packs.canonical import canonicalize_semantic_projection
 
 if TYPE_CHECKING:
     from app.models.candidate import (

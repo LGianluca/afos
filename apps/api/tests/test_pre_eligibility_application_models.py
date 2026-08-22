@@ -19,10 +19,10 @@ from app.models.pre_eligibility_dossier import (
     MAX_MARKDOWN_BYTES,
     DossierScopeAndLimitations,
 )
-from app.rule_packs.pre_eligibility_dossier_markdown import (
+from app.api.rule_packs.pre_eligibility_dossier_markdown import (
     render_pre_eligibility_dossier_markdown,
 )
-from app.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
+from app.api.rule_packs.pre_eligibility_evaluation import evaluate_pre_eligibility_case
 from app.workflows.pre_eligibility import execute_pre_eligibility_workflow
 
 

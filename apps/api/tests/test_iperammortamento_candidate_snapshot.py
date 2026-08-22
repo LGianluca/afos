@@ -10,29 +10,29 @@ from pathlib import Path
 
 import pytest
 
-import app.rule_packs.iperammortamento_candidate_snapshot as workflow
-import app.rule_packs.iperammortamento_candidate_snapshot_cli as cli_module
+import app.api.rule_packs.iperammortamento_candidate_snapshot as workflow
+import app.api.rule_packs.iperammortamento_candidate_snapshot_cli as cli_module
 from app.models.candidate import (
     CandidateBoundaryStatus,
     CandidatePreparationOutcome,
     CandidatePreparationStatus,
     CandidateSuiteKind,
 )
-from app.models.rule_packs import IssueCode, SourceVerificationStatus
+from app.api.models.rule_packs import IssueCode, SourceVerificationStatus
 from app.models.rules import ExtractionMethod
-from app.rule_packs import load_declared_candidate_documents, validate_draft_rule_pack
-from app.rule_packs.iperammortamento_candidate_snapshot import (
+from app.api.rule_packs import load_declared_candidate_documents, validate_draft_rule_pack
+from app.api.rule_packs.iperammortamento_candidate_snapshot import (
     CandidateSnapshotInputCode,
     IperammortamentoCandidateSnapshotError,
     build_iperammortamento_candidate_snapshot,
 )
-from app.rule_packs.iperammortamento_candidate_snapshot_cli import (
+from app.api.rule_packs.iperammortamento_candidate_snapshot_cli import (
     STATIC_ERROR,
 )
-from app.rule_packs.iperammortamento_candidate_snapshot_cli import (
+from app.api.rule_packs.iperammortamento_candidate_snapshot_cli import (
     main as cli_main,
 )
-from app.rule_packs.loader import LoadedEditorialDocument
+from app.api.rule_packs.loader import LoadedEditorialDocument
 
 PACK_ROOT = (
     Path(__file__).resolve().parents[3]
@@ -593,7 +593,7 @@ def test_candidate_core_is_called_once_and_runner_is_never_called(monkeypatch) -
         calls["runner"] += 1
         raise AssertionError("runner must not be called")
 
-    import app.rule_packs.runner as runner_module
+    import app.api.rule_packs.runner as runner_module
 
     monkeypatch.setattr(workflow, "prepare_candidate", counted_prepare)
     monkeypatch.setattr(runner_module, "run_candidate_tests", forbidden_runner)
@@ -648,7 +648,7 @@ def test_cli_runs_as_real_module_subprocess() -> None:
         [
             sys.executable,
             "-m",
-            "app.rule_packs.iperammortamento_candidate_snapshot_cli",
+            "app.api.rule_packs.iperammortamento_candidate_snapshot_cli",
             *cli_args(),
         ],
         cwd=REPOSITORY_ROOT,

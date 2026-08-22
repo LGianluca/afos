@@ -91,9 +91,7 @@ def validate_draft_rule_pack(
             )
         )
     except EditorialBoundaryError as exc:
-        issues.append(
-            _issue(exc.code, IssueSeverity.ERROR, exc.source_file, exc.safe_message)
-        )
+        issues.append(_issue(exc.code, IssueSeverity.ERROR, exc.source_file, exc.safe_message))
         return _result(
             issues,
             artifacts,
@@ -136,8 +134,7 @@ def validate_draft_rule_pack(
         or manifest.binding_level is not BindingLevel.UNVALIDATED
     )
     if not manifest_supported and not any(
-        issue.issue_code is IssueCode.NON_DRAFT_ARTIFACT_UNSUPPORTED
-        for issue in issues
+        issue.issue_code is IssueCode.NON_DRAFT_ARTIFACT_UNSUPPORTED for issue in issues
     ):
         issues.append(
             _issue(
@@ -198,9 +195,7 @@ def validate_draft_rule_pack(
                 max_bytes=limits.test_vector_bytes,
             )
         except EditorialBoundaryError as exc:
-            issues.append(
-                _issue(exc.code, IssueSeverity.ERROR, exc.source_file, exc.safe_message)
-            )
+            issues.append(_issue(exc.code, IssueSeverity.ERROR, exc.source_file, exc.safe_message))
             continue
         artifacts.append(
             ArtifactDigest(
@@ -270,9 +265,7 @@ def _validate_rule_declaration(
         loaded = load_editorial_document(
             root, declaration.path, limits, max_bytes=limits.rule_bytes
         )
-        raw_rule = parse_editorial_yaml(
-            loaded.content, source_file=declaration.path, limits=limits
-        )
+        raw_rule = parse_editorial_yaml(loaded.content, source_file=declaration.path, limits=limits)
         raw_rule_unsupported = not _is_raw_draft_unvalidated(raw_rule)
         if raw_rule_unsupported:
             issues.append(
@@ -303,9 +296,7 @@ def _validate_rule_declaration(
         )
         return None
 
-    _check_expected_hash(
-        declaration.source_sha256, loaded.source_sha256, declaration.path, issues
-    )
+    _check_expected_hash(declaration.source_sha256, loaded.source_sha256, declaration.path, issues)
 
     if raw_rule_unsupported or (
         editorial_rule.lifecycle_status is not LifecycleStatus.DRAFT
@@ -396,16 +387,13 @@ def _validate_rule_declaration(
             )
         )
     if (
-        (
-            manifest.effective_from is not None
-            and editorial_rule.effective_from < manifest.effective_from
-        )
-        or (
-            manifest.effective_to is not None
-            and (
-                editorial_rule.effective_to is None
-                or editorial_rule.effective_to > manifest.effective_to
-            )
+        manifest.effective_from is not None
+        and editorial_rule.effective_from < manifest.effective_from
+    ) or (
+        manifest.effective_to is not None
+        and (
+            editorial_rule.effective_to is None
+            or editorial_rule.effective_to > manifest.effective_to
         )
     ):
         issues.append(
@@ -708,9 +696,7 @@ def _result(
     original_errors = sum(issue.severity is IssueSeverity.ERROR for issue in issues)
     ordered_issues = _limit_issues(issues, limits.max_issues)
     unique_artifacts = {artifact.source_file: artifact for artifact in artifacts}
-    ordered_artifacts = tuple(
-        sorted(unique_artifacts.values(), key=lambda item: item.source_file)
-    )
+    ordered_artifacts = tuple(sorted(unique_artifacts.values(), key=lambda item: item.source_file))
     errors = sum(issue.severity is IssueSeverity.ERROR for issue in ordered_issues)
     warnings = sum(issue.severity is IssueSeverity.WARNING for issue in ordered_issues)
     pack_hash = None
@@ -754,10 +740,7 @@ def _safe_identity(raw: dict[str, object] | None, field: str) -> str | None:
 
 
 def _is_raw_draft_unvalidated(raw: dict[str, object]) -> bool:
-    return (
-        raw.get("lifecycle_status") == "DRAFT"
-        and raw.get("binding_level") == "UNVALIDATED"
-    )
+    return raw.get("lifecycle_status") == "DRAFT" and raw.get("binding_level") == "UNVALIDATED"
 
 
 def _validate_raw_declaration_paths(
@@ -804,17 +787,13 @@ def _validate_raw_declaration_paths(
                 )
 
 
-def _limit_issues(
-    issues: list[ValidationIssue], max_issues: int
-) -> tuple[ValidationIssue, ...]:
+def _limit_issues(issues: list[ValidationIssue], max_issues: int) -> tuple[ValidationIssue, ...]:
     ordered = tuple(sorted(issues, key=issue_sort_key))
     was_truncated = isinstance(issues, _IssueCollector) and issues.was_truncated
     if len(ordered) <= max_issues and not was_truncated:
         return ordered
     publication = next(
-        issue
-        for issue in ordered
-        if issue.issue_code is IssueCode.PUBLICATION_GATE_NOT_EVALUATED
+        issue for issue in ordered if issue.issue_code is IssueCode.PUBLICATION_GATE_NOT_EVALUATED
     )
     candidates = [issue for issue in ordered if issue is not publication]
     limit_issue = _issue(

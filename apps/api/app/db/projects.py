@@ -11,16 +11,16 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.application.projects import (
+from app.services.projects import (
     ProjectConflictError,
     ProjectNotFoundError,
     ProjectRecord,
     ProjectService,
 )
-from app.application.projects import (
+from app.services.projects import (
     ProjectStatus as ApplicationProjectStatus,
 )
-from app.application.tenancy import WorkspaceAccess, WorkspaceRecord
+from app.services.tenancy import WorkspaceAccess, WorkspaceRecord
 from app.db.models.projects import Project
 from app.db.models.projects import ProjectStatus as DatabaseProjectStatus
 from app.db.models.tenancy import (

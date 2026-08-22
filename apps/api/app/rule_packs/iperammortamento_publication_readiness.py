@@ -20,9 +20,9 @@ from app.models.publication_policy import (
     PublicationPolicyV0,
 )
 from app.models.publication_readiness import PublicationReadinessStatus
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.models.rules import AggregateReasonCode, AggregateState, ReasonCode, RuleState
 from app.models.runner import TestRunReport, TestRunReportStatus
-from app.models.test import validate_utc_timestamp
 from app.rule_packs.candidate_hashes import domain_sha256
 from app.rule_packs.iperammortamento_runner import (
     EXPECTED_ARTIFACT_SET_SHA256,

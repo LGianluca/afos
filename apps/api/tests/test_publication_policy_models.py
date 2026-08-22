@@ -23,8 +23,8 @@ from app.models.publication_policy import (
     PublicationPolicyV0,
     PublicationPolicyViolationCode,
 )
-from app.rule_packs import evaluate_publication_policy
-from app.rule_packs.publication_policy_hashes import (
+from app.api.rule_packs import evaluate_publication_policy
+from app.api.rule_packs.publication_policy_hashes import (
     publication_policy_evaluation_record_sha256,
     publication_policy_record_sha256,
 )

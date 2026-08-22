@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from editorial_interpretation_review_builders import write_manifest_only_pack
 
-import app.rule_packs.editorial_interpretation_review_packet_cli as cli
+import app.api.rule_packs.editorial_interpretation_review_packet_cli as cli
 from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewPacketV1,
 )
@@ -184,7 +184,7 @@ def test_packet_root_identity_race_and_hostile_hash_leak_nothing(
     assert captured.out == ""
     assert captured.err == cli.STATIC_ERROR + "\n"
 
-    import app.rule_packs.editorial_interpretation_review as workflow
+    import app.api.rule_packs.editorial_interpretation_review as workflow
 
     monkeypatch.setattr(cli, "_path_identity", lambda _path: original_identity)
     monkeypatch.setattr(

@@ -11,7 +11,7 @@ from rule_pack_builders import (
 
 from app.models.approval_governance import AssuranceLevel
 from app.models.runtime_evaluation import RuntimeEvaluationStatus
-from app.rule_packs.runtime_evaluation_governance import (
+from app.api.rule_packs.runtime_evaluation_governance import (
     RuntimeEvaluationReportV1,
     evaluate_executable_rule_pack_v1,
 )
@@ -49,7 +49,7 @@ def test_runtime_v1_rejects_legacy_pack() -> None:
 
 
 def test_runtime_v1_preflight_blocks_before_rule_engine(tmp_path, monkeypatch) -> None:
-    from app.rule_packs import runtime_evaluation_governance as governed_runtime
+    from app.api.rule_packs import runtime_evaluation_governance as governed_runtime
 
     candidate = prepared_candidate(tmp_path / "pack")
     report = completed_test_report(candidate)

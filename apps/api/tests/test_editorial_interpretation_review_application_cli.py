@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from editorial_interpretation_review_application_builders import application_inputs
 
-import app.rule_packs.editorial_interpretation_review_application_cli as cli
+import app.api.rule_packs.editorial_interpretation_review_application_cli as cli
 from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewOutcome,
 )

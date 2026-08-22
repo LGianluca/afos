@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from app.models.editorial_interpretation_review_application import (
     EditorialInterpretationReviewApplicationPlanV1,
 )
-from app.rule_packs.editorial_interpretation_review_application_hashes import (
+from app.api.rule_packs.editorial_interpretation_review_application_hashes import (
     editorial_interpretation_review_application_plan_projection,
     editorial_interpretation_review_application_plan_record_sha256,
 )

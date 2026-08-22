@@ -17,18 +17,18 @@ from app.models.editorial_interpretation_review import (
     EditorialInterpretationReviewSnapshotV1,
 )
 from app.models.rules import LifecycleStatus
-from app.rule_packs.candidate import load_declared_candidate_documents
-from app.rule_packs.editorial_interpretation_review import (
+from app.api.rule_packs.candidate import load_declared_candidate_documents
+from app.api.rule_packs.editorial_interpretation_review import (
     EditorialInterpretationReviewNotProducibleError,
     build_editorial_interpretation_review_packet,
     build_editorial_interpretation_review_record_set,
 )
-from app.rule_packs.editorial_interpretation_review_hashes import (
+from app.api.rule_packs.editorial_interpretation_review_hashes import (
     editorial_interpretation_review_packet_record_sha256,
     editorial_interpretation_snapshot_record_sha256,
 )
-from app.rule_packs.loader import LoadedEditorialDocument
-from app.rule_packs.validator import validate_draft_rule_pack
+from app.api.rule_packs.loader import LoadedEditorialDocument
+from app.api.rule_packs.validator import validate_draft_rule_pack
 
 
 @pytest.mark.parametrize("count", [1, 2, 7])
@@ -158,7 +158,7 @@ def test_incomplete_duplicate_or_unexpected_catalog_is_not_producible(
         from app.models.editorial_interpretation_review import (
             EditorialInterpretationReviewDecisionV1,
         )
-        from app.rule_packs.editorial_interpretation_review_hashes import (
+        from app.api.rule_packs.editorial_interpretation_review_hashes import (
             editorial_interpretation_review_decision_record_sha256,
         )
 

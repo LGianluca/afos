@@ -22,7 +22,7 @@ from app.models.approval_governance import (
     HumanApprovalAttestationV0,
 )
 from app.models.publication_policy import PublicationPolicyDecision
-from app.models.test import validate_utc_timestamp
+from app.models.rule_pack_test import validate_utc_timestamp
 from app.rule_packs.approval_governance import evaluate_approval_governance
 from app.rule_packs.approval_governance_hashes import approval_record_v1_record_sha256
 from app.rule_packs.candidate_hashes import domain_sha256
@@ -639,6 +639,8 @@ def _validate_record_human(
         reason_code=reason_code,
     ):
         _raise(reason_code)
+
+
 def _validate_evidence(
     packet: IperammortamentoFinalReviewPacketV0,
     evidence: AutomatedReviewEvidenceV0,

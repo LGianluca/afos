@@ -16,7 +16,7 @@ from app.models.pre_eligibility_dossier import (
     PreEligibilityDossierStatus,
 )
 from app.models.rules import AggregateState, ExtractionMethod, SourceType
-from app.rule_packs.pre_eligibility_dossier_hashes import (
+from app.api.rule_packs.pre_eligibility_dossier_hashes import (
     pre_eligibility_dossier_record_sha256,
 )
 

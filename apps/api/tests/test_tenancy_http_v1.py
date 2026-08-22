@@ -16,15 +16,15 @@ from starlette import exceptions as starlette_exceptions
 
 from alembic import command
 from app.api.composition import create_app
-from app.api.v1.auth import SESSION_COOKIE_NAME
-from app.api.v1.tenancy import create_tenancy_router
-from app.api.v1.tenancy_errors import TenancyApiErrorCode, tenancy_error_spec
-from app.application.authentication import (
+from app.api.v1.routers.auth import SESSION_COOKIE_NAME
+from app.api.v1.routers.tenancy import create_tenancy_router
+from app.api.v1.errors.tenancy import TenancyApiErrorCode, tenancy_error_spec
+from app.services.authentication import (
     AuthenticatedPrincipal,
     AuthenticatedUser,
     AuthenticationRequiredError,
 )
-from app.application.tenancy import (
+from app.services.tenancy import (
     AuthorizationDeniedError,
     OrganizationMembershipRecord,
     OrganizationRecord,

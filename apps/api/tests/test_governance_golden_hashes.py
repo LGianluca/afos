@@ -14,13 +14,13 @@ from test_pre_eligibility_governance import governed_inputs
 from test_release_registry_governance import registry, request
 
 from app.models.approval_governance import AssuranceLevel
-from app.rule_packs.pre_eligibility_governance import (
+from app.api.rule_packs.pre_eligibility_governance import (
     build_pre_eligibility_dossier_v1,
     evaluate_pre_eligibility_case_v1,
     render_pre_eligibility_dossier_markdown_v1,
 )
-from app.rule_packs.release_registry_governance import resolve_executable_rule_pack_v1
-from app.rule_packs.runtime_evaluation_governance import evaluate_executable_rule_pack_v1
+from app.api.rule_packs.release_registry_governance import resolve_executable_rule_pack_v1
+from app.api.rule_packs.runtime_evaluation_governance import evaluate_executable_rule_pack_v1
 
 
 def test_governed_v1_chain_golden_hashes(tmp_path) -> None:

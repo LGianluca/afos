@@ -49,13 +49,13 @@ from app.models.publication_readiness import (
 )
 from app.models.release import PublicationReleaseOutcomeStatus
 from app.models.release_governance import PublicationReleaseOutcomeV1
+from app.models.rule_pack_test import EditorialRuleTestSuiteV0, validate_utc_timestamp
 from app.models.runner import (
     TestRunOutcome,
     TestRunOutcomeStatus,
     TestRunReport,
     TestRunReportStatus,
 )
-from app.models.test import EditorialRuleTestSuiteV0, validate_utc_timestamp
 from app.rule_packs import (
     inspect_rule_pack_root,
     load_declared_candidate_documents,

@@ -6,13 +6,13 @@ from pathlib import Path
 import yaml
 
 from app.models.rules import RuleState
-from app.rule_packs import (
+from app.api.rule_packs import (
     load_declared_candidate_documents,
     prepare_candidate,
     run_candidate_tests,
     validate_draft_rule_pack,
 )
-from app.rule_packs.canonical import pack_projection, semantic_sha256
+from app.api.rule_packs.canonical import pack_projection, semantic_sha256
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PACK_ROOT = (

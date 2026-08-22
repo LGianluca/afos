@@ -11,17 +11,17 @@ from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.application.intake import (
+from app.services.intake import (
     DocumentRecord,
     DossierRecord,
     IntakeConflictError,
     IntakeNotFoundError,
     IntakeService,
 )
-from app.application.intake import (
+from app.services.intake import (
     DocumentStatus as AppDocumentStatus,
 )
-from app.application.intake import (
+from app.services.intake import (
     DossierStatus as AppDossierStatus,
 )
 from app.db.models.document import Document

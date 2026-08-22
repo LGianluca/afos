@@ -4,14 +4,14 @@ from pathlib import Path
 
 from rule_pack_builders import prepared_candidate, valid_rule_test_suite
 
-from app.rule_packs import run_candidate_tests
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs import run_candidate_tests
+from app.api.rule_packs.runner_hashes import (
     test_report_projection as report_projection,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_record_sha256 as report_record_sha256,
 )
-from app.rule_packs.runner_hashes import (
+from app.api.rule_packs.runner_hashes import (
     test_report_sha256 as report_sha256,
 )
 

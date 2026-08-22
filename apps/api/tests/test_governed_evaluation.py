@@ -13,7 +13,7 @@ from governed_evaluation_builders import (
 )
 from pydantic import ValidationError
 
-import app.rule_packs.governed_evaluation as core
+import app.api.rule_packs.governed_evaluation as core
 from app.models.governed_evaluation import (
     RULE_RESULT_AUTHORITATIVE_FIELDS,
     EvidenceCompletenessReasonCode,
@@ -45,11 +45,11 @@ from app.models.rules import (
     RuleState,
     StringValue,
 )
-from app.rule_packs.governed_evaluation import (
+from app.api.rule_packs.governed_evaluation import (
     evaluate_governed_resolved_pack,
     project_governed_evidence,
 )
-from app.rule_packs.governed_evaluation_hashes import (
+from app.api.rule_packs.governed_evaluation_hashes import (
     governed_evaluation_snapshot_record_sha256,
 )
 from app.rules.engine import evaluate_rule

@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 
-from app.application.intake import (
+from app.services.intake import (
     DocumentRecord,
     DocumentStatus,
     DossierRecord,
@@ -15,8 +15,8 @@ from app.application.intake import (
     IntakeConflictError,
     IntakeService,
 )
-from app.application.projects import ProjectRecord, ProjectStatus
-from app.application.tenancy import (
+from app.services.projects import ProjectRecord, ProjectStatus
+from app.services.tenancy import (
     Actor,
     OrganizationRole,
     OrganizationStatus,

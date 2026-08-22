@@ -4,8 +4,8 @@ import hashlib
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from app.rule_packs.canonical import canonicalize_semantic_projection
-from app.rule_packs.runtime_evaluation_hashes import fact_set_projection
+from app.api.rule_packs.canonical import canonicalize_semantic_projection
+from app.api.rule_packs.runtime_evaluation_hashes import fact_set_projection
 
 if TYPE_CHECKING:
     from app.models.case_intake import (

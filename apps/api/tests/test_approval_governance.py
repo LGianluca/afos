@@ -23,8 +23,8 @@ from app.models.approval_governance import (
     GovernanceRole,
     assurance_satisfies,
 )
-from app.rule_packs.approval_governance import evaluate_approval_governance
-from app.rule_packs.approval_governance_hashes import (
+from app.api.rule_packs.approval_governance import evaluate_approval_governance
+from app.api.rule_packs.approval_governance_hashes import (
     approval_record_v1_record_sha256,
 )
 

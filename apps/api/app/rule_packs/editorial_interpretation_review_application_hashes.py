@@ -11,9 +11,7 @@ if TYPE_CHECKING:
     )
 
 HASH_CONTRACT = "afos.sha256/v0"
-APPLICATION_PLAN_ARTIFACT_TYPE = (
-    "editorial-interpretation-review-application-plan"
-)
+APPLICATION_PLAN_ARTIFACT_TYPE = "editorial-interpretation-review-application-plan"
 
 
 def editorial_interpretation_review_application_plan_projection(
@@ -33,9 +31,7 @@ def editorial_interpretation_review_application_plan_projection(
         "target_pack_version": values["target_pack_version"],
         "measure_id": values["measure_id"],
         "measure_version": values["measure_version"],
-        "current_manifest_source_sha256": values[
-            "current_manifest_source_sha256"
-        ],
+        "current_manifest_source_sha256": values["current_manifest_source_sha256"],
         "current_pack_semantic_sha256": values["current_pack_semantic_sha256"],
         "interpretation_count": values["interpretation_count"],
         "changes": values["changes"],
@@ -50,9 +46,7 @@ def editorial_interpretation_review_application_plan_record_sha256(
         "hash_contract": HASH_CONTRACT,
         "artifact_type": APPLICATION_PLAN_ARTIFACT_TYPE,
         "schema_version": values["schema_version"],
-        "payload": editorial_interpretation_review_application_plan_projection(
-            **values
-        ),
+        "payload": editorial_interpretation_review_application_plan_projection(**values),
     }
     return hashlib.sha256(canonicalize_semantic_projection(envelope)).hexdigest()
 

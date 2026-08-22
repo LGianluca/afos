@@ -11,8 +11,8 @@ from piemonte_editorial_review_builders import build_pre_application_pack
 from pydantic import ValidationError
 from test_editorial_review_models import _hash_coherent_binding_tampering
 
-import app.rule_packs.piemonte_editorial_review as workflow
-import app.rule_packs.piemonte_editorial_review_cli as cli
+import app.api.rule_packs.piemonte_editorial_review as workflow
+import app.api.rule_packs.piemonte_editorial_review_cli as cli
 from app.models.editorial_review import (
     EDITORIAL_REVIEW_CONTRACT_VERSION,
     EditorialInterpretationSnapshotV0,
@@ -23,20 +23,20 @@ from app.models.editorial_review import (
     EditorialReviewPacketV0,
     EditorialReviewRecordSetV0,
 )
-from app.models.rule_packs import DraftRulePackValidation
-from app.rule_packs import (
+from app.api.models.rule_packs import DraftRulePackValidation
+from app.api.rule_packs import (
     build_piemonte_editorial_review_packet,
     evaluate_piemonte_editorial_review,
     load_declared_candidate_documents,
     validate_draft_rule_pack,
 )
-from app.rule_packs.editorial_review_hashes import (
+from app.api.rule_packs.editorial_review_hashes import (
     editorial_interpretation_snapshot_record_sha256,
     editorial_review_decision_record_sha256,
     editorial_review_packet_record_sha256,
     editorial_review_record_set_record_sha256,
 )
-from app.rule_packs.loader import LoadedEditorialDocument
+from app.api.rule_packs.loader import LoadedEditorialDocument
 
 PACK_ROOT = build_pre_application_pack()
 PACKET_METADATA = {
@@ -574,14 +574,14 @@ def test_boundary_does_not_call_downstream_publication_components(
     def forbidden(*args, **kwargs):
         raise AssertionError("downstream boundary must not be called")
 
-    import app.rule_packs.approval as approval
-    import app.rule_packs.candidate as candidate
-    import app.rule_packs.piemonte_publication_readiness as readiness
-    import app.rule_packs.publication_policy as publication_policy
-    import app.rule_packs.release as release
-    import app.rule_packs.release_registry as registry
-    import app.rule_packs.runner as runner
-    import app.rule_packs.runtime_evaluation as runtime
+    import app.api.rule_packs.approval as approval
+    import app.api.rule_packs.candidate as candidate
+    import app.api.rule_packs.piemonte_publication_readiness as readiness
+    import app.api.rule_packs.publication_policy as publication_policy
+    import app.api.rule_packs.release as release
+    import app.api.rule_packs.release_registry as registry
+    import app.api.rule_packs.runner as runner
+    import app.api.rule_packs.runtime_evaluation as runtime
 
     monkeypatch.setattr(candidate, "prepare_candidate", forbidden)
     monkeypatch.setattr(runner, "run_candidate_tests", forbidden)
