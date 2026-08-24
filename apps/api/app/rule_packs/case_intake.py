@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 from collections.abc import Iterable
+from datetime import date
 
 from app.models.case_intake import (
     CASE_INTAKE_CONTRACT_VERSION,
@@ -20,6 +21,7 @@ from app.models.case_intake import (
     PreEligibilityCasePreparationOutcome,
     PreEligibilityCaseSnapshot,
 )
+from app.models.release_governance import ExecutableRulePackV1
 from app.models.rule_packs import (
     CompiledEditorialRule,
     DraftRulePackValidation,
@@ -37,6 +39,7 @@ from app.models.rules import (
     Observation,
     Operator,
     PredicateApplicability,
+    Rule,
 )
 from app.rule_packs.canonical import (
     editorial_rule_projection,
@@ -82,6 +85,96 @@ def prepare_pre_eligibility_case(
     if findings:
         return _blocked(*findings)
 
+    return _build_snapshot(
+        case,
+        catalog,
+        measure_id=draft.manifest.measure_id,
+        measure_version=draft.manifest.measure_version,
+        effective_from=draft.manifest.effective_from,
+        effective_to=draft.manifest.effective_to,
+    )
+
+
+def prepare_pre_eligibility_case_from_executable_pack(
+    executable_pack: ExecutableRulePackV1,
+    intake: PreEligibilityCaseIntakeV0,
+) -> PreEligibilityCasePreparationOutcome:
+    """Prepare through the canonical snapshot path from an authorized executable pack."""
+    try:
+        if type(executable_pack) is not ExecutableRulePackV1:
+            raise TypeError("unsupported executable pack instance")
+        pack = ExecutableRulePackV1.model_validate_json(executable_pack.model_dump_json())
+        if type(intake) is not PreEligibilityCaseIntakeV0:
+            raise TypeError("unsupported case intake instance")
+        case = PreEligibilityCaseIntakeV0.model_validate_json(intake.model_dump_json())
+    except Exception:
+        return _blocked(CasePreparationReasonCode.INPUT_REVALIDATION_FAILED)
+
+    findings: set[CasePreparationReasonCode] = set()
+    if (case.pack_id, case.pack_version, case.pack_semantic_sha256) != (
+        pack.pack_id,
+        pack.pack_version,
+        pack.draft_pack_semantic_sha256,
+    ) or not pack.entries:
+        findings.add(CasePreparationReasonCode.PACK_IDENTITY_MISMATCH)
+    try:
+        catalog = executable_fact_catalog(pack)
+        periods = {(entry.rule.effective_from, entry.rule.effective_to) for entry in pack.entries}
+        if len(periods) != 1 or not catalog:
+            raise ValueError("executable fact catalog is incoherent")
+        effective_from, effective_to = periods.pop()
+    except Exception:
+        findings.add(CasePreparationReasonCode.RULE_CATALOG_INVALID)
+        catalog, effective_from, effective_to = (), None, None
+    _validate_limits(case, findings)
+    if effective_from is not None:
+        _validate_case_temporality(case, effective_from, effective_to, findings)
+    _validate_case_content(case, catalog, findings)
+    if findings:
+        return _blocked(*findings)
+    return _build_snapshot(
+        case,
+        catalog,
+        measure_id=pack.measure_id,
+        measure_version=pack.measure_version,
+        effective_from=effective_from,
+        effective_to=effective_to,
+    )
+
+
+def executable_fact_catalog(
+    executable_pack: ExecutableRulePackV1,
+) -> tuple[ExpectedCaseFact, ...]:
+    """Derive the canonical expected fact catalog from one executable pack."""
+    if type(executable_pack) is not ExecutableRulePackV1:
+        raise TypeError("unsupported executable pack instance")
+    catalog = tuple(
+        sorted(
+            (
+                binding
+                for entry in executable_pack.entries
+                for binding in _fact_catalog_entries(entry.rule)
+            ),
+            key=lambda item: (item.rule_id, item.rule_version, item.fact_path),
+        )
+    )
+    types_by_path: dict[str, set[CaseFactValueType]] = {}
+    for item in catalog:
+        types_by_path.setdefault(item.fact_path, set()).add(item.value_type)
+    if not catalog or any(len(value_types) != 1 for value_types in types_by_path.values()):
+        raise ValueError("executable fact catalog is incoherent")
+    return catalog
+
+
+def _build_snapshot(
+    case: PreEligibilityCaseIntakeV0,
+    catalog: tuple[ExpectedCaseFact, ...],
+    *,
+    measure_id: str,
+    measure_version: str,
+    effective_from: date,
+    effective_to: date | None,
+) -> PreEligibilityCasePreparationOutcome:
     try:
         documents = tuple(
             sorted(case.documents, key=lambda item: (item.document_id, item.document_version))
@@ -107,48 +200,43 @@ def prepare_pre_eligibility_case(
                 for item in sorted(case.facts, key=lambda value: value.path)
             )
         )
-        context = EvaluationContext(evaluation_id=case.case_id, as_of=case.as_of)
         present = tuple(fact.path for fact in facts.facts)
         expected_paths = tuple(sorted({item.fact_path for item in catalog}))
-        missing = tuple(path for path in expected_paths if path not in set(present))
-        document_digest = document_catalog_sha256(documents)
-        facts_digest = fact_set_sha256(facts)
         values = {
             "schema_version": "afos.pre-eligibility-case-snapshot/v0",
             "contract_version": CASE_INTAKE_CONTRACT_VERSION,
             "case_id": case.case_id,
             "applicant_id": case.applicant_id,
             "project_id": case.project_id,
-            "measure_id": draft.manifest.measure_id,
-            "measure_version": draft.manifest.measure_version,
+            "measure_id": measure_id,
+            "measure_version": measure_version,
             "pack_id": case.pack_id,
             "pack_version": case.pack_version,
             "pack_semantic_sha256": case.pack_semantic_sha256,
-            "pack_effective_from": draft.manifest.effective_from,
-            "pack_effective_to": draft.manifest.effective_to,
+            "pack_effective_from": effective_from,
+            "pack_effective_to": effective_to,
             "as_of": case.as_of,
             "prepared_at": case.prepared_at,
             "prepared_by": case.prepared_by,
             "document_catalog": documents,
             "facts": facts,
-            "evaluation_context": context,
+            "evaluation_context": EvaluationContext(evaluation_id=case.case_id, as_of=case.as_of),
             "expected_fact_catalog": catalog,
             "present_fact_paths": present,
-            "missing_fact_paths": missing,
-            "document_catalog_sha256": document_digest,
-            "fact_set_sha256": facts_digest,
+            "missing_fact_paths": tuple(
+                path for path in expected_paths if path not in set(present)
+            ),
+            "document_catalog_sha256": document_catalog_sha256(documents),
+            "fact_set_sha256": fact_set_sha256(facts),
         }
         snapshot = PreEligibilityCaseSnapshot(
-            **values,
-            case_snapshot_sha256=case_snapshot_record_sha256(**values),
+            **values, case_snapshot_sha256=case_snapshot_record_sha256(**values)
         )
         snapshot = PreEligibilityCaseSnapshot.model_validate_json(snapshot.model_dump_json())
     except Exception:
         return _blocked(CasePreparationReasonCode.SNAPSHOT_CONSTRUCTION_FAILED)
     return PreEligibilityCasePreparationOutcome(
-        status=CasePreparationStatus.READY,
-        snapshot=snapshot,
-        blocking_findings=(),
+        status=CasePreparationStatus.READY, snapshot=snapshot, blocking_findings=()
     )
 
 
@@ -330,7 +418,10 @@ def _rule_source_chain_matches(
 def _rule_fact_catalog_entries(
     item: CompiledEditorialRule,
 ) -> tuple[ExpectedCaseFact, ...]:
-    rule = item.rule
+    return _fact_catalog_entries(item.rule)
+
+
+def _fact_catalog_entries(rule: Rule) -> tuple[ExpectedCaseFact, ...]:
     requirement_type = _required_value_type(rule.operator, rule.expected)
     bindings: dict[str, tuple[CaseFactValueType, set[CaseFactRole]]] = {
         rule.fact_path: (requirement_type, {CaseFactRole.REQUIREMENT})
@@ -445,10 +536,21 @@ def _validate_temporality(
     manifest = draft.manifest
     if manifest is None:
         return
+    if manifest.effective_from is None:
+        findings.add(CasePreparationReasonCode.TEMPORAL_INCONSISTENCY)
+        return
+    _validate_case_temporality(case, manifest.effective_from, manifest.effective_to, findings)
+
+
+def _validate_case_temporality(
+    case: PreEligibilityCaseIntakeV0,
+    effective_from: date,
+    effective_to: date | None,
+    findings: set[CasePreparationReasonCode],
+) -> None:
     if (
-        manifest.effective_from is None
-        or case.as_of < manifest.effective_from
-        or (manifest.effective_to is not None and case.as_of > manifest.effective_to)
+        case.as_of < effective_from
+        or (effective_to is not None and case.as_of > effective_to)
         or any(document.received_at > case.prepared_datetime for document in case.documents)
         or any(
             observation.observed_at > case.prepared_datetime

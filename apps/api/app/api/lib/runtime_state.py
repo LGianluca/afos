@@ -9,6 +9,7 @@ AUTHENTICATION_RUNTIME_STATE_KEY = "afos_authentication_runtime"
 TENANCY_RUNTIME_STATE_KEY = "afos_tenancy_runtime"
 PROJECT_RUNTIME_STATE_KEY = "afos_project_runtime"
 INTAKE_RUNTIME_STATE_KEY = "afos_intake_runtime"
+GOVERNED_EVALUATION_RUNTIME_STATE_KEY = "afos_governed_evaluation_runtime"
 
 
 class ApplicationDatabaseRuntime(Protocol):
@@ -45,15 +46,23 @@ class ApplicationIntakeRuntime:
     service: object | None
 
 
+@dataclass(frozen=True, slots=True)
+class ApplicationGovernedEvaluationRuntime:
+    authentication_service: object | None
+    service: object | None
+
+
 __all__ = [
     "AUTHENTICATION_RUNTIME_STATE_KEY",
     "DATABASE_RUNTIME_STATE_KEY",
     "INTAKE_RUNTIME_STATE_KEY",
+    "GOVERNED_EVALUATION_RUNTIME_STATE_KEY",
     "PROJECT_RUNTIME_STATE_KEY",
     "TENANCY_RUNTIME_STATE_KEY",
     "ApplicationAuthenticationRuntime",
     "ApplicationDatabaseRuntime",
     "ApplicationIntakeRuntime",
+    "ApplicationGovernedEvaluationRuntime",
     "ApplicationProjectRuntime",
     "ApplicationTenancyRuntime",
 ]

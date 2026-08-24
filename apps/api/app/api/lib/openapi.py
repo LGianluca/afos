@@ -5,6 +5,7 @@ from fastapi.openapi.utils import get_openapi
 from pydantic.json_schema import models_json_schema
 
 from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
+from app.api.v1.schemas.governed_evaluation import GovernedEvaluationRequest
 from app.api.v1.schemas.intake import (
     CreateDossierRequest,
     RegisterDocumentRequest,
@@ -47,6 +48,7 @@ def build_openapi_schema(application: FastAPI) -> dict[str, object]:
             (CreateDossierRequest, "validation"),
             (UpdateDossierRequest, "validation"),
             (RegisterDocumentRequest, "validation"),
+            (GovernedEvaluationRequest, "validation"),
         ],
         ref_template="#/components/schemas/{model}",
     )
