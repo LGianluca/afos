@@ -18,7 +18,7 @@ export default function ExplorePage() {
     <main className={styles.landingDiscoverParity}>
       <header>
         <Brand />
-        <Link href="/">{copy.landing.accessDemo}</Link>
+        <Link href="/landing">{copy.landing.accessWorkspace}</Link>
       </header>
       <section>
         <p className={styles.eyebrow}>{EXPLORE.eyebrow}</p>
@@ -27,8 +27,8 @@ export default function ExplorePage() {
         </h1>
         <p>{EXPLORE.subtitle}</p>
         <AgentOrgChart />
-        <Link className={styles.landingParityPrimary} href="/">
-          {copy.landing.accessDemo}
+        <Link className={styles.landingParityPrimary} href="/landing">
+          {copy.landing.accessWorkspace}
         </Link>
       </section>
     </main>

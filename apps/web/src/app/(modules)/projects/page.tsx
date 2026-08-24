@@ -1,27 +1,19 @@
-import { CollectionPage } from "@/lib/components/collectionPage/collectionPage";
-import { getAfosRepository } from "@/lib/data";
-import { copy } from "@/lib/i18n";
+import { ProjectsWorkspace } from "@/lib/components/projectsWorkspace/projectsWorkspace";
+import { resolveServerTenantContext } from "@/lib/data/serverTenantContext";
+import { loadServerProjects } from "@/lib/data/serverProjects";
 
 export default async function ProjectsPage() {
-  const projects = await getAfosRepository().listProjects();
+  const tenant = await resolveServerTenantContext();
+  if (tenant.kind !== "ready") return null;
+  const projects = await loadServerProjects(
+    tenant.organization.organization_id,
+    tenant.workspace.workspace_id,
+  );
   return (
-    <CollectionPage
-      eyebrow={copy.projectsPage.eyebrow}
-      title={copy.projectsPage.title}
-      lede={copy.projectsPage.lede}
-      items={projects.map((project) => ({
-        id: project.id,
-        href: `/projects/${project.id}`,
-        title: project.name,
-        label: project.status,
-        description: project.company,
-        detail: project.measure,
-        metadata: copy.projectsPage.metadata(
-          project.documentCount,
-          project.chatCount,
-          project.lastActivity,
-        ),
-      }))}
+    <ProjectsWorkspace
+      organizationId={tenant.organization.organization_id}
+      workspaceId={tenant.workspace.workspace_id}
+      initialProjects={projects}
     />
   );
 }

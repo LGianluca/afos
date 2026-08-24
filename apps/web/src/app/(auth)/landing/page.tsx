@@ -68,7 +68,7 @@ export default function LandingPage() {
           <h1>{copy.landing.titlePrefix} <em>{copy.landing.titleEmphasis}</em><br />{copy.landing.titleSuffix}</h1>
           <p>{EXPLORE.subtitle}</p>
           <AgentOrgChart />
-          <button className={styles["landing-parity-primary"]} type="button" onClick={() => setMode("access")}>{copy.landing.accessDemo}</button>
+          <button className={styles["landing-parity-primary"]} type="button" onClick={() => setMode("access")}>{copy.landing.accessWorkspace}</button>
         </section>
       </main>
     );

@@ -57,7 +57,7 @@ export function AgentOrgChart() {
           </li>
         ))}
       </ul>
-      <p className={styles.demoNote}>{copy.orgChart.demoNote}</p>
+      <p className={styles.scopeNote}>{copy.orgChart.scopeNote}</p>
     </section>
   );
 }

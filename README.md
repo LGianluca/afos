@@ -64,6 +64,27 @@ secondo; v1 resta esposta ma risponde 503 `SERVICE_UNAVAILABLE`. Analogamente, u
 capability v2 non configurata risponde 503. I file vengono letti e rivalidati una
 sola volta durante il bootstrap.
 
+### Frontend e BFF
+
+Il server Next.js richiede `AFOS_API_BASE_URL`, variabile esclusivamente server-side.
+Sono accettati soltanto URL HTTP(S) senza credenziali, query string o fragment; una
+configurazione assente o invalida mantiene chiusa la shell autenticata. Il browser
+chiama il BFF same-origin e non riceve il valore della configurazione upstream.
+
+Sono operative le funzioni autenticate di tenant, progetti e intake metadati. La UI
+di valutazione governed resta intenzionalmente indisponibile: `/v2` richiede uno
+snapshot autoritativo completo, ma la baseline non espone ancora un endpoint di
+preparazione che, a partire dai soli fatti utente, fornisca identità e versione della
+misura e del Rule Pack, catalogo dei fatti attesi, provenienze, versioni documentali e
+hash server-controlled. Nessuno di questi valori viene richiesto o costruito nel
+browser.
+
+Il frontend non espone modalità demo, sorgenti mock o dati operativi locali. Le
+conversazioni e le cartelle operative restano non disponibili finché non esisterà un
+contratto backend tenant-scoped. Il BFF non espone gli endpoint di pre-eligibility:
+la valutazione governed frontend è rinviata a PR65A, che dovrà introdurre un endpoint
+tenant-scoped capace di costruire ed eseguire server-side lo snapshot autoritativo.
+
 Da `apps/api`, avviare la composition root configurata con:
 
 ```powershell

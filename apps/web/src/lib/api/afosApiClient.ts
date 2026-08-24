@@ -3,28 +3,68 @@ import type {
   LoginResponse,
   RegistrationRequest,
   UserRead,
-} from "@/lib/types/api.types";
-import type {
-  GovernedPreEligibilityRequest,
-  LegacyPreEligibilityOutcome,
-  LegacyPreEligibilityRequest,
-} from "@/lib/types/preEligibilityApi.types";
-import type { GovernedPreEligibilityOutcome } from "@/lib/types/preEligibility.types";
+} from "@/lib/types/api/auth.types";
 import type {
   ApiErrorResponse,
   HealthResponse,
-} from "@/lib/types/system.types";
+} from "@/lib/types/api/system.types";
+import type {
+  OrganizationList,
+  WorkspaceList,
+} from "@/lib/types/api/tenancy.types";
+import type {
+  CreateProjectRequest,
+  ProjectList,
+  ProjectRead,
+  UpdateProjectRequest,
+} from "@/lib/types/api/projects.types";
+import type {
+  CreateDossierRequest, DossierList, DossierRead, DocumentList, DocumentRead,
+  RegisterDocumentRequest, UpdateDossierRequest,
+} from "@/lib/types/api/intake.types";
 
 const API_PREFIX = "/api/afos";
 
 export class AfosHttpError extends Error {
+  readonly status: number;
+  readonly payload?: ApiErrorResponse;
+
   constructor(
-    readonly status: number,
-    readonly payload?: ApiErrorResponse,
+    status: number,
+    payload?: ApiErrorResponse,
   ) {
     super(payload?.message ?? `AFOS API request failed (${status})`);
     this.name = "AfosHttpError";
+    this.status = status;
+    this.payload = payload;
   }
+}
+
+export type MutationErrorState = {
+  kind: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INTERNAL" | "UNAVAILABLE" | "UNEXPECTED";
+  message: string;
+  retryable: boolean;
+};
+
+const MUTATION_ERRORS: Record<number, MutationErrorState> = {
+  401: { kind: "UNAUTHORIZED", message: "La sessione è scaduta. Accedi di nuovo.", retryable: false },
+  403: { kind: "FORBIDDEN", message: "Non hai i permessi per completare questa operazione.", retryable: false },
+  404: { kind: "NOT_FOUND", message: "La risorsa richiesta non è stata trovata.", retryable: false },
+  409: { kind: "CONFLICT", message: "La risorsa è stata modificata. Aggiorna la pagina e riprova.", retryable: false },
+  500: { kind: "INTERNAL", message: "Si è verificato un errore interno.", retryable: false },
+  503: { kind: "UNAVAILABLE", message: "Il servizio è temporaneamente non disponibile.", retryable: true },
+};
+
+/** Maps transport failures to static, browser-safe mutation feedback. */
+export function toMutationErrorState(error: unknown): MutationErrorState {
+  if (error instanceof AfosHttpError && MUTATION_ERRORS[error.status]) {
+    return MUTATION_ERRORS[error.status];
+  }
+  return {
+    kind: "UNEXPECTED",
+    message: "Non è stato possibile completare l’operazione.",
+    retryable: false,
+  };
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -55,6 +95,19 @@ function post<T>(path: string, payload?: object) {
   });
 }
 
+function patch<T>(path: string, payload: object) {
+  return request<T>(path, { method: "PATCH", body: JSON.stringify(payload) });
+}
+
+function remove(path: string) {
+  return request<void>(path, { method: "DELETE" });
+}
+
+function listPath(path: string, cursor?: string) {
+  if (!cursor) return path;
+  return `${path}?${new URLSearchParams({ cursor })}`;
+}
+
 export const afosApi = {
   health: () => request<HealthResponse>("/health"),
   auth: {
@@ -65,16 +118,54 @@ export const afosApi = {
     logout: () => post<void>("/v1/auth/logout"),
     me: () => request<UserRead>("/v1/auth/me"),
   },
-  preEligibility: {
-    legacy: (payload: LegacyPreEligibilityRequest) =>
-      post<LegacyPreEligibilityOutcome>(
-        "/v1/pre-eligibility/dossiers",
+  tenancy: {
+    listOrganizations: (cursor?: string) =>
+      request<OrganizationList>(listPath("/v1/organizations", cursor)),
+    listWorkspaces: (organizationId: string, cursor?: string) =>
+      request<WorkspaceList>(
+        listPath(`/v1/organizations/${organizationId}/workspaces`, cursor),
+      ),
+  },
+  projects: {
+    list: (organizationId: string, workspaceId: string, cursor?: string) =>
+      request<ProjectList>(
+        listPath(
+          `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects`,
+          cursor,
+        ),
+      ),
+    create: (organizationId: string, workspaceId: string, payload: CreateProjectRequest) =>
+      post<ProjectRead>(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects`,
         payload,
       ),
-    governed: (payload: GovernedPreEligibilityRequest) =>
-      post<GovernedPreEligibilityOutcome>(
-        "/v2/pre-eligibility/dossiers",
+    read: (organizationId: string, workspaceId: string, projectId: string) =>
+      request<ProjectRead>(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
+      ),
+    update: (
+      organizationId: string,
+      workspaceId: string,
+      projectId: string,
+      payload: UpdateProjectRequest,
+    ) =>
+      patch<ProjectRead>(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
         payload,
       ),
+    archive: (organizationId: string, workspaceId: string, projectId: string) =>
+      remove(
+        `/v1/organizations/${organizationId}/workspaces/${workspaceId}/projects/${projectId}`,
+      ),
+  },
+  intake: {
+    listDossiers: (o: string, w: string, p: string, cursor?: string) => request<DossierList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers`, cursor)),
+    createDossier: (o: string, w: string, p: string, payload: CreateDossierRequest) => post<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers`, payload),
+    readDossier: (o: string, w: string, p: string, d: string) => request<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
+    updateDossier: (o: string, w: string, p: string, d: string, payload: UpdateDossierRequest) => patch<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`, payload),
+    archiveDossier: (o: string, w: string, p: string, d: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
+    listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
+    registerDocument: (o: string, w: string, p: string, d: string, payload: RegisterDocumentRequest) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, payload),
+    archiveDocument: (o: string, w: string, p: string, d: string, documentId: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}`),
   },
 };

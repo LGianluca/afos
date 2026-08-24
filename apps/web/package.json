@@ -7,7 +7,10 @@
     "build": "next build",
     "start:prod": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:bff": "node tests/test-bff.mjs",
+    "test:mutations": "node --experimental-strip-types tests/test-mutation-errors.mjs"
+
   },
   "dependencies": {
     "lucide-react": "^1.31.0",
