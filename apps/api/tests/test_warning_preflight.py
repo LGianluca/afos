@@ -4,9 +4,8 @@ import warnings
 
 import pytest
 from conftest import (
-    STARLETTE_TESTCLIENT_MODULE,
-    STARLETTE_TESTCLIENT_WARNING,
     StarletteDeprecationWarning,
+    _install_starlette_testclient_warning_filter,
 )
 
 MESSAGE = "Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead."
@@ -14,13 +13,7 @@ MESSAGE = "Using `httpx` with `starlette.testclient` is deprecated; install `htt
 
 def _install_exact_filter() -> None:
     warnings.simplefilter("error")
-    warnings.filterwarnings(
-        "ignore",
-        message=STARLETTE_TESTCLIENT_WARNING,
-        category=StarletteDeprecationWarning,
-        module=STARLETTE_TESTCLIENT_MODULE,
-        append=False,
-    )
+    _install_starlette_testclient_warning_filter()
 
 
 def _emit(message: str, category: type[Warning], module: str) -> None:

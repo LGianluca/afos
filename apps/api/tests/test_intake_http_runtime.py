@@ -117,4 +117,6 @@ def test_openapi_contains_all_governed_intake_operations() -> None:
         "listDocumentsV1",
         "readDocumentV1",
         "archiveDocumentV1",
+        "readGovernedEvaluationFormV1",
+        "createGovernedEvaluationV1",
     }

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from enum import StrEnum
+from uuid import UUID
 
 from fastapi import Request
 
@@ -98,3 +99,18 @@ async def parse_restricted_json_object(request: Request) -> str:
     if type(parsed) is not dict:
         raise RequestFailure(RequestFailureCode.INVALID_JSON)
     return text
+
+
+def parse_canonical_uuid(value: str) -> UUID:
+    try:
+        parsed = UUID(value)
+    except (ValueError, TypeError, AttributeError):
+        raise RequestFailure(RequestFailureCode.INVALID_REQUEST) from None
+    if str(parsed) != value:
+        raise RequestFailure(RequestFailureCode.INVALID_REQUEST)
+    return parsed
+
+
+def require_no_query(request: Request) -> None:
+    if request.query_params:
+        raise RequestFailure(RequestFailureCode.INVALID_REQUEST)

@@ -19,11 +19,13 @@ from app.api.lib.openapi import build_openapi_schema
 from app.api.lib.runtime_state import (
     AUTHENTICATION_RUNTIME_STATE_KEY,
     DATABASE_RUNTIME_STATE_KEY,
+    GOVERNED_EVALUATION_RUNTIME_STATE_KEY,
     INTAKE_RUNTIME_STATE_KEY,
     PROJECT_RUNTIME_STATE_KEY,
     TENANCY_RUNTIME_STATE_KEY,
     ApplicationAuthenticationRuntime,
     ApplicationDatabaseRuntime,
+    ApplicationGovernedEvaluationRuntime,
     ApplicationIntakeRuntime,
     ApplicationProjectRuntime,
     ApplicationTenancyRuntime,
@@ -31,6 +33,7 @@ from app.api.lib.runtime_state import (
 from app.api.routers.system import create_system_router
 from app.api.v1.dependencies import StaticRegistryProvider
 from app.api.v1.routers.auth import create_authentication_router
+from app.api.v1.routers.governed_evaluation import create_governed_evaluation_router
 from app.api.v1.routers.intake import create_intake_router
 from app.api.v1.routers.pre_eligibility import create_pre_eligibility_router
 from app.api.v1.routers.projects import create_project_router
@@ -54,6 +57,7 @@ def create_app(
     database_runtime_factory: Callable[[], ApplicationDatabaseRuntime] | None = None,
     project_service_factory: Callable[[object], object] | None = None,
     intake_service_factory: Callable[[object], object] | None = None,
+    governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -71,6 +75,11 @@ def create_app(
 
         intake_service_factory = create_intake_service
 
+    if governed_evaluation_service_factory is None:
+        from app.db.governed_evaluation import create_governed_evaluation_service
+
+        governed_evaluation_service_factory = create_governed_evaluation_service
+
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         if getattr(application.state, DATABASE_RUNTIME_STATE_KEY, None) is not None:
@@ -84,6 +93,10 @@ def create_app(
             service=None,
         )
         intake_runtime = ApplicationIntakeRuntime(
+            authentication_service=None,
+            service=None,
+        )
+        governed_evaluation_runtime = ApplicationGovernedEvaluationRuntime(
             authentication_service=None,
             service=None,
         )
@@ -156,6 +169,22 @@ def create_app(
                         authentication_service=service,
                         service=intake_service,
                     )
+                    governed_evaluation_service = None
+                    if (
+                        service is not None
+                        and callable(session_factory)
+                        and governed_provider is not None
+                    ):
+                        try:
+                            governed_evaluation_service = governed_evaluation_service_factory(
+                                session_factory, governed_provider
+                            )
+                        except Exception:
+                            governed_evaluation_service = None
+                    governed_evaluation_runtime = ApplicationGovernedEvaluationRuntime(
+                        authentication_service=service,
+                        service=governed_evaluation_service,
+                    )
                 setattr(
                     application.state,
                     AUTHENTICATION_RUNTIME_STATE_KEY,
@@ -164,6 +193,11 @@ def create_app(
                 setattr(application.state, TENANCY_RUNTIME_STATE_KEY, tenancy_runtime)
                 setattr(application.state, PROJECT_RUNTIME_STATE_KEY, project_runtime)
                 setattr(application.state, INTAKE_RUNTIME_STATE_KEY, intake_runtime)
+                setattr(
+                    application.state,
+                    GOVERNED_EVALUATION_RUNTIME_STATE_KEY,
+                    governed_evaluation_runtime,
+                )
                 yield
             except BaseException as error:
                 try:
@@ -184,6 +218,8 @@ def create_app(
                 delattr(application.state, PROJECT_RUNTIME_STATE_KEY)
             if hasattr(application.state, INTAKE_RUNTIME_STATE_KEY):
                 delattr(application.state, INTAKE_RUNTIME_STATE_KEY)
+            if hasattr(application.state, GOVERNED_EVALUATION_RUNTIME_STATE_KEY):
+                delattr(application.state, GOVERNED_EVALUATION_RUNTIME_STATE_KEY)
 
     legacy_provider = None if registry is None else StaticRegistryProvider(registry)
     governed_provider = (
@@ -217,6 +253,13 @@ def create_app(
         return getattr(request.app.state, INTAKE_RUNTIME_STATE_KEY, None)
 
     application.include_router(create_intake_router(intake_runtime_provider))
+
+    def governed_evaluation_runtime_provider(request: Request):
+        return getattr(request.app.state, GOVERNED_EVALUATION_RUNTIME_STATE_KEY, None)
+
+    application.include_router(
+        create_governed_evaluation_router(governed_evaluation_runtime_provider)
+    )
     application.include_router(create_system_router())
 
     def application_openapi() -> dict[str, object]:

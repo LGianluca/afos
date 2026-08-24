@@ -164,6 +164,16 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "readDocumentV1",
         ),
         (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluation/form",
+            "GET",
+            "readGovernedEvaluationFormV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluations",
+            "POST",
+            "createGovernedEvaluationV1",
+        ),
+        (
             "/v1/pre-eligibility/dossiers",
             "POST",
             "create_pre_eligibility_dossier_v1_pre_eligibility_dossiers_post",
@@ -207,6 +217,8 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluation/form",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluations",
         "/v1/pre-eligibility/dossiers",
         "/v2/pre-eligibility/dossiers",
     }
@@ -218,11 +230,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 21
-    assert len(schema["components"]["schemas"]) == 104
-    assert len(canonical) == 180_803
+    assert len(schema["paths"]) == 23
+    assert len(schema["components"]["schemas"]) == 115
+    assert len(canonical) == 194_588
     assert hashlib.sha256(canonical).hexdigest() == (
-        "e94c39c9be4c36127461d7253932b01b1f9f88e11b13623e72bd7c53104b9e7d"
+        "e795e2492233996897d318d282fdf41fc08c0f06e73a005e530c19c2b8fdfe77"
     )
 
 
