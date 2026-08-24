@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  AfosServerConfigurationError,
+  getAfosApiBaseUrl,
+} from "@/lib/data/serverAfosConfig";
 
 const MAX_REQUEST_BYTES = 1_048_576;
 const SESSION_COOKIE_NAME = "afos_session";
-const UUID_SEGMENT = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const SESSION_MAX_AGE_SECONDS = "2592000";
+const UUID_SEGMENT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const COOKIE_OCTETS = /^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]+$/;
+const HTTP_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT$/;
 
 type RouteRule = {
   method: string;
@@ -20,9 +27,6 @@ const allowedRoutes: readonly RouteRule[] = [
   route("v1/auth/login", "POST"),
   route("v1/auth/logout", "POST"),
   route("v1/auth/me", "GET"),
-  route("v1/pre-eligibility/dossiers", "POST"),
-  route("v2/pre-eligibility/dossiers", "POST"),
-
   route("v1/organizations", "GET", true),
   route("v1/organizations", "POST"),
   route(`v1/organizations/${UUID_SEGMENT}`, "GET"),
@@ -110,37 +114,139 @@ const allowedRoutes: readonly RouteRule[] = [
   ),
 ];
 
-function errorResponse(status: number, code: string, message: string) {
+function errorResponse(
+  status: number,
+  code: string,
+  message: string,
+  sessionCookie?: string,
+) {
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  if (sessionCookie) headers.set("Set-Cookie", sessionCookie);
   return NextResponse.json(
     { schema_version: "afos.bff-error/v1", code, message },
-    {
-      status,
-      headers: {
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    },
+    { status, headers },
   );
 }
 
-function upstreamBaseUrl() {
-  const configured = process.env.AFOS_API_BASE_URL?.trim();
-  if (!configured) return null;
-  try {
-    const url = new URL(configured.endsWith("/") ? configured : `${configured}/`);
-    if (
-      !["http:", "https:"].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash
-    ) {
-      return null;
-    }
-    return url;
-  } catch {
-    return null;
+function upstreamSetCookies(headers: Headers): string[] {
+  const extended = headers as Headers & { getSetCookie?: () => string[] };
+  const values = extended.getSetCookie?.();
+  if (values) return values;
+  const single = headers.get("set-cookie");
+  return single ? [single] : [];
+}
+
+function isCookieValue(value: string, allowEmpty = false) {
+  return (allowEmpty && value === "") || COOKIE_OCTETS.test(value);
+}
+
+function isCanonicalHttpDate(value: string) {
+  if (!HTTP_DATE.test(value)) return false;
+  const timestamp = Date.parse(value);
+  return !Number.isNaN(timestamp) && new Date(timestamp).toUTCString() === value;
+}
+
+function sessionCookiePairCount(cookieHeader: string | null) {
+  if (!cookieHeader) return 0;
+  return cookieHeader
+    .split(";")
+    .map((pair) => pair.trim())
+    .filter((pair) => pair.startsWith(`${SESSION_COOKIE_NAME}=`)).length;
+}
+
+function governedSessionCookie(
+  upstream: Response,
+  routePath: string,
+  method: string,
+): string | undefined {
+  if (
+    method !== "POST" ||
+    (routePath !== "v1/auth/login" && routePath !== "v1/auth/logout")
+  ) {
+    return undefined;
   }
+
+  const values = upstreamSetCookies(upstream.headers);
+  if (values.length !== 1) return undefined;
+  const cookie = values[0];
+  const segments = cookie.split(";").map((segment) => segment.trim());
+  const [pair, ...rawAttributes] = segments;
+  const separator = pair.indexOf("=");
+  if (separator < 1 || pair.slice(0, separator) !== SESSION_COOKIE_NAME) return undefined;
+
+  const value = pair.slice(separator + 1);
+  const deletion = routePath === "v1/auth/logout";
+  if (!isCookieValue(value, deletion) || (deletion ? value !== "" : value === "")) {
+    return undefined;
+  }
+
+  const attributes = new Map<string, string | true>();
+  for (const rawAttribute of rawAttributes) {
+    const attributeSeparator = rawAttribute.indexOf("=");
+    const name = (attributeSeparator < 0
+      ? rawAttribute
+      : rawAttribute.slice(0, attributeSeparator)
+    ).toLowerCase();
+    const value = attributeSeparator < 0 ? true : rawAttribute.slice(attributeSeparator + 1);
+    if (
+      attributes.has(name) ||
+      !["path", "httponly", "samesite", "secure", "max-age", "expires"].includes(name)
+    ) {
+      return undefined;
+    }
+    attributes.set(name, value);
+  }
+
+  if (
+    attributes.get("path") !== "/" ||
+    attributes.get("httponly") !== true ||
+    String(attributes.get("samesite")).toLowerCase() !== "lax" ||
+    (attributes.has("secure") && attributes.get("secure") !== true)
+  ) {
+    return undefined;
+  }
+  const maxAge = attributes.get("max-age");
+  const expires = attributes.get("expires");
+  if (
+    maxAge !== (deletion ? "0" : SESSION_MAX_AGE_SECONDS) ||
+    (deletion
+      ? typeof expires !== "string" || !isCanonicalHttpDate(expires)
+      : attributes.has("expires"))
+  ) {
+    return undefined;
+  }
+
+  const canonical = [
+    `${SESSION_COOKIE_NAME}=${value}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAge}`,
+  ];
+  if (expires) canonical.push(`Expires=${expires}`);
+  if (attributes.has("secure")) canonical.push("Secure");
+  return canonical.join("; ");
+}
+
+function hasStrictListQuery(searchParams: URLSearchParams) {
+  const keys = [...searchParams.keys()];
+  if (keys.some((key) => key !== "limit" && key !== "cursor")) return false;
+  if (searchParams.getAll("limit").length > 1 || searchParams.getAll("cursor").length > 1) {
+    return false;
+  }
+  const limit = searchParams.get("limit");
+  if (limit !== null && !/^(?:[1-9]|[1-9][0-9]|100)$/.test(limit)) return false;
+  const cursor = searchParams.get("cursor");
+  if (
+    cursor !== null &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(cursor)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 async function boundedBody(request: NextRequest) {
@@ -190,6 +296,9 @@ async function boundedBody(request: NextRequest) {
 
 async function proxy(request: NextRequest, path: string[]) {
   const route = path.join("/");
+  if (request.nextUrl.pathname.includes("%")) {
+    return errorResponse(404, "NOT_FOUND", "not found");
+  }
   const matchedRoute = allowedRoutes.find(
     (candidate) => candidate.method === request.method && candidate.pattern.test(route),
   );
@@ -197,15 +306,16 @@ async function proxy(request: NextRequest, path: string[]) {
     return errorResponse(404, "NOT_FOUND", "not found");
   }
   const queryKeys = [...request.nextUrl.searchParams.keys()];
-  if (
-    (!matchedRoute.allowsListQuery && queryKeys.length > 0) ||
-    queryKeys.some((key) => key !== "cursor" && key !== "limit")
-  ) {
+  if ((!matchedRoute.allowsListQuery && queryKeys.length > 0) ||
+      (matchedRoute.allowsListQuery && !hasStrictListQuery(request.nextUrl.searchParams))) {
     return errorResponse(400, "INVALID_REQUEST", "query parameters are not allowed");
   }
 
-  const baseUrl = upstreamBaseUrl();
-  if (!baseUrl) {
+  let baseUrl: URL;
+  try {
+    baseUrl = getAfosApiBaseUrl();
+  } catch (error) {
+    if (!(error instanceof AfosServerConfigurationError)) throw error;
     return errorResponse(
       503,
       "SERVICE_UNAVAILABLE",
@@ -214,7 +324,15 @@ async function proxy(request: NextRequest, path: string[]) {
   }
 
   const headers = new Headers({ Accept: "application/json" });
-  const session = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const sessionCookies = request.cookies.getAll(SESSION_COOKIE_NAME);
+  const session = sessionCookies[0]?.value;
+  if (
+    sessionCookies.length > 1 ||
+    sessionCookiePairCount(request.headers.get("cookie")) > 1 ||
+    (session !== undefined && !isCookieValue(session))
+  ) {
+    return errorResponse(400, "INVALID_REQUEST", "invalid session cookie");
+  }
   const contentType = request.headers.get("content-type");
   if (session) headers.set("Cookie", `${SESSION_COOKIE_NAME}=${encodeURIComponent(session)}`);
   if (contentType) headers.set("Content-Type", contentType);
@@ -244,30 +362,23 @@ async function proxy(request: NextRequest, path: string[]) {
   // The upstream response body is an implementation detail. In particular, it
   // can contain validation internals, stack traces, or service-specific error
   // formats that must not become part of the browser-facing BFF contract.
+  const sessionCookie = governedSessionCookie(upstream, route, request.method);
   if (!upstream.ok) {
     return errorResponse(
       upstream.status,
       "UPSTREAM_ERROR",
       "AFOS API request failed",
+      sessionCookie,
     );
   }
 
   const responseHeaders = new Headers({
-    "Cache-Control": upstream.headers.get("cache-control") ?? "no-store",
-    "X-Content-Type-Options":
-      upstream.headers.get("x-content-type-options") ?? "nosniff",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
   });
-  for (const name of [
-    "content-type",
-    "set-cookie",
-    "content-security-policy",
-    "permissions-policy",
-    "referrer-policy",
-    "strict-transport-security",
-  ]) {
-    const value = upstream.headers.get(name);
-    if (value) responseHeaders.set(name, value);
-  }
+  const responseContentType = upstream.headers.get("content-type");
+  if (responseContentType) responseHeaders.set("Content-Type", responseContentType);
+  if (sessionCookie) responseHeaders.set("Set-Cookie", sessionCookie);
   return new NextResponse(upstream.body, {
     status: upstream.status,
     headers: responseHeaders,

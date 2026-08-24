@@ -1,5 +1,6 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { AfosHttpError } from "@/lib/api/afosApiClient";
+import { getAfosApiBaseUrl } from "@/lib/data/serverAfosConfig";
 import type { UserRead } from "@/lib/types/api/auth.types";
 import type {
   ProjectList,
@@ -12,17 +13,9 @@ import type {
 } from "@/lib/types/api/tenancy.types";
 import type { DossierList, DossierRead, DocumentList } from "@/lib/types/api/intake.types";
 
-function originFromRequest(requestHeaders: Headers) {
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  if (!host) throw new Error("AFOS BFF origin is unavailable");
-  const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
-  return `${protocol}://${host}`;
-}
-
 async function request<T>(path: string): Promise<T> {
-  const requestHeaders = await headers();
   const session = (await cookies()).get("afos_session")?.value;
-  const response = await fetch(`${originFromRequest(requestHeaders)}/api/afos${path}`, {
+  const response = await fetch(new URL(path.replace(/^\//, ""), getAfosApiBaseUrl()), {
     cache: "no-store",
     headers: {
       Accept: "application/json",

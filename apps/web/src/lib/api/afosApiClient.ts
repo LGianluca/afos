@@ -5,12 +5,6 @@ import type {
   UserRead,
 } from "@/lib/types/api/auth.types";
 import type {
-  GovernedPreEligibilityRequest,
-  LegacyPreEligibilityOutcome,
-  LegacyPreEligibilityRequest,
-  GovernedPreEligibilityOutcome,
-} from "@/lib/types/api/preEligibility.types";
-import type {
   ApiErrorResponse,
   HealthResponse,
 } from "@/lib/types/api/system.types";
@@ -32,13 +26,45 @@ import type {
 const API_PREFIX = "/api/afos";
 
 export class AfosHttpError extends Error {
+  readonly status: number;
+  readonly payload?: ApiErrorResponse;
+
   constructor(
-    readonly status: number,
-    readonly payload?: ApiErrorResponse,
+    status: number,
+    payload?: ApiErrorResponse,
   ) {
     super(payload?.message ?? `AFOS API request failed (${status})`);
     this.name = "AfosHttpError";
+    this.status = status;
+    this.payload = payload;
   }
+}
+
+export type MutationErrorState = {
+  kind: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INTERNAL" | "UNAVAILABLE" | "UNEXPECTED";
+  message: string;
+  retryable: boolean;
+};
+
+const MUTATION_ERRORS: Record<number, MutationErrorState> = {
+  401: { kind: "UNAUTHORIZED", message: "La sessione è scaduta. Accedi di nuovo.", retryable: false },
+  403: { kind: "FORBIDDEN", message: "Non hai i permessi per completare questa operazione.", retryable: false },
+  404: { kind: "NOT_FOUND", message: "La risorsa richiesta non è stata trovata.", retryable: false },
+  409: { kind: "CONFLICT", message: "La risorsa è stata modificata. Aggiorna la pagina e riprova.", retryable: false },
+  500: { kind: "INTERNAL", message: "Si è verificato un errore interno.", retryable: false },
+  503: { kind: "UNAVAILABLE", message: "Il servizio è temporaneamente non disponibile.", retryable: true },
+};
+
+/** Maps transport failures to static, browser-safe mutation feedback. */
+export function toMutationErrorState(error: unknown): MutationErrorState {
+  if (error instanceof AfosHttpError && MUTATION_ERRORS[error.status]) {
+    return MUTATION_ERRORS[error.status];
+  }
+  return {
+    kind: "UNEXPECTED",
+    message: "Non è stato possibile completare l’operazione.",
+    retryable: false,
+  };
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -141,17 +167,5 @@ export const afosApi = {
     listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
     registerDocument: (o: string, w: string, p: string, d: string, payload: RegisterDocumentRequest) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, payload),
     archiveDocument: (o: string, w: string, p: string, d: string, documentId: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}`),
-  },
-  preEligibility: {
-    legacy: (payload: LegacyPreEligibilityRequest) =>
-      post<LegacyPreEligibilityOutcome>(
-        "/v1/pre-eligibility/dossiers",
-        payload,
-      ),
-    governed: (payload: GovernedPreEligibilityRequest) =>
-      post<GovernedPreEligibilityOutcome>(
-        "/v2/pre-eligibility/dossiers",
-        payload,
-      ),
   },
 };

@@ -16,6 +16,7 @@ export function CollectionPage({
   title,
   lede,
   items,
+  emptyMessage,
 }: CollectionPageProps) {
   return (
     <div className={pageClass} id="main-content">
@@ -23,7 +24,7 @@ export function CollectionPage({
         <p className={eyebrowClass}>{eyebrow}</p>
         <h1>{title}</h1>
         <p className={ledeClass}>{lede}</p>
-        <ul className={gridClass}>
+        {items.length ? <ul className={gridClass}>
           {items.map((item) => (
             <li key={item.id}>
               <Link
@@ -42,7 +43,7 @@ export function CollectionPage({
               </Link>
             </li>
           ))}
-        </ul>
+        </ul> : <p role="status">{emptyMessage}</p>}
       </div>
     </div>
   );

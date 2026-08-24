@@ -10,7 +10,7 @@
  * widths, sizes or z-indexes into a single silent default.
  */
 
-@use "./variables.scss" as var;
+@use "@/lib/styles/variables.scss" as var;
 
 /** Shared motion for interactive controls. */
 @mixin interactive-transition {

@@ -1,76 +1,52 @@
 import type { ReactNode } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAfosRepository } from "@/lib/data";
 import { ModulesShell } from "@/lib/components/modulesShell/modulesShell";
 import { TenantOnboarding } from "@/lib/components/tenantOnboarding/tenantOnboarding";
 import { resolveServerTenantContext } from "@/lib/data/serverTenantContext";
-import { serverAfosApi } from "@/lib/data/serverAfosApi";
-import { toProjectView } from "@/lib/adapters/projects.adapter";
-import { listAllPages } from "@/lib/data/tenantContext";
+import { loadServerProjects } from "@/lib/data/serverProjects";
+import { AfosHttpError } from "@/lib/api/afosApiClient";
+import { AfosServerConfigurationError } from "@/lib/data/serverAfosConfig";
+import type { TenantContext } from "@/lib/data/tenantContext";
 
 type ModulesLayoutProps = { children: ReactNode };
 
-function upstreamBaseUrl() {
-  const configured = process.env.AFOS_API_BASE_URL?.trim();
-  if (!configured) return null;
-  try {
-    const url = new URL(configured.endsWith("/") ? configured : `${configured}/`);
-    if (
-      !["http:", "https:"].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash
-    ) {
-      return null;
-    }
-    return url;
-  } catch {
-    return null;
-  }
-}
-
-async function hasValidSession() {
-  const session = (await cookies()).get("afos_session")?.value;
-  const baseUrl = upstreamBaseUrl();
-  if (!session) return false;
-  if (!baseUrl) return true;
-  try {
-    const response = await fetch(new URL("v1/auth/me", baseUrl), {
-      headers: {
-        Accept: "application/json",
-        Cookie: `afos_session=${encodeURIComponent(session)}`,
-      },
-      cache: "no-store",
-    });
-    return response.status === 200;
-  } catch {
-    return false;
-  }
+function UnavailableShell() {
+  return (
+    <main id="main-content" role="alert">
+      <h1>Servizio temporaneamente non disponibile</h1>
+      <p>La configurazione o il servizio AFOS non sono disponibili. Riprova più tardi.</p>
+    </main>
+  );
 }
 
 export default async function ModulesLayout({ children }: ModulesLayoutProps) {
-  if (!(await hasValidSession())) {
-    redirect("/landing");
+  let tenant: TenantContext;
+  try {
+    tenant = await resolveServerTenantContext();
+  } catch (error) {
+    if (error instanceof AfosHttpError && error.status === 401) redirect("/landing");
+    if (
+      error instanceof AfosServerConfigurationError ||
+      (error instanceof AfosHttpError && error.status === 503) ||
+      error instanceof TypeError
+    ) {
+      return <UnavailableShell />;
+    }
+    throw error;
   }
-
-  const tenant = await resolveServerTenantContext();
   const projects =
     tenant.kind === "ready"
-      ? (await listAllPages((cursor) => serverAfosApi.projects.list(
+      ? await loadServerProjects(
           tenant.organization.organization_id,
           tenant.workspace.workspace_id,
-          cursor,
-        ))).map(toProjectView)
+        )
       : [];
-  const shellData = await getAfosRepository().getShellData(tenant, projects);
   if (tenant.kind !== "ready") {
     return (
-      <ModulesShell data={shellData}>
+      <ModulesShell projects={projects}>
         <TenantOnboarding tenant={tenant} />
       </ModulesShell>
     );
   }
-  return <ModulesShell data={shellData}>{children}</ModulesShell>;
+  return <ModulesShell projects={projects}>{children}</ModulesShell>;
 }

@@ -1,10 +1,10 @@
 import styles from "./settings.module.scss";
 import { copy } from "@/lib/i18n";
-import { getAfosRepository } from "@/lib/data";
+import { resolveServerTenantContext } from "@/lib/data/serverTenantContext";
 import { APP_CONFIG } from "@/utils/const.utils";
 
 export default async function SettingsPage() {
-  const currentUser = await getAfosRepository().getCurrentUser();
+  const currentUser = (await resolveServerTenantContext()).user;
   return (
     <div className={styles.page} id="main-content">
       <div className={styles.inner}>

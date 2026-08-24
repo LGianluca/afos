@@ -1,7 +1,10 @@
+import "server-only";
+
+import { cache } from "react";
 import { serverAfosApi } from "./serverAfosApi";
 import { resolveTenantContext } from "./tenantContext";
 
-/** Server-side BFF client; AFOS_API_BASE_URL remains private to the BFF. */
-export function resolveServerTenantContext() {
-  return resolveTenantContext(serverAfosApi);
-}
+/** React scopes this memoization to the current server render/request. */
+export const resolveServerTenantContext = cache(() =>
+  resolveTenantContext(serverAfosApi),
+);
