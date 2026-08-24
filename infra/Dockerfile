@@ -44,9 +44,13 @@ RUN python -m pip install \
 
 COPY --chown=afos:afos apps/api/alembic.ini ./alembic.ini
 COPY --chown=afos:afos apps/api/alembic ./alembic
+COPY --chown=afos:afos rule-packs ./rule-packs
+
+RUN mkdir -p /var/lib/afos-rule-pack-registry \
+    && chown afos:afos /var/lib/afos-rule-pack-registry
 
 USER 10001:10001
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "app.main:create_configured_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

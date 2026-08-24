@@ -175,6 +175,16 @@ def test_rejects_simulated_junction_or_reparse_point(
     assert_error(path, RegistryAdapterErrorCode.FILE_UNSAFE)
 
 
+def test_rejects_multiply_linked_registry_file(tmp_path: Path) -> None:
+    path = write_registry(tmp_path / "registry.json")
+    alias = tmp_path / "registry-alias.json"
+    try:
+        os.link(path, alias)
+    except OSError:
+        pytest.skip("hard links are unavailable")
+    assert_error(path, RegistryAdapterErrorCode.FILE_UNSAFE)
+
+
 @pytest.mark.parametrize(
     ("content", "code"),
     [
