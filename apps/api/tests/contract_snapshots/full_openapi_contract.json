@@ -513,6 +513,10 @@
             "title": "Project Id",
             "type": "string"
           },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
           "sha256_digest": {
             "title": "Sha256 Digest",
             "type": "string"
@@ -542,6 +546,7 @@
           "byte_size",
           "sha256_digest",
           "status",
+          "revision",
           "created_by_user_id",
           "created_at",
           "updated_at"
@@ -551,7 +556,10 @@
       },
       "DocumentStatusValue": {
         "enum": [
-          "REGISTERED",
+          "UPLOADING",
+          "AVAILABLE",
+          "QUARANTINED",
+          "FAILED",
           "ARCHIVED"
         ],
         "title": "DocumentStatusValue",

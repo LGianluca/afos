@@ -18,7 +18,10 @@ class DossierStatusValue(StrEnum):
 
 
 class DocumentStatusValue(StrEnum):
-    REGISTERED = "REGISTERED"
+    UPLOADING = "UPLOADING"
+    AVAILABLE = "AVAILABLE"
+    QUARANTINED = "QUARANTINED"
+    FAILED = "FAILED"
     ARCHIVED = "ARCHIVED"
 
 
@@ -65,6 +68,7 @@ class DocumentRead(ApplicationModel):
     byte_size: int
     sha256_digest: str
     status: DocumentStatusValue
+    revision: int
     created_by_user_id: UUID
     created_at: datetime
     updated_at: datetime

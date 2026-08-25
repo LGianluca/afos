@@ -40,6 +40,8 @@ _CONFLICTS = {
     "uq_dossiers_project_normalized_name",
     "uq_documents_dossier_normalized_name",
     "uq_documents_dossier_sha256_digest",
+    "uq_documents_dossier_name_revision",
+    "uq_documents_dossier_digest_revision",
 }
 
 
@@ -82,6 +84,9 @@ def _document(row: Document) -> DocumentRecord:
         row.created_by_user_id,
         row.created_at,
         row.updated_at,
+        row.revision,
+        row.storage_bucket,
+        row.storage_key,
     )
 
 
@@ -289,6 +294,9 @@ class SQLAlchemyIntakeTransaction(SQLAlchemyProjectTransaction):
                 created_by_user_id=document.created_by_user_id,
                 created_at=document.created_at,
                 updated_at=document.updated_at,
+                revision=document.revision,
+                storage_bucket=document.storage_bucket,
+                storage_key=document.storage_key,
             )
         )
         self._flush()

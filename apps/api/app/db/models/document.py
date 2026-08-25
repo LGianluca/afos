@@ -26,7 +26,10 @@ from app.db.base import Base
 
 
 class DocumentStatus(StrEnum):
-    REGISTERED = "REGISTERED"
+    UPLOADING = "UPLOADING"
+    AVAILABLE = "AVAILABLE"
+    QUARANTINED = "QUARANTINED"
+    FAILED = "FAILED"
     ARCHIVED = "ARCHIVED"
 
 
@@ -73,14 +76,10 @@ class Document(Base):
         ),
         PrimaryKeyConstraint("document_id", name="pk_documents"),
         UniqueConstraint(
-            "dossier_id",
-            "normalized_name",
-            name="uq_documents_dossier_normalized_name",
+            "dossier_id", "normalized_name", "revision", name="uq_documents_dossier_name_revision"
         ),
         UniqueConstraint(
-            "dossier_id",
-            "sha256_digest",
-            name="uq_documents_dossier_sha256_digest",
+            "dossier_id", "sha256_digest", "revision", name="uq_documents_dossier_digest_revision"
         ),
         Index(
             "ix_documents_scope_document",
@@ -102,6 +101,9 @@ class Document(Base):
     media_type: Mapped[str] = mapped_column(String(255))
     byte_size: Mapped[int] = mapped_column(BigInteger)
     sha256_digest: Mapped[str] = mapped_column(String(64))
+    revision: Mapped[int] = mapped_column(default=1)
+    storage_bucket: Mapped[str | None] = mapped_column(String(63), nullable=True)
+    storage_key: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     status: Mapped[DocumentStatus] = mapped_column(SqlEnum(DocumentStatus, name="document_status"))
     created_by_user_id: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -60,7 +60,10 @@ class DossierStatus(StrEnum):
 
 
 class DocumentStatus(StrEnum):
-    REGISTERED = "REGISTERED"
+    UPLOADING = "UPLOADING"
+    AVAILABLE = "AVAILABLE"
+    QUARANTINED = "QUARANTINED"
+    FAILED = "FAILED"
     ARCHIVED = "ARCHIVED"
 
 
@@ -94,6 +97,9 @@ class DocumentRecord:
     created_by_user_id: UUID
     created_at: datetime
     updated_at: datetime
+    revision: int = 1
+    storage_bucket: str | None = None
+    storage_key: str | None = None
 
 
 T = TypeVar("T")
@@ -405,7 +411,9 @@ class IntakeService:
                 media,
                 size,
                 digest,
-                DocumentStatus.REGISTERED,
+                # Legacy metadata registration is removed by the HTTP boundary.
+                # This defensive path cannot create evidence-capable records.
+                DocumentStatus.ARCHIVED,
                 actor_id,
                 now,
                 now,
@@ -475,7 +483,7 @@ class IntakeService:
             row = tx.document(*ids, lock=True)
             if row is None:
                 raise IntakeNotFoundError("resource not found")
-            if row.status is not DocumentStatus.REGISTERED:
+            if row.status is not DocumentStatus.AVAILABLE:
                 raise IntakeConflictError("resource conflict")
             tx.archive_document(*ids, now)
 

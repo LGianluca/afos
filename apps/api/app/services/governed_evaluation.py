@@ -274,7 +274,7 @@ class GovernedEvaluationService:
                 self._fact_evidence_policies(entry, selected.catalog),
             )
             documents = tx.locked_documents(*ids)
-            if any(item.status is not DocumentStatus.REGISTERED for item in documents):
+            if any(item.status is not DocumentStatus.AVAILABLE for item in documents):
                 raise GovernedEvaluationConflictError("resource conflict")
             snapshot = self._snapshot(actor, ids, submissions, documents, entry, now)
             outcome = execute_governed_pre_eligibility_workflow(snapshot, selected.registry)

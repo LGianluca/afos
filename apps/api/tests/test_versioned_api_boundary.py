@@ -231,10 +231,10 @@ def test_complete_openapi_matches_independently_approved_canonical_baseline() ->
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
     assert len(schema["paths"]) == 23
-    assert len(schema["components"]["schemas"]) == 115
-    assert len(canonical) == 194_588
+    assert len(schema["components"]["schemas"]) == 116
+    assert len(canonical) == 194_858
     assert hashlib.sha256(canonical).hexdigest() == (
-        "e795e2492233996897d318d282fdf41fc08c0f06e73a005e530c19c2b8fdfe77"
+        "29de6d7f6afc364c7469dddcec6eb169d31f94f9e24a7a2fdd285ccc27fdcab6"
     )
 
 

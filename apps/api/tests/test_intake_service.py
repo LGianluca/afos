@@ -93,7 +93,7 @@ def _document() -> DocumentRecord:
         "application/pdf",
         1024,
         "a" * 64,
-        DocumentStatus.REGISTERED,
+        DocumentStatus.AVAILABLE,
         USER,
         NOW,
         NOW,

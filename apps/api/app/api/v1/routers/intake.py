@@ -190,6 +190,7 @@ def _document(value: DocumentRecord) -> DocumentRead:
         byte_size=value.byte_size,
         sha256_digest=value.sha256_digest,
         status=DocumentStatusValue(value.status.value),
+        revision=value.revision,
         created_by_user_id=value.created_by_user_id,
         created_at=value.created_at,
         updated_at=value.updated_at,
