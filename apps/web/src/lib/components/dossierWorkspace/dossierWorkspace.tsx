@@ -45,6 +45,8 @@ export function DossierWorkspace({ o, w, p, dossier, documents, governedForm, go
   const [busy, setBusy] = useState(false); const [error, setError] = useState<MutationErrorState | null>(null);
   const [retry, setRetry] = useState<RetryAction | null>(null); const [outcome, setOutcome] = useState<GovernedEvaluationRead | null>(null);
   const [validation, setValidation] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const uploadController = useRef<AbortController | null>(null);
   useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   useEffect(() => { if (validation) validationRef.current?.focus(); }, [validation]);
   const [mutationController] = useState(() => createMutationController({
@@ -55,8 +57,22 @@ export function DossierWorkspace({ o, w, p, dossier, documents, governedForm, go
 
   async function rename(event: FormEvent<HTMLFormElement>) { event.preventDefault(); await runMutation(async () => { await afosApi.intake.updateDossier(o, w, p, dossier.id, { display_name: name.trim() }); router.refresh(); }); }
   async function archiveDossier() { await runMutation(async () => { await afosApi.intake.archiveDossier(o, w, p, dossier.id); router.push(`/projects/${p}/dossiers`); router.refresh(); }); }
-  async function register(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const data = new FormData(event.currentTarget); await runMutation(async () => { await afosApi.intake.registerDocument(o, w, p, dossier.id, { display_name: String(data.get("name")), media_type: String(data.get("mediaType")), byte_size: Number(data.get("byteSize")), sha256_digest: String(data.get("sha256")) }); event.currentTarget.reset(); router.refresh(); }); }
+  async function sha256(file: File) { const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer()); return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join(""); }
+  async function upload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const data = new FormData(event.currentTarget); const file = data.get("file");
+    if (!(file instanceof File) || file.size === 0) { setValidation("Seleziona un file valido."); return; }
+    await runMutation(async () => {
+      setUploadProgress(0); const controller = new AbortController(); uploadController.current = controller;
+      try {
+        const instruction = await afosApi.intake.initializeDocumentUpload(o, w, p, dossier.id, { display_name: file.name, media_type: file.type.toLowerCase(), byte_size: file.size, sha256_digest: await sha256(file) });
+        await afosApi.intake.uploadSigned(instruction.upload_url, instruction.upload_method, instruction.upload_headers, file, controller.signal, setUploadProgress);
+        await afosApi.intake.completeDocumentUpload(o, w, p, dossier.id, instruction.document.document_id);
+        event.currentTarget.reset(); router.refresh();
+      } finally { uploadController.current = null; setUploadProgress(null); }
+    });
+  }
   async function archiveDocument(documentId: string) { await runMutation(async () => { await afosApi.intake.archiveDocument(o, w, p, dossier.id, documentId); router.refresh(); }); }
+  async function downloadDocument(documentId: string) { await runMutation(async () => { const result = await afosApi.intake.downloadDocument(o, w, p, dossier.id, documentId); window.location.assign(result.download_url); }); }
   async function evaluate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!governedForm) return; setValidation(null); setOutcome(null);
     const facts: { fact_id: string; value: GovernedTypedValue; evidence?: { document_id: string; page: number } }[] = [];
@@ -91,7 +107,7 @@ export function DossierWorkspace({ o, w, p, dossier, documents, governedForm, go
         {mode === "required" || (mode === "optional" && acceptsDocument) ? <><label>Documento {mode === "optional" ? "(opzionale)" : ""}<select value={values[`${field.fact_id}:document_id`] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [`${field.fact_id}:document_id`]: event.target.value }))} disabled={busy}><option value="">Seleziona documento</option>{documents.filter((document) => document.status === "AVAILABLE").map((document) => <option key={document.id} value={document.id}>{document.name}</option>)}</select></label><label>Pagina {mode === "optional" ? "(opzionale)" : ""}<input type="number" min="1" max="100000" value={values[`${field.fact_id}:page`] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [`${field.fact_id}:page`]: event.target.value }))} disabled={busy} /></label></> : mode === "optional" ? <p>Evidence opzionale non acquisibile tramite questo form.</p> : mode === "forbidden" ? <p>Evidence non consentita da questo binding.</p> : <p role="alert">Binding evidence non supportato.</p>}
       </fieldset>; })}<button disabled={busy}>{busy ? "Valutazione in corso…" : "Valuta"}</button></form> : null}
     {outcome ? <section aria-live="polite"><h3>Esito: {outcome.outcome}</h3><p>Snapshot: {outcome.snapshot_id} · {outcome.snapshot_sha256}</p><p>Misura: {outcome.measure_id} {outcome.measure_version} · Rule Pack: {outcome.rule_pack_id} {outcome.rule_pack_version}</p><p>Reason code: {outcome.reason_codes.join(", ") || "—"}</p><p>Missing fact paths: {outcome.missing_fact_paths.join(", ") || "—"}</p></section> : null}
-    <h2>Metadati documenti</h2><form onSubmit={register}><label>Nome <input name="name" required maxLength={200} /></label><label>Media type <input name="mediaType" required /></label><label>Byte <input name="byteSize" type="number" min="0" required /></label><label>SHA-256 <input name="sha256" pattern="[0-9a-f]{64}" required /></label><button disabled={busy}>Registra metadati</button></form>
-    {documents.length ? <ul>{documents.map((document) => <li key={document.id}>{document.name} · {document.mediaType} · {document.byteSize} bytes <button type="button" disabled={busy} onClick={() => archiveDocument(document.id)}>Archivia</button></li>)}</ul> : <p role="status">Non sono presenti metadati documentali per questo dossier.</p>}
+    <h2>Documenti</h2><form onSubmit={upload}><label>File <input name="file" type="file" required /></label><button disabled={busy}>{busy ? "Caricamento…" : "Carica documento"}</button>{uploadProgress !== null ? <><progress max="100" value={uploadProgress}>{uploadProgress}%</progress><span>{uploadProgress}%</span><button type="button" onClick={() => uploadController.current?.abort()}>Annulla</button></> : null}</form>
+    {documents.length ? <ul>{documents.map((document) => <li key={document.id}>{document.name} · {document.mediaType} · {document.byteSize} bytes <button type="button" disabled={busy || document.status !== "AVAILABLE"} onClick={() => archiveDocument(document.id)}>Archivia</button><button type="button" disabled={busy || document.status !== "AVAILABLE"} onClick={() => downloadDocument(document.id)}>Scarica</button></li>)}</ul> : <p role="status">Non sono presenti documenti per questo dossier.</p>}
   </section>;
 }

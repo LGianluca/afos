@@ -101,11 +101,19 @@ const allowedRoutes: readonly RouteRule[] = [
     true,
   ),
   route(
-    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents`,
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/uploads`,
+    "POST",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/uploads/${UUID_SEGMENT}/complete`,
     "POST",
   ),
   route(
     `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/${UUID_SEGMENT}`,
+    "GET",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/${UUID_SEGMENT}/download`,
     "GET",
   ),
   route(

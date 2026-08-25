@@ -13,11 +13,25 @@ export interface UpdateDossierRequest {
 }
 
 /** Upload metadata used to request a server-owned upload instruction. */
-export interface RegisterDocumentRequest {
+export interface InitializeDocumentUploadRequest {
   display_name: string;
   media_type: string;
   byte_size: number;
   sha256_digest: string;
+}
+
+export interface DocumentUploadRead {
+  document: DocumentRead;
+  upload_url: string;
+  upload_method: "PUT";
+  upload_headers: Record<string, string>;
+  upload_expires_at: ISODateTime;
+}
+
+export interface DocumentDownloadRead {
+  document: DocumentRead;
+  download_url: string;
+  download_expires_at: ISODateTime;
 }
 
 export interface DossierRead {
