@@ -138,6 +138,15 @@ def test_database_url_reads_exactly_once_and_never_falls_back() -> None:
         database_url_from_env({"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"})
 
 
+def test_database_url_can_be_loaded_from_external_secret_file(tmp_path: Path) -> None:
+    secret = tmp_path / "database-url"
+    secret.write_text("postgresql://runtime:secret@postgres/afos\n", encoding="utf-8")
+
+    assert database_url_from_env({"AFOS_DATABASE_URL_FILE": str(secret)}) == (
+        "postgresql+psycopg://runtime:secret@postgres/afos"
+    )
+
+
 def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

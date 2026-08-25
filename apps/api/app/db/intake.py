@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from datetime import datetime
+from pathlib import Path
 from typing import cast
 from uuid import UUID
 
@@ -404,9 +405,7 @@ class SQLAlchemyIntakeTransaction(SQLAlchemyProjectTransaction):
         self._flush()
         return _document(row)
 
-    def list_expired_uploads(
-        self, cutoff: datetime, limit: int
-    ) -> tuple[DocumentRecord, ...]:
+    def list_expired_uploads(self, cutoff: datetime, limit: int) -> tuple[DocumentRecord, ...]:
         statement = (
             select(Document)
             .where(
@@ -436,8 +435,12 @@ def create_intake_service(session_factory: object) -> IntakeService:
     storage = None
     bucket = os.environ.get("AFOS_DOCUMENT_STORAGE_BUCKET")
     endpoint = os.environ.get("AFOS_DOCUMENT_STORAGE_ENDPOINT")
-    access_key = os.environ.get("AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID")
-    secret_key = os.environ.get("AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY")
+    access_key = _secret_environment_value(
+        "AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID", "AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID_FILE"
+    )
+    secret_key = _secret_environment_value(
+        "AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY", "AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY_FILE"
+    )
     region = os.environ.get("AFOS_DOCUMENT_STORAGE_REGION", "us-east-1")
     if endpoint and bucket and access_key and secret_key:
         try:
@@ -449,3 +452,16 @@ def create_intake_service(session_factory: object) -> IntakeService:
     return IntakeService(
         create_intake_transaction_factory(typed), storage=storage, storage_bucket=bucket
     )
+
+
+def _secret_environment_value(name: str, file_name: str) -> str | None:
+    direct = os.environ.get(name)
+    mounted = os.environ.get(file_name)
+    if direct is not None and mounted is not None:
+        return None
+    if mounted is None:
+        return direct
+    try:
+        return Path(mounted).read_text(encoding="utf-8").rstrip("\r\n")
+    except (OSError, UnicodeError):
+        return None
