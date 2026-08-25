@@ -2,7 +2,7 @@ import type { ISODateTime, UUID } from "./auth.types";
 import type { CursorPage } from "./tenancy.types";
 
 export type DossierStatus = "ACTIVE" | "ARCHIVED";
-export type DocumentStatus = "REGISTERED" | "ARCHIVED";
+export type DocumentStatus = "UPLOADING" | "AVAILABLE" | "QUARANTINED" | "FAILED" | "ARCHIVED";
 
 export interface CreateDossierRequest {
   display_name: string;
@@ -12,7 +12,7 @@ export interface UpdateDossierRequest {
   display_name: string;
 }
 
-/** Metadata registration only; binary storage is intentionally out of scope. */
+/** Upload metadata used to request a server-owned upload instruction. */
 export interface RegisterDocumentRequest {
   display_name: string;
   media_type: string;
@@ -43,6 +43,7 @@ export interface DocumentRead {
   byte_size: number;
   sha256_digest: string;
   status: DocumentStatus;
+  revision: number;
   created_by_user_id: UUID;
   created_at: ISODateTime;
   updated_at: ISODateTime;
