@@ -20,7 +20,8 @@ import type {
 } from "@/lib/types/api/projects.types";
 import type {
   CreateDossierRequest, DossierList, DossierRead, DocumentList, DocumentRead,
-  RegisterDocumentRequest, UpdateDossierRequest,
+  DocumentDownloadRead, DocumentUploadRead, InitializeDocumentUploadRequest,
+  UpdateDossierRequest,
 } from "@/lib/types/api/intake.types";
 import type {
   GovernedEvaluationFormRead,
@@ -111,6 +112,22 @@ function remove(path: string) {
   return request<void>(path, { method: "DELETE" });
 }
 
+function uploadSigned(url: string, method: "PUT", headers: Record<string, string>, file: Blob, signal?: AbortSignal, onProgress?: (value: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(method, url);
+    Object.entries(headers).forEach(([name, value]) => request.setRequestHeader(name, value));
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => request.status >= 200 && request.status < 300 ? resolve() : reject(new AfosHttpError(request.status));
+    request.onerror = () => reject(new AfosHttpError(503));
+    request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+    signal?.addEventListener("abort", () => request.abort(), { once: true });
+    request.send(file);
+  });
+}
+
 function listPath(path: string, cursor?: string) {
   if (!cursor) return path;
   return `${path}?${new URLSearchParams({ cursor })}`;
@@ -173,7 +190,10 @@ export const afosApi = {
     updateDossier: (o: string, w: string, p: string, d: string, payload: UpdateDossierRequest) => patch<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`, payload),
     archiveDossier: (o: string, w: string, p: string, d: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
     listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
-    registerDocument: (o: string, w: string, p: string, d: string, payload: RegisterDocumentRequest) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, payload),
+    initializeDocumentUpload: (o: string, w: string, p: string, d: string, payload: InitializeDocumentUploadRequest) => post<DocumentUploadRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/uploads`, payload),
+    completeDocumentUpload: (o: string, w: string, p: string, d: string, documentId: string) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/uploads/${documentId}/complete`),
+    uploadSigned,
+    downloadDocument: (o: string, w: string, p: string, d: string, documentId: string) => request<DocumentDownloadRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}/download`),
     archiveDocument: (o: string, w: string, p: string, d: string, documentId: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}`),
   },
   governedEvaluation: {

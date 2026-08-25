@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -624,6 +625,11 @@ def test_cli_is_byte_deterministic_and_stdout_is_clean(capsysbinary) -> None:
 
 
 def test_cli_runs_as_real_module_subprocess() -> None:
+    environment = dict(os.environ)
+    api_root = str(REPOSITORY_ROOT / "apps" / "api")
+    environment["PYTHONPATH"] = os.pathsep.join(
+        item for item in (api_root, environment.get("PYTHONPATH", "")) if item
+    )
     completed = subprocess.run(
         [
             sys.executable,
@@ -632,6 +638,7 @@ def test_cli_runs_as_real_module_subprocess() -> None:
             *cli_args(),
         ],
         cwd=REPOSITORY_ROOT,
+        env=environment,
         capture_output=True,
         check=False,
         timeout=60,

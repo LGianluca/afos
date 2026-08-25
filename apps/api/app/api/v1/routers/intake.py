@@ -16,13 +16,15 @@ from app.api.v1.errors.intake import IntakeApiError, intake_error_response
 from app.api.v1.routers.auth import SESSION_COOKIE_NAME
 from app.api.v1.schemas.intake import (
     CreateDossierRequest,
+    DocumentDownloadRead,
     DocumentList,
     DocumentRead,
     DocumentStatusValue,
+    DocumentUploadRead,
     DossierList,
     DossierRead,
     DossierStatusValue,
-    RegisterDocumentRequest,
+    InitializeDocumentUploadRequest,
     UpdateDossierRequest,
 )
 from app.persistence.errors import PersistenceUnavailableError
@@ -190,6 +192,7 @@ def _document(value: DocumentRecord) -> DocumentRead:
         byte_size=value.byte_size,
         sha256_digest=value.sha256_digest,
         status=DocumentStatusValue(value.status.value),
+        revision=value.revision,
         created_by_user_id=value.created_by_user_id,
         created_at=value.created_at,
         updated_at=value.updated_at,
@@ -352,14 +355,14 @@ def create_intake_router(runtime_provider: IntakeRuntimeProvider) -> APIRouter:
         return Response(status_code=204, headers=SECURITY_HEADERS)
 
     @router.post(
-        "/{dossier_id}/documents",
-        operation_id="registerDocumentV1",
+        "/{dossier_id}/documents/uploads",
+        operation_id="initializeDocumentUploadV1",
         status_code=201,
-        response_model=DocumentRead,
-        responses=_responses("Document registered", created=True),
-        openapi_extra=_body("RegisterDocumentRequest"),
+        response_model=DocumentUploadRead,
+        responses=_responses("Document upload initialized", created=True),
+        openapi_extra=_body("InitializeDocumentUploadRequest"),
     )
-    async def register_document(
+    async def initialize_document_upload(
         organization_id: str,
         workspace_id: str,
         project_id: str,
@@ -370,8 +373,8 @@ def create_intake_router(runtime_provider: IntakeRuntimeProvider) -> APIRouter:
         try:
             service, actor = _actor(runtime_provider(request), request)
             _no_query(request)
-            payload = await _payload(request, RegisterDocumentRequest)
-            result = service.register_document(
+            payload = await _payload(request, InitializeDocumentUploadRequest)
+            result = service.initiate_document_upload(
                 actor,
                 _uuid(organization_id),
                 _uuid(workspace_id),
@@ -381,6 +384,32 @@ def create_intake_router(runtime_provider: IntakeRuntimeProvider) -> APIRouter:
                 payload.media_type,
                 payload.byte_size,
                 payload.sha256_digest,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return DocumentUploadRead(
+            document=_document(result.document), upload_url=result.upload_url,
+            upload_method=result.upload_method, upload_headers=result.upload_headers,
+            upload_expires_at=result.upload_expires_at,
+        )
+
+    @router.post(
+        "/{dossier_id}/documents/uploads/{document_id}/complete",
+        operation_id="completeDocumentUploadV1",
+        response_model=DocumentRead,
+        responses=_responses("Document upload completed"),
+    )
+    def complete_document_upload(
+        organization_id: str, workspace_id: str, project_id: str, dossier_id: str,
+        document_id: str, request: Request, response: Response,
+    ):
+        try:
+            service, actor = _actor(runtime_provider(request), request)
+            _no_query(request)
+            result = service.complete_document_upload(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(project_id),
+                _uuid(dossier_id), _uuid(document_id),
             )
         except Exception as error:
             return _error(error)
@@ -452,6 +481,31 @@ def create_intake_router(runtime_provider: IntakeRuntimeProvider) -> APIRouter:
             return _error(error)
         response.headers.update(SECURITY_HEADERS)
         return _document(result)
+
+    @router.get(
+        "/{dossier_id}/documents/{document_id}/download",
+        operation_id="downloadDocumentV1",
+        response_model=DocumentDownloadRead,
+        responses=_responses("Document download authorized"),
+    )
+    def download_document(
+        organization_id: str, workspace_id: str, project_id: str, dossier_id: str,
+        document_id: str, request: Request, response: Response,
+    ):
+        try:
+            service, actor = _actor(runtime_provider(request), request)
+            _no_query(request)
+            result = service.download_document(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(project_id),
+                _uuid(dossier_id), _uuid(document_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return DocumentDownloadRead(
+            document=_document(result.document), download_url=result.download_url,
+            download_expires_at=result.download_expires_at,
+        )
 
     @router.delete(
         "/{dossier_id}/documents/{document_id}",

@@ -66,7 +66,7 @@ def client(tmp_path):
             "application/pdf",
             100,
             "b" * 64,
-            DocumentStatus.REGISTERED,
+            DocumentStatus.AVAILABLE,
             USER,
             NOW,
             NOW,

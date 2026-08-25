@@ -21,6 +21,7 @@ from app.services.intake import (
     IntakeAuthorizationDeniedError,
     IntakeConflictError,
     IntakeNotFoundError,
+    IntakeStorageUnavailableError,
     IntakeValidationError,
 )
 
@@ -95,6 +96,7 @@ def intake_error_spec(error: Exception) -> tuple[int, IntakeApiErrorCode]:
             PersistenceConfigurationError,
             PersistenceInitializationError,
             PersistenceUnavailableError,
+            IntakeStorageUnavailableError,
         ),
     ):
         return 503, IntakeApiErrorCode.SERVICE_UNAVAILABLE

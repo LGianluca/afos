@@ -149,9 +149,14 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "listDocumentsV1",
         ),
         (
-            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/uploads",
             "POST",
-            "registerDocumentV1",
+            "initializeDocumentUploadV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/uploads/{document_id}/complete",
+            "POST",
+            "completeDocumentUploadV1",
         ),
         (
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
@@ -162,6 +167,11 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
             "GET",
             "readDocumentV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}/download",
+            "GET",
+            "downloadDocumentV1",
         ),
         (
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluation/form",
@@ -216,7 +226,10 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/uploads",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/uploads/{document_id}/complete",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}/download",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluation/form",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/governed-evaluations",
         "/v1/pre-eligibility/dossiers",
@@ -230,11 +243,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 23
-    assert len(schema["components"]["schemas"]) == 115
-    assert len(canonical) == 194_588
+    assert len(schema["paths"]) == 26
+    assert len(schema["components"]["schemas"]) == 118
+    assert len(canonical) == 204_956
     assert hashlib.sha256(canonical).hexdigest() == (
-        "e795e2492233996897d318d282fdf41fc08c0f06e73a005e530c19c2b8fdfe77"
+        "d8c1de2bdf78a6c0bddf2ea91c694a7dfe84cb84e7b717617a0375b9e99a07e9"
     )
 
 

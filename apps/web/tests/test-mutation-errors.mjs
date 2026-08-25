@@ -18,7 +18,7 @@ const operations = [
   ["dossier.create", "POST", () => afosApi.intake.createDossier(ids.organization, ids.workspace, ids.project, { display_name: "Dossier" })],
   ["dossier.update", "PATCH", () => afosApi.intake.updateDossier(ids.organization, ids.workspace, ids.project, ids.dossier, { display_name: "Aggiornato" })],
   ["dossier.archive", "DELETE", () => afosApi.intake.archiveDossier(ids.organization, ids.workspace, ids.project, ids.dossier)],
-  ["document.register", "POST", () => afosApi.intake.registerDocument(ids.organization, ids.workspace, ids.project, ids.dossier, {
+  ["document.upload.initialize", "POST", () => afosApi.intake.initializeDocumentUpload(ids.organization, ids.workspace, ids.project, ids.dossier, {
     display_name: "Preventivo",
     media_type: "application/pdf",
     byte_size: 42,
@@ -72,7 +72,7 @@ try {
   const representatives = [
     ["project", () => afosApi.projects.create(ids.organization, ids.workspace, { display_name: "P" })],
     ["dossier", () => afosApi.intake.updateDossier(ids.organization, ids.workspace, ids.project, ids.dossier, { display_name: "D" })],
-    ["document", () => afosApi.intake.registerDocument(ids.organization, ids.workspace, ids.project, ids.dossier, {
+    ["document", () => afosApi.intake.initializeDocumentUpload(ids.organization, ids.workspace, ids.project, ids.dossier, {
       display_name: "Doc", media_type: "application/pdf", byte_size: 1, sha256_digest: "b".repeat(64),
     })],
     ["governed-evaluation", () => afosApi.governedEvaluation.create(ids.organization, ids.workspace, ids.project, ids.dossier, { facts: [] })],

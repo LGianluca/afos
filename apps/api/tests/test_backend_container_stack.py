@@ -53,6 +53,11 @@ def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> No
         "AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH": (
             "/var/lib/afos-rule-pack-registry/registry.json"
         ),
+        "AFOS_DOCUMENT_STORAGE_ENDPOINT": "${AFOS_DOCUMENT_STORAGE_ENDPOINT:-}",
+        "AFOS_DOCUMENT_STORAGE_BUCKET": "${AFOS_DOCUMENT_STORAGE_BUCKET:-}",
+        "AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID": "${AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID:-}",
+        "AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY": "${AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY:-}",
+        "AFOS_DOCUMENT_STORAGE_REGION": "${AFOS_DOCUMENT_STORAGE_REGION:-us-east-1}",
     }
 
     configured = dict(
@@ -202,6 +207,8 @@ def test_runtime_lock_contains_no_development_dependencies() -> None:
         "anyio",
         "argon2-cffi",
         "argon2-cffi-bindings",
+        "boto3",
+        "botocore",
         "cffi",
         "click",
         "dnspython",
@@ -210,6 +217,7 @@ def test_runtime_lock_contains_no_development_dependencies() -> None:
         "greenlet",
         "h11",
         "idna",
+        "jmespath",
         "mako",
         "markupsafe",
         "psycopg",
@@ -217,10 +225,14 @@ def test_runtime_lock_contains_no_development_dependencies() -> None:
         "pycparser",
         "pydantic",
         "pydantic-core",
+        "python-dateutil",
         "pyyaml",
         "sqlalchemy",
+        "s3transfer",
+        "six",
         "starlette",
         "typing-extensions",
         "typing-inspection",
+        "urllib3",
         "uvicorn",
     }

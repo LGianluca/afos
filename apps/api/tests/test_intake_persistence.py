@@ -73,7 +73,7 @@ def _document() -> DocumentRecord:
         "application/pdf",
         1024,
         "a" * 64,
-        DocumentStatus.REGISTERED,
+        DocumentStatus.AVAILABLE,
         USER,
         NOW,
         NOW,
@@ -88,7 +88,7 @@ def test_intake_metadata_has_tenant_safe_constraints_and_no_binary_column() -> N
 
     assert "fk_dossiers_organization_workspace_project_projects" in dossier_constraints
     assert "fk_documents_scope_dossiers" in document_constraints
-    assert "uq_documents_dossier_sha256_digest" in document_constraints
+    assert "uq_documents_dossier_digest_revision" in document_constraints
     column_names = set(documents.columns.keys())
     assert {"media_type", "byte_size", "sha256_digest"} <= column_names
     assert not {"content", "payload", "blob", "body"} & column_names
@@ -97,7 +97,7 @@ def test_intake_metadata_has_tenant_safe_constraints_and_no_binary_column() -> N
 @pytest.mark.parametrize(
     ("constraint", "expected"),
     [
-        ("uq_documents_dossier_sha256_digest", IntakeConflictError),
+        ("uq_documents_dossier_digest_revision", IntakeConflictError),
         ("private_constraint", PersistenceOperationError),
     ],
 )
