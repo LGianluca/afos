@@ -71,19 +71,29 @@ Sono accettati soltanto URL HTTP(S) senza credenziali, query string o fragment; 
 configurazione assente o invalida mantiene chiusa la shell autenticata. Il browser
 chiama il BFF same-origin e non riceve il valore della configurazione upstream.
 
-Sono operative le funzioni autenticate di tenant, progetti e intake metadati. La UI
-di valutazione governed resta intenzionalmente indisponibile: `/v2` richiede uno
-snapshot autoritativo completo, ma la baseline non espone ancora un endpoint di
-preparazione che, a partire dai soli fatti utente, fornisca identità e versione della
-misura e del Rule Pack, catalogo dei fatti attesi, provenienze, versioni documentali e
-hash server-controlled. Nessuno di questi valori viene richiesto o costruito nel
-browser.
+Sono operative le funzioni autenticate di tenant, progetti e intake metadati e la
+valutazione governed PR65A/PR65B. Il BFF espone soltanto il form tenant-scoped
+autoritativo e il comando di valutazione; accetta UUID canonici lowercase, rifiuta
+query inattese, JSON ambiguo o oltre limite e non inoltra `Set-Cookie` per questi
+endpoint. Il browser invia solo facts tipizzati e coordinate evidence
+`document_id` + `page` di Document già appartenenti al Dossier. Registry, release,
+tenant, actor, sessione, locator e hash intermedi restano server-side.
+
+Ogni binding restituisce inoltre `evidence_mode`: `REQUIRED` richiede evidence,
+`OPTIONAL` la accetta soltanto se qualificata, `FORBIDDEN` non la ammette e non
+espone coppie di qualificazione. La modalità e le coppie
+`source_type`/`extraction_method` sono derivate dal Rule Pack server-side e
+binding incoerenti rendono la capability non disponibile.
+
+La UI non usa mock, fallback o persistenza client dell'outcome. Mostra solo
+snapshot ID/hash, misura, Rule Pack, esito, reason code e missing fact paths;
+l'input è costruito esclusivamente dal `value_type` governato e fallisce chiuso su
+binding non supportati.
 
 Il frontend non espone modalità demo, sorgenti mock o dati operativi locali. Le
 conversazioni e le cartelle operative restano non disponibili finché non esisterà un
-contratto backend tenant-scoped. Il BFF non espone gli endpoint di pre-eligibility:
-la valutazione governed frontend è rinviata a PR65A, che dovrà introdurre un endpoint
-tenant-scoped capace di costruire ed eseguire server-side lo snapshot autoritativo.
+contratto backend tenant-scoped. Gli endpoint legacy di pre-eligibility non sono
+usati dal frontend.
 
 Da `apps/api`, avviare la composition root configurata con:
 

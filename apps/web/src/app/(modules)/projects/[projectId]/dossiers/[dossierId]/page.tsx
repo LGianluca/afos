@@ -7,6 +7,7 @@ import { serverAfosApi } from "@/lib/data/serverAfosApi";
 import { resolveServerTenantContext } from "@/lib/data/serverTenantContext";
 import { listAllPages } from "@/lib/data/tenantContext";
 import { notFound } from "next/navigation";
+import { AfosHttpError } from "@/lib/api/afosApiClient";
 
 export default async function DossierPage({
   params,
@@ -18,7 +19,7 @@ export default async function DossierPage({
   if (tenant.kind !== "ready") notFound();
   const organizationId = tenant.organization.organization_id;
   const workspaceId = tenant.workspace.workspace_id;
-  const [dossier, documents] = await Promise.all([
+  const [dossier, documents, governedForm] = await Promise.all([
     serverAfosApi.intake.readDossier(
       organizationId,
       workspaceId,
@@ -34,6 +35,8 @@ export default async function DossierPage({
         cursor,
       ),
     ),
+    serverAfosApi.governedEvaluation.readForm(organizationId, workspaceId, projectId, dossierId)
+      .catch((error: unknown) => error instanceof AfosHttpError ? { status: error.status } : { status: 503 }),
   ]);
   return (
     <DossierWorkspace
@@ -42,6 +45,8 @@ export default async function DossierPage({
       p={projectId}
       dossier={toDossierView(dossier)}
       documents={documents.map(toDocumentMetadataView)}
+      governedForm={"status" in governedForm ? undefined : governedForm}
+      governedFormStatus={"status" in governedForm ? governedForm.status : undefined}
     />
   );
 }

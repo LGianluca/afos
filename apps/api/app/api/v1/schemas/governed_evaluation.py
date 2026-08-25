@@ -18,6 +18,7 @@ from app.models.rules import (
     SourceType,
     TypedValue,
 )
+from app.services.governed_evaluation import EvidenceMode
 
 FactId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$", max_length=200)]
 
@@ -59,6 +60,7 @@ class GovernedFactBindingRead(ApplicationModel):
     role: CaseFactRole
     operator: Operator
     expected: ExpectedValue
+    evidence_mode: EvidenceMode
     evidence_requirements: tuple[GovernedEvidenceRequirementRead, ...]
 
 

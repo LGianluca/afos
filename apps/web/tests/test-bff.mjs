@@ -207,6 +207,17 @@ const upstream = createServer(async (request, response) => {
     response.end(list([]));
     return;
   }
+  const governedBase = `${dossiersPath}/${ids.dossier}`;
+  if (request.url === `${governedBase}/governed-evaluation/form` && request.method === "GET") {
+    response.writeHead(200, hostileHeaders({ "Set-Cookie": "afos_session=forbidden; Path=/" }));
+    response.end(JSON.stringify({ measure_id: "measure", measure_version: "1.0.0", rule_pack_id: "pack", rule_pack_version: "1.0.0", fields: [] }));
+    return;
+  }
+  if (request.url === `${governedBase}/governed-evaluations` && request.method === "POST") {
+    response.writeHead(200, hostileHeaders({ "Set-Cookie": "afos_session=forbidden; Path=/" }));
+    response.end(JSON.stringify({ snapshot_id: ids.dossier, snapshot_sha256: "a".repeat(64), measure_id: "measure", measure_version: "1.0.0", rule_pack_id: "pack", rule_pack_version: "1.0.0", outcome: "ELIGIBLE", reason_codes: [], missing_fact_paths: [] }));
+    return;
+  }
   if (request.method === "DELETE") {
     response.writeHead(204, hostileHeaders({ "Set-Cookie": "afos_session=forbidden; Path=/" }));
     response.end();
@@ -395,6 +406,28 @@ try {
     assert.equal(response.headers.get("set-cookie"), null, `${route} forwarded a cookie`);
     assertGovernedHeaders(response);
   }
+
+  const governedBase = `/v1/organizations/${ids.organization}/workspaces/${ids.workspace}/projects/${ids.project}/dossiers/${ids.dossier}`;
+  response = await fetch(`${origin}/api/afos${governedBase}/governed-evaluation/form`);
+  assert.equal(response.status, 200);
+  assertNoCookie(response, "governed form");
+  response = await fetch(`${origin}/api/afos${governedBase}/governed-evaluations`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: '{"facts":[]}',
+  });
+  assert.equal(response.status, 200);
+  assertNoCookie(response, "governed command");
+  for (const body of ['{"facts":[],"facts":[]}', '{"facts":[]} trailing']) {
+    const before = calls.length;
+    response = await fetch(`${origin}/api/afos${governedBase}/governed-evaluations`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body,
+    });
+    assert.equal(response.status, 400);
+    assert.equal(calls.length, before, "ambiguous governed JSON reached upstream");
+  }
+  response = await fetch(`${origin}/api/afos${governedBase}/governed-evaluations?unexpected=1`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: '{"facts":[]}',
+  });
+  assert.equal(response.status, 400);
 
   response = await fetch(
     `${origin}/api/afos/v1/organizations/${ids.organization}/workspaces/${ids.workspace}/projects/${ids.project}`,
