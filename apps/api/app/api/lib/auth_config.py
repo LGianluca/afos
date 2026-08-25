@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 SESSION_COOKIE_SECURE_ENVIRONMENT_VARIABLE = "AFOS_SESSION_COOKIE_SECURE"
+DEPLOYMENT_ENVIRONMENT_VARIABLE = "AFOS_ENV"
 DEFAULT_SESSION_COOKIE_SECURE = True
 
 
@@ -28,9 +29,12 @@ def authentication_settings_from_env(
         value = source.get(SESSION_COOKIE_SECURE_ENVIRONMENT_VARIABLE)
     except Exception:
         raise AuthenticationConfigurationError("authentication configuration is invalid") from None
+    environment = source.get(DEPLOYMENT_ENVIRONMENT_VARIABLE, "local")
     if value is None:
         return AuthenticationSettings(cookie_secure=DEFAULT_SESSION_COOKIE_SECURE)
     if type(value) is not str or value not in {"true", "false"}:
+        raise AuthenticationConfigurationError("authentication configuration is invalid")
+    if environment in {"alpha", "production"} and value != "true":
         raise AuthenticationConfigurationError("authentication configuration is invalid")
     return AuthenticationSettings(cookie_secure=value == "true")
 

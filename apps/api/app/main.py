@@ -8,12 +8,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.adapters.release_registry_json_file import (
     RegistryAdapterError,
     RegistryAdapterErrorCode,
     load_governed_release_registry_json_file,
     load_release_registry_json_file,
+)
+from app.api.lib.deployment_config import (
+    OriginValidationMiddleware,
+    SecurityHeadersMiddleware,
+    deployment_settings_from_env,
 )
 from app.api.lib.openapi import build_openapi_schema
 from app.api.lib.runtime_state import (
@@ -58,6 +64,7 @@ def create_app(
     project_service_factory: Callable[[object], object] | None = None,
     intake_service_factory: Callable[[object], object] | None = None,
     governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
+    deployment_environ: Mapping[str, str] | None = None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -112,7 +119,7 @@ def create_app(
                         else authentication_environ
                     )
                 except Exception:
-                    authentication_runtime = None
+                    raise RuntimeError("AFOS authentication configuration is invalid") from None
                 else:
                     service = None
                     session_factory = getattr(runtime, "session_factory", None)
@@ -225,11 +232,27 @@ def create_app(
     governed_provider = (
         None if governed_registry is None else StaticGovernedRegistryProvider(governed_registry)
     )
+    settings = deployment_settings_from_env(deployment_environ)
     application = FastAPI(
         title="AFOS Domain API",
         description="Deterministic services for Agentic Finance OS.",
         version="0.1.0",
         lifespan=lifespan,
+        docs_url="/docs" if settings.api_docs_enabled else None,
+        redoc_url="/redoc" if settings.api_docs_enabled else None,
+        openapi_url="/openapi.json" if settings.api_docs_enabled else None,
+    )
+    application.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=list(settings.trusted_hosts),
+    )
+    application.add_middleware(
+        OriginValidationMiddleware,
+        allowed_origins=settings.allowed_origins,
+    )
+    application.add_middleware(
+        SecurityHeadersMiddleware,
+        strict_transport_security=settings.environment in {"alpha", "production"},
     )
     application.include_router(create_pre_eligibility_router(legacy_provider))
     application.include_router(create_pre_eligibility_v2_router(governed_provider))
@@ -318,6 +341,7 @@ def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
         registry=registry,
         governed_registry=governed_registry,
         database_environ=environ,
+        deployment_environ=environ,
     )
 
 

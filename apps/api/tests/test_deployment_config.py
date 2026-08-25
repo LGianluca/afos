@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import pytest
+
+from app.api.lib.auth_config import (
+    AuthenticationConfigurationError,
+    authentication_settings_from_env,
+)
+from app.api.lib.deployment_config import (
+    DeploymentConfigurationError,
+    deployment_settings_from_env,
+)
+
+
+def test_local_deployment_has_bounded_defaults_and_exact_origins() -> None:
+    settings = deployment_settings_from_env({"AFOS_ENV": "local"})
+
+    assert settings.allowed_origins == ("http://localhost:3000", "http://127.0.0.1:3000")
+    assert "*" not in settings.trusted_hosts
+    assert settings.api_docs_enabled is True
+    assert settings.max_upload_bytes == 1_048_576
+
+
+def test_alpha_requires_explicit_host_and_origin_policy() -> None:
+    with pytest.raises(DeploymentConfigurationError):
+        deployment_settings_from_env({"AFOS_ENV": "alpha"})
+
+    settings = deployment_settings_from_env(
+        {
+            "AFOS_ENV": "alpha",
+            "AFOS_ALLOWED_ORIGINS": "https://alpha.example.com",
+            "AFOS_TRUSTED_HOSTS": "alpha.example.com",
+            "AFOS_API_DOCS_ENABLED": "false",
+            "AFOS_MAX_UPLOAD_BYTES": "10485760",
+        }
+    )
+    assert settings.api_docs_enabled is False
+    assert settings.trusted_hosts == ("alpha.example.com",)
+
+
+def test_origins_reject_paths_credentials_and_wildcards() -> None:
+    for origin in (
+        "*",
+        "https://example.com/path",
+        "https://user:password@example.com",
+    ):
+        with pytest.raises(DeploymentConfigurationError):
+            deployment_settings_from_env(
+                {
+                    "AFOS_ENV": "alpha",
+                    "AFOS_ALLOWED_ORIGINS": origin,
+                    "AFOS_TRUSTED_HOSTS": "alpha.example.com",
+                }
+            )
+
+
+def test_secure_session_cookie_is_mandatory_outside_local() -> None:
+    with pytest.raises(AuthenticationConfigurationError):
+        authentication_settings_from_env(
+            {"AFOS_ENV": "alpha", "AFOS_SESSION_COOKIE_SECURE": "false"}
+        )
+    assert authentication_settings_from_env({"AFOS_ENV": "alpha"}).cookie_secure is True
