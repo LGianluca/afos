@@ -25,6 +25,7 @@ const operations = [
     sha256_digest: "a".repeat(64),
   })],
   ["document.archive", "DELETE", () => afosApi.intake.archiveDocument(ids.organization, ids.workspace, ids.project, ids.dossier, ids.document)],
+  ["governed-evaluation.create", "POST", () => afosApi.governedEvaluation.create(ids.organization, ids.workspace, ids.project, ids.dossier, { facts: [] })],
 ];
 
 function response(status, body = { ok: true }) {
@@ -74,6 +75,7 @@ try {
     ["document", () => afosApi.intake.registerDocument(ids.organization, ids.workspace, ids.project, ids.dossier, {
       display_name: "Doc", media_type: "application/pdf", byte_size: 1, sha256_digest: "b".repeat(64),
     })],
+    ["governed-evaluation", () => afosApi.governedEvaluation.create(ids.organization, ids.workspace, ids.project, ids.dossier, { facts: [] })],
   ];
   const expectedKinds = new Map([
     [401, "UNAUTHORIZED"],

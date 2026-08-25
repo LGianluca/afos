@@ -22,6 +22,11 @@ import type {
   CreateDossierRequest, DossierList, DossierRead, DocumentList, DocumentRead,
   RegisterDocumentRequest, UpdateDossierRequest,
 } from "@/lib/types/api/intake.types";
+import type {
+  GovernedEvaluationFormRead,
+  GovernedEvaluationRead,
+  GovernedEvaluationRequest,
+} from "@/lib/types/api/governedEvaluation.types";
 
 const API_PREFIX = "/api/afos";
 
@@ -41,16 +46,19 @@ export class AfosHttpError extends Error {
 }
 
 export type MutationErrorState = {
-  kind: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INTERNAL" | "UNAVAILABLE" | "UNEXPECTED";
+  kind: "VALIDATION" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "TOO_LARGE" | "UNSUPPORTED_MEDIA" | "INTERNAL" | "UNAVAILABLE" | "UNEXPECTED";
   message: string;
   retryable: boolean;
 };
 
 const MUTATION_ERRORS: Record<number, MutationErrorState> = {
+  400: { kind: "VALIDATION", message: "I dati inseriti non sono validi.", retryable: false },
   401: { kind: "UNAUTHORIZED", message: "La sessione è scaduta. Accedi di nuovo.", retryable: false },
   403: { kind: "FORBIDDEN", message: "Non hai i permessi per completare questa operazione.", retryable: false },
   404: { kind: "NOT_FOUND", message: "La risorsa richiesta non è stata trovata.", retryable: false },
   409: { kind: "CONFLICT", message: "La risorsa è stata modificata. Aggiorna la pagina e riprova.", retryable: false },
+  413: { kind: "TOO_LARGE", message: "La richiesta supera il limite consentito.", retryable: false },
+  415: { kind: "UNSUPPORTED_MEDIA", message: "Il formato della richiesta non è supportato.", retryable: false },
   500: { kind: "INTERNAL", message: "Si è verificato un errore interno.", retryable: false },
   503: { kind: "UNAVAILABLE", message: "Il servizio è temporaneamente non disponibile.", retryable: true },
 };
@@ -167,5 +175,9 @@ export const afosApi = {
     listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
     registerDocument: (o: string, w: string, p: string, d: string, payload: RegisterDocumentRequest) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, payload),
     archiveDocument: (o: string, w: string, p: string, d: string, documentId: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}`),
+  },
+  governedEvaluation: {
+    readForm: (o: string, w: string, p: string, d: string) => request<GovernedEvaluationFormRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluation/form`),
+    create: (o: string, w: string, p: string, d: string, payload: GovernedEvaluationRequest) => post<GovernedEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluations`, payload),
   },
 };

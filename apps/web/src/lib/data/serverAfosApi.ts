@@ -12,6 +12,7 @@ import type {
   WorkspaceList,
 } from "@/lib/types/api/tenancy.types";
 import type { DossierList, DossierRead, DocumentList } from "@/lib/types/api/intake.types";
+import type { GovernedEvaluationFormRead } from "@/lib/types/api/governedEvaluation.types";
 
 async function request<T>(path: string): Promise<T> {
   const session = (await cookies()).get("afos_session")?.value;
@@ -61,5 +62,8 @@ export const serverAfosApi = {
     listDossiers: (o: string, w: string, p: string, cursor?: string) => request<DossierList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers`, cursor)),
     readDossier: (o: string, w: string, p: string, d: string) => request<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
     listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
+  },
+  governedEvaluation: {
+    readForm: (o: string, w: string, p: string, d: string) => request<GovernedEvaluationFormRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluation/form`),
   },
 };
