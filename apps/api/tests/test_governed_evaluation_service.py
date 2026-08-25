@@ -38,6 +38,8 @@ from app.rule_packs.registry_bootstrap import (
 from app.rule_packs.release_registry_governance import ResolutionStatusV1
 from app.services import governed_evaluation as governed_service_module
 from app.services.governed_evaluation import (
+    EvidenceMode,
+    EvidenceRequirement,
     EvidenceSubmission,
     FactSubmission,
     GovernedEvaluationAuthorizationDeniedError,
@@ -214,8 +216,10 @@ def test_form_projects_requirement_and_predicate_applicability_policies_separate
     requirement = by_id[rule.fact_path].bindings
     applicability = by_id[applicability_path].bindings
     assert requirement[0].role is CaseFactRole.REQUIREMENT
+    assert requirement[0].evidence_mode.value == "REQUIRED"
     assert requirement[0].evidence_requirements[0].source_type is SourceType.DOCUMENT
     assert applicability[0].role is CaseFactRole.APPLICABILITY
+    assert applicability[0].evidence_mode.value == "OPTIONAL"
     assert applicability[0].operator is Operator.EQUALS
     assert applicability[0].expected == BooleanValue(type="boolean", value=True)
     assert applicability[0].evidence_requirements[0].source_type is SourceType.HUMAN_DECLARATION
@@ -412,6 +416,37 @@ def test_duplicate_unknown_and_type_mismatched_facts_fail_after_scope_revalidati
         tx.principal_is_active.assert_called_once_with(USER, SESSION, NOW, lock=True)
         tx.rollback.assert_called_once_with()
         tx.commit.assert_not_called()
+
+
+def test_evidence_mode_is_enforced_at_the_command_boundary() -> None:
+    fact_id = "applicant.example"
+    value = BooleanValue(type="boolean", value=True)
+    catalog = (
+        ExpectedCaseFact(
+            rule_id="rule", rule_version="1.0.0", fact_path=fact_id,
+            value_type=CaseFactValueType.BOOLEAN, fact_roles=(CaseFactRole.REQUIREMENT,),
+        ),
+    )
+    document_pair = EvidenceRequirement(SourceType.DOCUMENT, ExtractionMethod.HUMAN_VERIFIED)
+    document_evidence = EvidenceSubmission(UUID("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"), 1)
+    required = {fact_id: (EvidenceMode.REQUIRED, (document_pair,))}
+    optional = {fact_id: (EvidenceMode.OPTIONAL, (document_pair,))}
+    forbidden = {fact_id: (EvidenceMode.FORBIDDEN, ())}
+
+    with pytest.raises(GovernedEvaluationValidationError):
+        GovernedEvaluationService._facts((FactSubmission(fact_id, value),), catalog, required)
+    assert GovernedEvaluationService._facts(
+        (FactSubmission(fact_id, value, document_evidence),), catalog, required
+    )
+    assert GovernedEvaluationService._facts((FactSubmission(fact_id, value),), catalog, optional)
+    assert GovernedEvaluationService._facts(
+        (FactSubmission(fact_id, value, document_evidence),), catalog, optional
+    )
+    assert GovernedEvaluationService._facts((FactSubmission(fact_id, value),), catalog, forbidden)
+    with pytest.raises(GovernedEvaluationValidationError):
+        GovernedEvaluationService._facts(
+            (FactSubmission(fact_id, value, document_evidence),), catalog, forbidden
+        )
 
 
 def test_cross_dossier_document_reference_is_rejected_and_rolled_back(

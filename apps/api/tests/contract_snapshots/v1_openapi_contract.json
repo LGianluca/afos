@@ -9312,6 +9312,15 @@
       "title": "EvidenceInventoryItem",
       "type": "object"
     },
+    "EvidenceMode": {
+      "enum": [
+        "REQUIRED",
+        "OPTIONAL",
+        "FORBIDDEN"
+      ],
+      "title": "EvidenceMode",
+      "type": "string"
+    },
     "EvidenceRef": {
       "additionalProperties": false,
       "properties": {
@@ -9713,6 +9722,9 @@
     "GovernedFactBindingRead": {
       "additionalProperties": false,
       "properties": {
+        "evidence_mode": {
+          "$ref": "#/components/schemas/EvidenceMode"
+        },
         "evidence_requirements": {
           "items": {
             "$ref": "#/components/schemas/GovernedEvidenceRequirementRead"
@@ -9734,6 +9746,7 @@
         "role",
         "operator",
         "expected",
+        "evidence_mode",
         "evidence_requirements"
       ],
       "title": "GovernedFactBindingRead",

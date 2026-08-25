@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
@@ -101,6 +102,12 @@ class EvidenceSubmission:
     page: int | None = None
 
 
+class EvidenceMode(StrEnum):
+    REQUIRED = "REQUIRED"
+    OPTIONAL = "OPTIONAL"
+    FORBIDDEN = "FORBIDDEN"
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class FactSubmission:
     fact_id: str
@@ -126,6 +133,7 @@ class GovernedFactBinding:
     role: CaseFactRole
     operator: Operator
     expected: ExpectedValue
+    evidence_mode: EvidenceMode
     evidence_requirements: tuple[EvidenceRequirement, ...]
 
 
@@ -260,7 +268,11 @@ class GovernedEvaluationService:
             self._scope(tx, actor, *ids, now)
             selected = self._selected_pack(now)
             entry = selected.entry
-            submissions = self._facts(facts, selected.catalog)
+            submissions = self._facts(
+                facts,
+                selected.catalog,
+                self._fact_evidence_policies(entry, selected.catalog),
+            )
             documents = tx.locked_documents(*ids)
             if any(item.status is not DocumentStatus.REGISTERED for item in documents):
                 raise GovernedEvaluationConflictError("resource conflict")
@@ -370,10 +382,20 @@ class GovernedEvaluationService:
         policy: QualifiedEvidencePolicy | None,
     ) -> GovernedFactBinding:
         qualifications = () if policy is None else policy.allowed_qualifications
+        evidence_mode = (
+            EvidenceMode.FORBIDDEN
+            if policy is None
+            else (
+                EvidenceMode.REQUIRED
+                if any(item.source_type is SourceType.DOCUMENT for item in qualifications)
+                else EvidenceMode.OPTIONAL
+            )
+        )
         return GovernedFactBinding(
             role=role,
             operator=operator,
             expected=expected,
+            evidence_mode=evidence_mode,
             evidence_requirements=tuple(
                 EvidenceRequirement(item.source_type, item.extraction_method)
                 for item in qualifications
@@ -381,8 +403,35 @@ class GovernedEvaluationService:
         )
 
     @staticmethod
+    def _fact_evidence_policies(
+        entry: RulePackReleaseRegistryEntryV1,
+        catalog: tuple[ExpectedCaseFact, ...],
+    ) -> dict[str, tuple[EvidenceMode, tuple[EvidenceRequirement, ...]]]:
+        policies: dict[str, tuple[EvidenceMode, tuple[EvidenceRequirement, ...]]] = {}
+        for field in GovernedEvaluationService._form_fields(entry, catalog):
+            candidates = {
+                (binding.evidence_mode, binding.evidence_requirements)
+                for binding in field.bindings
+            }
+            if len(candidates) != 1:
+                raise GovernedEvaluationUnavailableError("governed registry is unavailable")
+            mode, requirements = candidates.pop()
+            if mode is EvidenceMode.FORBIDDEN and requirements:
+                raise GovernedEvaluationUnavailableError("governed registry is unavailable")
+            if mode is EvidenceMode.REQUIRED and not any(
+                item.source_type is SourceType.DOCUMENT
+                and item.extraction_method is ExtractionMethod.HUMAN_VERIFIED
+                for item in requirements
+            ):
+                raise GovernedEvaluationUnavailableError("governed registry is unavailable")
+            policies[field.fact_id] = (mode, requirements)
+        return policies
+
+    @staticmethod
     def _facts(
-        facts: tuple[FactSubmission, ...], catalog: tuple[ExpectedCaseFact, ...]
+        facts: tuple[FactSubmission, ...],
+        catalog: tuple[ExpectedCaseFact, ...],
+        policies: dict[str, tuple[EvidenceMode, tuple[EvidenceRequirement, ...]]],
     ) -> tuple[FactSubmission, ...]:
         if type(facts) is not tuple or len(facts) > MAX_GOVERNED_FACTS:
             raise GovernedEvaluationValidationError("governed evaluation request is invalid")
@@ -397,6 +446,11 @@ class GovernedEvaluationService:
             raise GovernedEvaluationValidationError("governed evaluation request is invalid")
         for item in facts:
             evidence = item.evidence
+            mode, requirements = policies.get(item.fact_id, (None, ()))
+            if mode is None or (
+                mode is EvidenceMode.FORBIDDEN and (evidence is not None or requirements)
+            ) or (mode is EvidenceMode.REQUIRED and evidence is None):
+                raise GovernedEvaluationValidationError("governed evaluation request is invalid")
             if evidence is None:
                 continue
             if type(evidence) is not EvidenceSubmission:
@@ -404,6 +458,10 @@ class GovernedEvaluationService:
             if type(evidence.document_id) is not UUID or (
                 type(evidence.page) is not int or not 1 <= evidence.page <= 100_000
             ):
+                raise GovernedEvaluationValidationError("governed evaluation request is invalid")
+            if EvidenceRequirement(
+                SourceType.DOCUMENT, ExtractionMethod.HUMAN_VERIFIED
+            ) not in requirements:
                 raise GovernedEvaluationValidationError("governed evaluation request is invalid")
         return tuple(sorted(facts, key=lambda item: item.fact_id))
 
@@ -562,6 +620,7 @@ class GovernedEvaluationService:
 
 __all__ = [
     "EvidenceRequirement",
+    "EvidenceMode",
     "EvidenceSubmission",
     "FactSubmission",
     "GovernedEvaluationAuthorizationDeniedError",
