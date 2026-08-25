@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from datetime import datetime
 from typing import cast
@@ -18,6 +19,7 @@ from app.db.models.dossier import DossierStatus as DbDossierStatus
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
 from app.persistence.errors import PersistenceOperationError
+from app.services.document_storage import S3CompatibleDocumentStorage, S3StorageSettings
 from app.services.intake import (
     DocumentRecord,
     DossierRecord,
@@ -374,6 +376,49 @@ class SQLAlchemyIntakeTransaction(SQLAlchemyProjectTransaction):
         row.status, row.updated_at = DbDocumentStatus.ARCHIVED, updated_at
         self._flush()
 
+    def update_document(
+        self,
+        organization_id: UUID,
+        workspace_id: UUID,
+        project_id: UUID,
+        dossier_id: UUID,
+        document_id: UUID,
+        *,
+        status: AppDocumentStatus,
+        updated_at: datetime,
+    ) -> DocumentRecord:
+        row = self._scalar(
+            select(Document)
+            .where(
+                Document.organization_id == organization_id,
+                Document.workspace_id == workspace_id,
+                Document.project_id == project_id,
+                Document.dossier_id == dossier_id,
+                Document.document_id == document_id,
+            )
+            .with_for_update(of=Document)
+        )
+        if row is None:
+            raise IntakeNotFoundError("resource not found")
+        row.status, row.updated_at = DbDocumentStatus(status.value), updated_at
+        self._flush()
+        return _document(row)
+
+    def list_expired_uploads(
+        self, cutoff: datetime, limit: int
+    ) -> tuple[DocumentRecord, ...]:
+        statement = (
+            select(Document)
+            .where(
+                Document.status == DbDocumentStatus.UPLOADING,
+                Document.updated_at < cutoff,
+            )
+            .order_by(Document.updated_at, Document.document_id)
+            .limit(limit)
+            .with_for_update(skip_locked=True, of=Document)
+        )
+        return tuple(_document(row) for row in self._scalars(statement))
+
 
 def create_intake_transaction_factory(
     session_factory: Callable[[], Session],
@@ -388,4 +433,19 @@ def create_intake_service(session_factory: object) -> IntakeService:
     if not callable(session_factory):
         raise TypeError("intake session factory is not callable")
     typed = cast(Callable[[], Session], session_factory)
-    return IntakeService(create_intake_transaction_factory(typed))
+    storage = None
+    bucket = os.environ.get("AFOS_DOCUMENT_STORAGE_BUCKET")
+    endpoint = os.environ.get("AFOS_DOCUMENT_STORAGE_ENDPOINT")
+    access_key = os.environ.get("AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID")
+    secret_key = os.environ.get("AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY")
+    region = os.environ.get("AFOS_DOCUMENT_STORAGE_REGION", "us-east-1")
+    if endpoint and bucket and access_key and secret_key:
+        try:
+            storage = S3CompatibleDocumentStorage(
+                S3StorageSettings(endpoint, bucket, access_key, secret_key, region)
+            )
+        except Exception:
+            storage = None
+    return IntakeService(
+        create_intake_transaction_factory(typed), storage=storage, storage_bucket=bucket
+    )

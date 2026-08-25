@@ -8,7 +8,7 @@ from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
 from app.api.v1.schemas.governed_evaluation import GovernedEvaluationRequest
 from app.api.v1.schemas.intake import (
     CreateDossierRequest,
-    RegisterDocumentRequest,
+    InitializeDocumentUploadRequest,
     UpdateDossierRequest,
 )
 from app.api.v1.schemas.pre_eligibility import PreEligibilityApiRequest
@@ -47,7 +47,7 @@ def build_openapi_schema(application: FastAPI) -> dict[str, object]:
             (UpdateProjectRequest, "validation"),
             (CreateDossierRequest, "validation"),
             (UpdateDossierRequest, "validation"),
-            (RegisterDocumentRequest, "validation"),
+            (InitializeDocumentUploadRequest, "validation"),
             (GovernedEvaluationRequest, "validation"),
         ],
         ref_template="#/components/schemas/{model}",

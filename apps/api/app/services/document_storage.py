@@ -39,7 +39,8 @@ class StoredObject:
 
 class DocumentStorage(Protocol):
     def upload_instruction(
-        self, *, bucket: str, key: str, media_type: str, byte_size: int, expires_at: datetime
+        self, *, bucket: str, key: str, media_type: str, byte_size: int,
+        sha256_digest: str, expires_at: datetime
     ) -> UploadInstruction: ...
 
     def inspect(self, *, bucket: str, key: str) -> StoredObject: ...
@@ -101,12 +102,18 @@ class S3CompatibleDocumentStorage:
         key: str,
         media_type: str,
         byte_size: int,
+        sha256_digest: str,
         expires_at: datetime,
     ) -> UploadInstruction:
         try:
             url = self._client.generate_presigned_url(
                 "put_object",
-                Params={"Bucket": bucket, "Key": key, "ContentType": media_type},
+                Params={
+                    "Bucket": bucket,
+                    "Key": key,
+                    "ContentType": media_type,
+                    "Metadata": {"sha256": sha256_digest},
+                },
                 ExpiresIn=max(1, int((expires_at - datetime.now(UTC)).total_seconds())),
                 HttpMethod="PUT",
             )
@@ -115,7 +122,7 @@ class S3CompatibleDocumentStorage:
         return UploadInstruction(
             url=url,
             method="PUT",
-            headers={"Content-Type": media_type},
+            headers={"Content-Type": media_type, "x-amz-meta-sha256": sha256_digest},
             expires_at=expires_at,
         )
 

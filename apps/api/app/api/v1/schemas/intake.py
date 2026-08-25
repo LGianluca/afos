@@ -33,11 +33,25 @@ class UpdateDossierRequest(ApplicationModel):
     display_name: DisplayName
 
 
-class RegisterDocumentRequest(ApplicationModel):
+class InitializeDocumentUploadRequest(ApplicationModel):
     display_name: DisplayName
     media_type: Annotated[str, Field(min_length=3, max_length=255)]
     byte_size: Annotated[int, Field(ge=0, le=9_223_372_036_854_775_807)]
     sha256_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class DocumentUploadRead(ApplicationModel):
+    document: "DocumentRead"
+    upload_url: str
+    upload_method: str
+    upload_headers: dict[str, str]
+    upload_expires_at: datetime
+
+
+class DocumentDownloadRead(ApplicationModel):
+    document: "DocumentRead"
+    download_url: str
+    download_expires_at: datetime
 
 
 class DossierRead(ApplicationModel):
