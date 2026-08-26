@@ -46,17 +46,21 @@ case "$COMMAND" in
   health)
     check_http
     ;;
+  status)
+    compose ps
+    ;;
   logs-audit)
     audit_logs
     ;;
   preflight)
     compose config >/dev/null
+    compose ps
     check_http
     audit_logs
     echo "technical alpha preflight: PASS"
     ;;
   *)
-    echo "usage: infra/alpha-gate.sh {config|health|logs-audit|preflight}" >&2
+    echo "usage: infra/alpha-gate.sh {config|health|status|logs-audit|preflight}" >&2
     exit 2
     ;;
 esac

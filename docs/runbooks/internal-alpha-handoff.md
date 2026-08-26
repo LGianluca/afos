@@ -17,7 +17,8 @@ zone and require HTTPS before inviting testers.
 
 ## Evidence sequence
 
-1. Run `infra/alpha-gate.sh config` and record the result.
+1. Run `infra/alpha-gate.sh config` and `infra/alpha-gate.sh status`; record
+   both results.
 2. Deploy with `infra/alpha.sh up`; record service status and migration,
    registry-bootstrap, tenant-bootstrap, and object-storage-bootstrap results.
 3. Run `infra/alpha-gate.sh preflight` and attach its output.
