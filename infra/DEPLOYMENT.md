@@ -29,3 +29,5 @@ Only Caddy publishes host ports in alpha/production. PostgreSQL, object storage,
 The API validates the exact allowed origins and trusted hosts at startup, disables documentation outside local, rejects unsafe requests from unknown origins, and fails closed on invalid authentication settings. Caddy enforces HTTPS, TLS 1.2/1.3, upload size, and proxy timeouts. Containers run non-root with a read-only filesystem, dropped capabilities, `no-new-privileges`, and CPU/memory/process limits.
 
 Health endpoints are intentionally low-detail: `/health` is liveness and `/ready` is readiness. They do not disclose database, storage, filesystem, registry, or secret information. Keep application logs free of cookies, tokens, credentials, user secrets, and complete signed URLs.
+
+The PR69 technical gate is documented in `docs/runbooks/technical-alpha-gate.md`; use `infra/alpha-gate.sh` for non-interactive Compose, health, and log-sensitivity preflight checks.

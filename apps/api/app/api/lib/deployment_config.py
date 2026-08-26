@@ -118,6 +118,46 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, secure_send)
 
 
+class RequestSizeLimitMiddleware:
+    """Reject oversized declared HTTP requests before application dispatch."""
+
+    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            raw_length = next(
+                (value for key, value in scope["headers"] if key == b"content-length"),
+                None,
+            )
+            if raw_length is not None:
+                try:
+                    too_large = int(raw_length) > self.max_bytes
+                except (TypeError, ValueError):
+                    too_large = True
+                if too_large:
+                    await self._reject(send)
+                    return
+        await self.app(scope, receive, send)
+
+    @staticmethod
+    async def _reject(send: Send) -> None:
+        body = b'{"status":"request_too_large"}'
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"cache-control", b"no-store"),
+                    (b"content-length", str(len(body)).encode()),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
+
+
 class OriginValidationMiddleware:
     def __init__(self, app: ASGIApp, *, allowed_origins: tuple[str, ...]) -> None:
         self.app = app
@@ -155,6 +195,7 @@ __all__ = [
     "DeploymentConfigurationError",
     "DeploymentSettings",
     "OriginValidationMiddleware",
+    "RequestSizeLimitMiddleware",
     "SecurityHeadersMiddleware",
     "deployment_settings_from_env",
 ]
