@@ -1,0 +1,29 @@
+{
+  email {$AFOS_ACME_EMAIL}
+  auto_https prefer_wildcard
+}
+
+{$AFOS_ALPHA_DOMAIN} {
+  tls {
+    protocols tls1.2 tls1.3
+  }
+  encode gzip
+  header {
+    Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'"
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Referrer-Policy "no-referrer"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    X-Content-Type-Options "nosniff"
+    -Server
+  }
+  request_body {
+    max_size 10MB
+  }
+  reverse_proxy web:3000 {
+    transport http {
+      read_timeout 30s
+      write_timeout 30s
+      dial_timeout 5s
+    }
+  }
+}

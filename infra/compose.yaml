@@ -15,9 +15,17 @@ x-restricted-runtime: &restricted-runtime
     - ALL
   tmpfs:
     - /tmp:rw,noexec,nosuid,size=16m
+  cpus: "1.0"
+  mem_limit: 512m
+  pids_limit: 128
 
 x-api-environment: &api-environment
   AFOS_DATABASE_URL_FILE: /run/secrets/postgres_runtime_database_url
+  AFOS_ENV: ${AFOS_ENV:?AFOS_ENV is required}
+  AFOS_ALLOWED_ORIGINS: ${AFOS_ALLOWED_ORIGINS:?AFOS_ALLOWED_ORIGINS is required}
+  AFOS_TRUSTED_HOSTS: ${AFOS_TRUSTED_HOSTS:?AFOS_TRUSTED_HOSTS is required}
+  AFOS_API_DOCS_ENABLED: ${AFOS_API_DOCS_ENABLED:?AFOS_API_DOCS_ENABLED is required}
+  AFOS_MAX_UPLOAD_BYTES: ${AFOS_MAX_UPLOAD_BYTES:?AFOS_MAX_UPLOAD_BYTES is required}
   AFOS_SESSION_COOKIE_SECURE: ${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}
   AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH: /var/lib/afos-rule-pack-registry/registry.json
   AFOS_DOCUMENT_STORAGE_ENDPOINT: http://object-storage:9000
@@ -67,7 +75,7 @@ services:
       retries: 10
       start_period: 5s
     restart: unless-stopped
-    networks: [afos-internal]
+    networks: [afos-persistence]
 
   migrations:
     <<: [*api-image, *restricted-runtime]
@@ -81,7 +89,7 @@ services:
       postgres:
         condition: service_healthy
     restart: "no"
-    networks: [afos-internal]
+    networks: [afos-persistence]
 
   registry-bootstrap:
     <<: [*api-image, *restricted-runtime]
@@ -105,7 +113,7 @@ services:
       - --output
       - /var/lib/afos-rule-pack-registry/registry.json
     restart: "no"
-    networks: [afos-internal]
+    networks: [afos-persistence]
 
   tenant-bootstrap:
     <<: [*api-image, *restricted-runtime]
@@ -126,7 +134,7 @@ services:
         condition: service_completed_successfully
     command: ["python", "-m", "app.cli.bootstrap_tenant"]
     restart: "no"
-    networks: [afos-internal]
+    networks: [afos-persistence]
 
   object-storage:
     image: minio/minio:RELEASE.2025-04-22T22-12-26Z
@@ -148,7 +156,7 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
-    networks: [afos-internal]
+    networks: [afos-persistence]
 
   object-storage-bootstrap:
     image: minio/mc:RELEASE.2025-04-16T18-13-26Z
@@ -169,7 +177,7 @@ services:
       object-storage:
         condition: service_healthy
     restart: "no"
-    networks: [afos-internal]
+    networks: [afos-persistence]
 
   api:
     <<: [*api-image, *restricted-runtime]
@@ -203,9 +211,10 @@ services:
       start_period: 5s
     restart: unless-stopped
     stop_grace_period: 20s
-    networks: [afos-internal]
+    networks: [afos-backend, afos-persistence]
 
   web:
+    <<: *restricted-runtime
     build:
       context: ../apps/web
       dockerfile: ../../infra/Web.Dockerfile
@@ -217,7 +226,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
-    networks: [afos-internal]
+    networks: [afos-frontend, afos-backend]
 
 volumes:
   afos-postgres-data:
@@ -225,5 +234,8 @@ volumes:
   afos-object-storage:
 
 networks:
-  afos-internal:
+  afos-frontend:
+  afos-backend:
+    internal: true
+  afos-persistence:
     internal: true
