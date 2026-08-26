@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import pytest
+from fastapi import Body, FastAPI
+from fastapi.testclient import TestClient
 
 from app.api.lib.auth_config import (
     AuthenticationConfigurationError,
@@ -8,6 +10,7 @@ from app.api.lib.auth_config import (
 )
 from app.api.lib.deployment_config import (
     DeploymentConfigurationError,
+    RequestSizeLimitMiddleware,
     deployment_settings_from_env,
 )
 
@@ -60,3 +63,18 @@ def test_secure_session_cookie_is_mandatory_outside_local() -> None:
             {"AFOS_ENV": "alpha", "AFOS_SESSION_COOKIE_SECURE": "false"}
         )
     assert authentication_settings_from_env({"AFOS_ENV": "alpha"}).cookie_secure is True
+
+
+def test_request_size_limit_rejects_oversized_declared_requests() -> None:
+    application = FastAPI()
+    application.add_middleware(RequestSizeLimitMiddleware, max_bytes=3)
+
+    @application.post("/")
+    async def receive_payload(payload: bytes = Body(...)) -> dict[str, int]:
+        return {"size": len(payload)}
+
+    client = TestClient(application)
+    assert client.post("/", content=b"abc").json() == {"size": 3}
+    response = client.post("/", content=b"abcd")
+    assert response.status_code == 413
+    assert response.json() == {"status": "request_too_large"}
