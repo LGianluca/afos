@@ -18,6 +18,7 @@ from app.api.v1.schemas.auth import (
     RegistrationRequest,
     UserRead,
 )
+from app.core.identity import EmailIdentityError, normalize_email
 from app.services.authentication import AuthenticatedUser, AuthenticationService
 
 SESSION_COOKIE_NAME = "afos_session"
@@ -45,6 +46,16 @@ def _user_read(user: AuthenticatedUser) -> UserRead:
         created_at=user.created_at,
         updated_at=user.updated_at,
     )
+
+
+def _is_authorized(runtime: AuthenticationHttpRuntime, email: object) -> bool:
+    allowlist = getattr(runtime, "authorized_emails", frozenset())
+    if not allowlist:
+        return True
+    try:
+        return normalize_email(email) in allowlist
+    except EmailIdentityError:
+        return False
 
 
 async def _payload(request: Request, model: type[RegistrationRequest] | type[LoginRequest]):
@@ -146,6 +157,10 @@ def create_authentication_router(
             return auth_error_response(PersistenceUnavailableError())
         try:
             payload = await _payload(request, RegistrationRequest)
+            if not _is_authorized(runtime, payload.email):
+                from app.services.authentication import AuthenticationFailedError
+
+                raise AuthenticationFailedError("authentication failed")
             user = runtime.service.register(payload.email, payload.display_name, payload.password)
         except Exception as error:
             return auth_error_response(error)
@@ -173,6 +188,10 @@ def create_authentication_router(
             return auth_error_response(PersistenceUnavailableError())
         try:
             payload = await _payload(request, LoginRequest)
+            if not _is_authorized(runtime, payload.email):
+                from app.services.authentication import AuthenticationFailedError
+
+                raise AuthenticationFailedError("authentication failed")
             result = runtime.service.authenticate(payload.email, payload.password)
         except Exception as error:
             return auth_error_response(error)

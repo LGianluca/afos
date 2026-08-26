@@ -65,6 +65,20 @@ def test_secure_session_cookie_is_mandatory_outside_local() -> None:
     assert authentication_settings_from_env({"AFOS_ENV": "alpha"}).cookie_secure is True
 
 
+def test_internal_authorized_email_allowlist_is_canonicalized_and_validated() -> None:
+    settings = authentication_settings_from_env(
+        {
+            "AFOS_ENV": "alpha",
+            "AFOS_INTERNAL_AUTHORIZED_EMAILS": " Alice@Example.com,alice@example.com ",
+        }
+    )
+    assert settings.authorized_emails == frozenset({"alice@example.com"})
+    with pytest.raises(AuthenticationConfigurationError):
+        authentication_settings_from_env(
+            {"AFOS_INTERNAL_AUTHORIZED_EMAILS": "not-an-email"}
+        )
+
+
 def test_request_size_limit_rejects_oversized_declared_requests() -> None:
     application = FastAPI()
     application.add_middleware(RequestSizeLimitMiddleware, max_bytes=3)

@@ -143,6 +143,7 @@ def create_app(
                     authentication_runtime = ApplicationAuthenticationRuntime(
                         service=service,
                         cookie_secure=settings.cookie_secure,
+                        authorized_emails=settings.authorized_emails,
                     )
                     tenancy_service = None
                     if service is not None and callable(session_factory):
