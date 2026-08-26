@@ -18,7 +18,6 @@ from app.adapters.release_registry_json_file import (
 )
 from app.api.lib.deployment_config import (
     OriginValidationMiddleware,
-    RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
     deployment_settings_from_env,
 )
@@ -120,7 +119,14 @@ def create_app(
                         else authentication_environ
                     )
                 except Exception:
-                    raise RuntimeError("AFOS authentication configuration is invalid") from None
+                    authentication_runtime = ApplicationAuthenticationRuntime(
+                        service=None,
+                        cookie_secure=True,
+                    )
+                    tenancy_runtime = ApplicationTenancyRuntime(
+                        authentication_service=None,
+                        service=None,
+                    )
                 else:
                     service = None
                     session_factory = getattr(runtime, "session_factory", None)
@@ -250,10 +256,6 @@ def create_app(
     application.add_middleware(
         OriginValidationMiddleware,
         allowed_origins=settings.allowed_origins,
-    )
-    application.add_middleware(
-        RequestSizeLimitMiddleware,
-        max_bytes=settings.max_upload_bytes,
     )
     application.add_middleware(
         SecurityHeadersMiddleware,

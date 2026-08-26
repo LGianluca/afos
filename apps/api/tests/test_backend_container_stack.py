@@ -53,6 +53,11 @@ def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> No
     }
     assert services["api"]["environment"] == {
         "AFOS_DATABASE_URL_FILE": "/run/secrets/postgres_runtime_database_url",
+        "AFOS_ENV": "${AFOS_ENV:?AFOS_ENV is required}",
+        "AFOS_ALLOWED_ORIGINS": "${AFOS_ALLOWED_ORIGINS:?AFOS_ALLOWED_ORIGINS is required}",
+        "AFOS_TRUSTED_HOSTS": "${AFOS_TRUSTED_HOSTS:?AFOS_TRUSTED_HOSTS is required}",
+        "AFOS_API_DOCS_ENABLED": "${AFOS_API_DOCS_ENABLED:?AFOS_API_DOCS_ENABLED is required}",
+        "AFOS_MAX_UPLOAD_BYTES": "${AFOS_MAX_UPLOAD_BYTES:?AFOS_MAX_UPLOAD_BYTES is required}",
         "AFOS_SESSION_COOKIE_SECURE": (
             "${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}"
         ),
