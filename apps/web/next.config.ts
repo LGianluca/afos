@@ -6,7 +6,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   async headers() {
     return [{
-      source: "/(.*)",
+      // BFF responses define their own deliberately minimal browser contract;
+      // do not re-add page security headers to proxied API responses.
+      source: "/((?!api/afos(?:/|$)).*)",
       headers: [
         { key: "Content-Security-Policy", value: "default-src 'self'; frame-ancestors 'none'; object-src 'none'" },
         { key: "Referrer-Policy", value: "no-referrer" },

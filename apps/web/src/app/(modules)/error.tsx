@@ -6,5 +6,5 @@ export default function ModulesError({ error, reset }: { error: Error & { status
     : status === 409 ? ["Conflitto", "La risorsa è cambiata. Riprova."]
     : status === 503 ? ["Servizio non disponibile", "AFOS non è al momento disponibile. Riprova."]
     : ["Errore inatteso", "La richiesta non è stata completata."];
-  return <main id="main-content"><h1>{copy[0]}</h1><p>{copy[1]}</p>{status === 503 || !status ? <button onClick={reset}>Riprova</button> : null}</main>;
+  return <main id="main-content" role="alert"><h1>{copy[0]}</h1><p>{copy[1]}</p>{status === 503 || !status ? <button type="button" onClick={reset}>Riprova</button> : null}</main>;
 }
