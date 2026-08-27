@@ -230,7 +230,16 @@ services:
     volumes:
       - afos-rule-pack-registry:/var/lib/afos-rule-pack-registry:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2).close()"]
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request;
+          host = os.environ["AFOS_TRUSTED_HOSTS"].split(",", 1)[0].strip();
+          request = urllib.request.Request(
+          "http://127.0.0.1:8000/ready", headers={"Host": host});
+          urllib.request.urlopen(request, timeout=2).close()
       interval: 5s
       timeout: 3s
       retries: 10
