@@ -12,8 +12,16 @@ case "$TARGET" in
 esac
 
 compose() {
-  docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" \
-    -f "$ROOT/infra/compose.yaml" -f "$ROOT/infra/compose.production.yaml" "$@"
+  if [ "$OVERLAY" = "production" ]; then
+    docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" \
+      -f "$ROOT/infra/compose.yaml" -f "$ROOT/infra/compose.production.yaml" "$@"
+  elif [ "$OVERLAY" = "nginx" ]; then
+    docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" \
+      -f "$ROOT/infra/compose.yaml" -f "$ROOT/infra/compose.nginx.yaml" "$@"
+  else
+    echo "unsupported compose overlay: $OVERLAY" >&2
+    exit 2
+  fi
 }
 
 mkdir -p "$TARGET"

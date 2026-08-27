@@ -3,6 +3,7 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 TARGET=${1:?usage: infra/freeze-alpha.sh /absolute/evidence/directory}
+OVERLAY=${AFOS_COMPOSE_OVERLAY:-production}
 
 case "$TARGET" in
   /*) ;;
@@ -18,7 +19,18 @@ fi
 mkdir -p "$TARGET"
 commit=$(git rev-parse HEAD)
 branch=$(git branch --show-current)
-compose_hash=$(sha256sum infra/compose.yaml infra/compose.production.yaml | sha256sum | awk '{print $1}')
+case "$OVERLAY" in
+  production)
+    compose_hash=$(sha256sum infra/compose.yaml infra/compose.production.yaml | sha256sum | awk '{print $1}')
+    ;;
+  nginx)
+    compose_hash=$(sha256sum infra/compose.yaml infra/compose.nginx.yaml | sha256sum | awk '{print $1}')
+    ;;
+  *)
+    echo "unsupported compose overlay: $OVERLAY" >&2
+    exit 2
+    ;;
+esac
 api_lock_hash=$(sha256sum apps/api/requirements-runtime.lock | awk '{print $1}')
 web_lock_hash=$(sha256sum apps/web/package-lock.json | awk '{print $1}')
 rule_pack_hash=$(find apps/api/app/rule_packs -type f -name '*.py' -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')

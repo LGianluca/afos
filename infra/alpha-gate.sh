@@ -10,6 +10,9 @@ compose() {
   if [ "$OVERLAY" = "production" ]; then
     docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" \
       -f "$ROOT/infra/compose.yaml" -f "$ROOT/infra/compose.production.yaml" "$@"
+  elif [ "$OVERLAY" = "nginx" ]; then
+    docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" \
+      -f "$ROOT/infra/compose.yaml" -f "$ROOT/infra/compose.nginx.yaml" "$@"
   elif [ -z "$OVERLAY" ]; then
     docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" \
       -f "$ROOT/infra/compose.yaml" "$@"
