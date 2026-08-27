@@ -68,7 +68,7 @@ services:
       - "127.0.0.1:${AFOS_POSTGRES_PORT:-5432}:5432"
     volumes:
       - afos-postgres-data:/var/lib/postgresql/data
-      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./infra/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -232,8 +232,11 @@ services:
 
 volumes:
   afos-postgres-data:
+    name: afos-postgres-data
   afos-rule-pack-registry:
+    name: afos-rule-pack-registry
   afos-object-storage:
+    name: afos-object-storage
 
 networks:
   afos-frontend:
