@@ -3,7 +3,7 @@ name: afos
 x-api-image: &api-image
   image: afos-api:pr67
   build:
-    context: ..
+    context: .
     dockerfile: infra/Dockerfile
 
 x-restricted-runtime: &restricted-runtime
@@ -217,7 +217,7 @@ services:
   web:
     <<: *restricted-runtime
     build:
-      context: ../apps/web
+      context: ./apps/web
       dockerfile: ../../infra/Web.Dockerfile
     environment:
       AFOS_API_BASE_URL: http://api:8000
