@@ -6,16 +6,17 @@ AFOS_UID=10001
 AFOS_GID=10001
 
 mkdir -p "$TARGET"
-chown "$AFOS_UID:$AFOS_GID" "$TARGET"
 chmod 0700 "$TARGET"
 
 for source in /run/secrets/*; do
   [ -f "$source" ] || continue
   destination="$TARGET/${source##*/}"
   cp "$source" "$destination"
-  chown "$AFOS_UID:$AFOS_GID" "$destination"
   chmod 0400 "$destination"
+  chown "$AFOS_UID:$AFOS_GID" "$destination"
 done
+
+chown "$AFOS_UID:$AFOS_GID" "$TARGET"
 
 rewrite_file_variable() {
   variable=$1

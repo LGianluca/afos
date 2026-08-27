@@ -142,7 +142,13 @@ def _bootstrap(
         created_at=now,
         updated_at=now,
     )
-    session.add_all((user, organization, workspace))
+
+    session.add_all((user, organization))
+    session.flush()
+
+    session.add(workspace)
+    session.flush()
+
     session.add(
         OrganizationMembership(
             organization_id=organization.organization_id,
