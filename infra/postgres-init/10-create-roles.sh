@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-export POSTGRES_MIGRATION_PASSWORD="$(cat /run/secrets/postgres_migration_password)"
-export POSTGRES_RUNTIME_PASSWORD="$(cat /run/secrets/postgres_runtime_password)"
+export POSTGRES_MIGRATION_PASSWORD="$(cat /run/afos-secrets/postgres_migration_password)"
+export POSTGRES_RUNTIME_PASSWORD="$(cat /run/afos-secrets/postgres_runtime_password)"
 
 psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -v ON_ERROR_STOP=1 <<'SQL'
 \getenv migration_password POSTGRES_MIGRATION_PASSWORD

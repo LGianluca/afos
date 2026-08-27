@@ -14,6 +14,7 @@ x-restricted-runtime: &restricted-runtime
   cap_drop:
     - ALL
   tmpfs:
+    - /run/afos-secrets:rw,noexec,nosuid,size=64k,mode=0700
     - /tmp:rw,noexec,nosuid,size=16m
   cpus: "1.0"
   mem_limit: 512m
@@ -56,19 +57,23 @@ secrets:
 services:
   postgres:
     image: postgres:16.14-alpine3.22
+    entrypoint: ["/bin/sh", "/usr/local/bin/afos-postgres-secret-entrypoint"]
     environment:
       POSTGRES_DB: ${AFOS_POSTGRES_DB:?AFOS_POSTGRES_DB is required}
       POSTGRES_USER: ${AFOS_POSTGRES_ADMIN_USER:?AFOS_POSTGRES_ADMIN_USER is required}
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+      POSTGRES_PASSWORD_FILE: /run/afos-secrets/postgres_admin_password
     secrets:
       - postgres_admin_password
       - postgres_migration_password
       - postgres_runtime_password
+    tmpfs:
+      - /run/afos-secrets:rw,noexec,nosuid,size=64k,mode=0700
     ports:
       - "127.0.0.1:${AFOS_POSTGRES_PORT:-5432}:5432"
     volumes:
       - afos-postgres-data:/var/lib/postgresql/data
       - ./infra/postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./infra/postgres-secret-entrypoint.sh:/usr/local/bin/afos-postgres-secret-entrypoint:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -80,6 +85,12 @@ services:
 
   migrations:
     <<: [*api-image, *restricted-runtime]
+    user: "0:0"
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    entrypoint: ["/usr/local/bin/afos-secret-entrypoint"]
     environment:
       AFOS_DATABASE_URL_FILE: /run/secrets/postgres_migration_database_url
       AFOS_EXPECTED_ALEMBIC_REVISION: ${AFOS_EXPECTED_ALEMBIC_REVISION:?AFOS_EXPECTED_ALEMBIC_REVISION is required}
@@ -118,6 +129,12 @@ services:
 
   tenant-bootstrap:
     <<: [*api-image, *restricted-runtime]
+    user: "0:0"
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    entrypoint: ["/usr/local/bin/afos-secret-entrypoint"]
     environment:
       AFOS_DATABASE_URL_FILE: /run/secrets/postgres_runtime_database_url
       AFOS_BOOTSTRAP_ADMIN_EMAIL: ${AFOS_BOOTSTRAP_ADMIN_EMAIL:?AFOS_BOOTSTRAP_ADMIN_EMAIL is required}
@@ -182,6 +199,12 @@ services:
 
   api:
     <<: [*api-image, *restricted-runtime]
+    user: "0:0"
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    entrypoint: ["/usr/local/bin/afos-secret-entrypoint"]
     environment: *api-environment
     secrets:
       - postgres_runtime_database_url
