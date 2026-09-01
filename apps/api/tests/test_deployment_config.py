@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi import Body, FastAPI
 from fastapi.testclient import TestClient
@@ -77,6 +79,47 @@ def test_internal_authorized_email_allowlist_is_canonicalized_and_validated() ->
         authentication_settings_from_env(
             {"AFOS_INTERNAL_AUTHORIZED_EMAILS": "not-an-email"}
         )
+
+
+def test_external_deployment_templates_cover_compose_requirements() -> None:
+    repository_root = Path(__file__).resolve().parents[3]
+    required = {
+        "AFOS_ACME_EMAIL",
+        "AFOS_ALLOWED_ORIGINS",
+        "AFOS_ALPHA_DOMAIN",
+        "AFOS_API_DOCS_ENABLED",
+        "AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME",
+        "AFOS_BOOTSTRAP_ADMIN_EMAIL",
+        "AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE",
+        "AFOS_BOOTSTRAP_ORGANIZATION_NAME",
+        "AFOS_BOOTSTRAP_WORKSPACE_NAME",
+        "AFOS_DOCUMENT_STORAGE_BUCKET",
+        "AFOS_ENV",
+        "AFOS_EXPECTED_ALEMBIC_REVISION",
+        "AFOS_MIGRATION_DATABASE_URL_FILE",
+        "AFOS_OBJECT_STORAGE_ACCESS_KEY_FILE",
+        "AFOS_OBJECT_STORAGE_SECRET_KEY_FILE",
+        "AFOS_POSTGRES_ADMIN_PASSWORD_FILE",
+        "AFOS_POSTGRES_ADMIN_USER",
+        "AFOS_POSTGRES_DB",
+        "AFOS_POSTGRES_MIGRATION_PASSWORD_FILE",
+        "AFOS_POSTGRES_RUNTIME_PASSWORD_FILE",
+        "AFOS_RULE_PACK_APPROVAL_ARTIFACTS_PATH",
+        "AFOS_RULE_PACK_REGISTRY_ARTIFACTS_PATH",
+        "AFOS_RULE_PACK_RELEASE_ARTIFACTS_PATH",
+        "AFOS_RUNTIME_DATABASE_URL_FILE",
+        "AFOS_SESSION_COOKIE_SECURE",
+        "AFOS_TRUSTED_HOSTS",
+    }
+
+    for name in ("alpha.env.example", "production.env.example"):
+        template = repository_root / "infra" / "config" / name
+        keys = {
+            line.split("=", 1)[0]
+            for line in template.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#") and "=" in line
+        }
+        assert required <= keys, f"{name} is missing: {sorted(required - keys)}"
 
 
 def test_request_size_limit_rejects_oversized_declared_requests() -> None:

@@ -3,7 +3,7 @@
   auto_https prefer_wildcard
 }
 
-{$AFOS_ALPHA_DOMAIN} {
+{$AFOS_ALPHA_DOMAIN} www.{$AFOS_ALPHA_DOMAIN} {
   tls {
     protocols tls1.2 tls1.3
   }

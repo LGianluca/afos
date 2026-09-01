@@ -18,6 +18,13 @@ AFOS_ENV_FILE=/run/afos/alpha.env AFOS_COMPOSE_OVERLAY=production ./infra/alpha.
 AFOS_ENV_FILE=/run/afos/alpha.env AFOS_COMPOSE_OVERLAY=production ./infra/alpha.sh rebuild
 ```
 
+Start with `infra/config/alpha.env.example` or
+`infra/config/production.env.example`. Before deployment, replace every
+`/path/to/...` artifact directory with an absolute host path containing the
+approved, release, and registry artifacts; those directories are mounted
+read-only into the registry bootstrap job. Secret-file variables must point to
+readable files supplied by the external secret manager.
+
 The production overlay is also used for alpha because both environments terminate TLS at Caddy and expose only ports 80/443. Caddy renews certificates automatically through its persistent data volume. DNS must point the configured domain to the reverse proxy before the first `up`.
 
 The startup dependency chain is PostgreSQL → migrations → registry bootstrap → tenant bootstrap → API → web → reverse proxy. Migration and bootstrap jobs are fail-closed and idempotent. The migration job verifies `AFOS_EXPECTED_ALEMBIC_REVISION`; a concurrent migration is rejected by the database advisory lock.
