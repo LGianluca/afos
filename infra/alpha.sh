@@ -9,6 +9,7 @@ set -- docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" -f "$RO
 if [ -n "$OVERLAY" ]; then
   case "$OVERLAY" in
     production) set -- "$@" -f "$ROOT/infra/compose.production.yaml" ;;
+    nginx) set -- "$@" -f "$ROOT/infra/compose.nginx.yaml" ;;
     *) echo "unsupported compose overlay: $OVERLAY" >&2; exit 2 ;;
   esac
 fi

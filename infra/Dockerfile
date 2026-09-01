@@ -49,6 +49,10 @@ COPY --chown=afos:afos rule-packs ./rule-packs
 RUN mkdir -p /var/lib/afos-rule-pack-registry \
     && chown afos:afos /var/lib/afos-rule-pack-registry
 
+COPY --chown=root:root infra/afos-secret-entrypoint.sh /usr/local/bin/afos-secret-entrypoint
+
+RUN chmod 0555 /usr/local/bin/afos-secret-entrypoint
+
 USER 10001:10001
 
 EXPOSE 8000

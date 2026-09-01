@@ -8,7 +8,6 @@ from pathlib import Path
 
 import psycopg
 from alembic.config import Config
-from alembic.runtime.migration import MigrationContext
 
 from alembic import command
 from app.db.config import database_url_from_env
@@ -34,13 +33,21 @@ def main() -> int:
         script_location = config_path.parent / "alembic"
         config.set_main_option("script_location", str(script_location))
         config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
-        with psycopg.connect(url, autocommit=True) as lock_connection:
+        psycopg_url = url.replace(
+            "postgresql+psycopg://", "postgresql://", 1
+        )
+        with psycopg.connect(psycopg_url, autocommit=True) as lock_connection:
             lock_connection.execute(
                 "SELECT pg_advisory_lock(hashtextextended(%s, 0))", (_LOCK_KEY,)
             )
             try:
                 command.upgrade(config, "head")
-                current = MigrationContext.configure(lock_connection).get_current_heads()
+                current = tuple(
+                    row[0]
+                    for row in lock_connection.execute(
+                        "SELECT version_num FROM alembic_version ORDER BY version_num"
+                    ).fetchall()
+                )
                 if current != (expected,):
                     raise RuntimeError("unexpected migration revision")
             finally:
