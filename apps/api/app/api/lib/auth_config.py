@@ -54,7 +54,9 @@ def authentication_settings_from_env(
                 raise ValueError
             authorized_emails = frozenset(normalize_email(item) for item in values)
         except (EmailIdentityError, ValueError):
-            raise AuthenticationConfigurationError("authentication configuration is invalid") from None
+            raise AuthenticationConfigurationError(
+                "authentication configuration is invalid"
+            ) from None
     return AuthenticationSettings(
         cookie_secure=cookie_secure,
         authorized_emails=authorized_emails,
