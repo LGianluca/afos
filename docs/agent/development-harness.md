@@ -117,3 +117,16 @@ sulla somma dei tempi testcase; distinguerlo dal tempo della suite JUnit e dal
 tempo dello step, che includono overhead differenti. Confrontare esiti e skip.
 Solo dopo queste misure proporre ottimizzazioni in una PR successiva, senza
 parallelizzazione, cache fixture o riduzioni di copertura preventive.
+
+## Conversation LLM Slice v0
+
+Il dominio `conversations` include provider offline, HTTP turni e accettazione
+PostgreSQL della generazione (`test_conversation*`); la mappa non richiede nuovi
+pattern. Aggiungere `identity projects runtime boundaries` per le modifiche di
+questa slice. Nessun test ordinario invoca OpenAI. Lo smoke live esplicito ? in
+`apps/api/scripts/conversation_llm_smoke.py`, fuori da pytest e dalla CI.
+
+Nuovo controllo browser: da `apps/web`, dopo build e installazione Chromium per
+Playwright, `npm run test:conversations`. Usa backend sintetico e salva schermate
+in `artifacts/conversation-ui`. Eseguirlo dopo BFF/build, senza concorrere su `.next`.
+Le dipendenze browser sono solo dev; il gate web CI conserva anche queste schermate.
