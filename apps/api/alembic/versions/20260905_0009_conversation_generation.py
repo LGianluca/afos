@@ -102,8 +102,8 @@ def upgrade() -> None:
             ck_conversation_messages_role_provenance CHECK ((role = 'user' AND
             created_by_user_id IS NOT NULL AND turn_id IS NULL AND attempt_id IS NULL AND
             producer IS NULL) OR (role IN ('assistant', 'tool') AND created_by_user_id IS
-            NULL AND turn_id IS NOT NULL AND attempt_id IS NOT NULL AND producer =
-            'afos-orchestrator-v0'))
+            NULL AND turn_id IS NOT NULL AND attempt_id IS NOT NULL AND producer IS NOT NULL
+            AND producer = 'afos-orchestrator-v0'))
     """)
     op.execute("""
         ALTER TABLE conversation_messages ADD CONSTRAINT fk_message_attempt_scope FOREIGN

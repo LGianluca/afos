@@ -90,6 +90,20 @@ def test_success_atomic_provenance_no_open_transaction_and_replay(setup):
             session.commit()
 
 
+def test_migrated_database_rejects_null_server_producer(setup):
+    factory, service, scope, _, _ = setup
+    turn = service.create_turn(*scope, uuid4(), "synthetic")
+    _, attempt, _ = service.claim(*scope, turn.turn_id, uuid4(), SETTINGS)
+    service.finalize(*scope, attempt, LLMResult("reply", "test"), None)
+    with factory() as session, pytest.raises(IntegrityError):
+        session.execute(
+            update(ConversationMessage)
+            .where(ConversationMessage.role == "assistant")
+            .values(producer=None)
+        )
+        session.commit()
+
+
 def test_concurrent_turn_and_claim_server_guards(setup):
     _, service, scope, _, _ = setup
     barrier = Barrier(2)

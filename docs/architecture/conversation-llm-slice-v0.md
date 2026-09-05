@@ -1,5 +1,9 @@
 # Conversation LLM Slice v0
 
+**implementazione e test offline completati; smoke live pendente**.
+Procedura con autenticazione ordinaria e dati sintetici:
+[smoke in sviluppo isolato](../runbooks/conversation-llm-development-smoke.md).
+
 La conversazione parte da home, navigazione o progetto, senza richiedere un dossier.
 Il progetto mantiene il contesto persistente; i messaggi e lo stato dei turni si
 riaprono dal backend. Le risposte sono assistenza generale, non esiti del Rule Engine.
@@ -115,7 +119,9 @@ Non abilitare `OPENAI_LOG=debug` o SQL echo per dati sensibili.
 
 Harness: `test-domain conversations`, più identity/projects/runtime/boundaries
 per i relativi confini. PostgreSQL reale per concorrenza e migrazione. Test
-ordinari provider sostituiscono il client SDK; non usano credenziali o rete LLM.
+ordinari provider includono il vero SDK con trasporto HTTP simulato (serializzazione
+Responses, parsing e 429/500 senza retry), oltre ai fake per gli output anomali;
+non usano credenziali o rete LLM e non costituiscono integrazione live.
 `npm run test:conversations` usa Playwright su build di produzione e server HTTP
 sintetico locale; richiede prima `npm run build` e `npx playwright install chromium`.
 Su Windows può usare Edge con `AFOS_BROWSER_EXECUTABLE` impostato al suo eseguibile.
