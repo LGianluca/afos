@@ -5,6 +5,7 @@ from starlette.responses import JSONResponse
 
 from app.api.lib.runtime_state import (
     AUTHENTICATION_RUNTIME_STATE_KEY,
+    CONVERSATION_RUNTIME_STATE_KEY,
     DATABASE_RUNTIME_STATE_KEY,
     INTAKE_RUNTIME_STATE_KEY,
     PROJECT_RUNTIME_STATE_KEY,
@@ -44,6 +45,7 @@ def create_system_router() -> APIRouter:
             auth_runtime = getattr(request.app.state, AUTHENTICATION_RUNTIME_STATE_KEY, None)
             tenancy_runtime = getattr(request.app.state, TENANCY_RUNTIME_STATE_KEY, None)
             project_runtime = getattr(request.app.state, PROJECT_RUNTIME_STATE_KEY, None)
+            conversation_runtime = getattr(request.app.state, CONVERSATION_RUNTIME_STATE_KEY, None)
             intake_runtime = getattr(request.app.state, INTAKE_RUNTIME_STATE_KEY, None)
             ready = (
                 runtime is not None
@@ -55,6 +57,9 @@ def create_system_router() -> APIRouter:
                 and project_runtime is not None
                 and project_runtime.authentication_service is not None
                 and project_runtime.service is not None
+                and conversation_runtime is not None
+                and conversation_runtime.authentication_service is not None
+                and conversation_runtime.service is not None
                 and intake_runtime is not None
                 and intake_runtime.authentication_service is not None
                 and intake_runtime.service is not None

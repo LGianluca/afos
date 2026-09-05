@@ -317,7 +317,7 @@ def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None
     schema = create_app().openapi()
     assert "/ready" not in schema["paths"]
     assert schema["paths"]["/health"]["get"]["operationId"] == "health_health_get"
-    assert len(schema["paths"]) == 26
+    assert len(schema["paths"]) == 30
     assert {
         "/health",
         "/v1/pre-eligibility/dossiers",
@@ -327,7 +327,7 @@ def test_ready_is_not_public_openapi_and_health_operation_is_unchanged() -> None
         "/v1/auth/logout",
         "/v1/auth/me",
     } <= set(schema["paths"])
-    assert len(schema["components"]["schemas"]) == 118
+    assert len(schema["components"]["schemas"]) == 124
     assert {
         "AuthApiError",
         "LoginRequest",

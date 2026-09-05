@@ -24,6 +24,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "iperammortamento": ("test_iperammortamento*.py",),
     "identity": ("test_authentication*.py", "test_user_authentication*.py",
                  "test_tenancy*.py"),
+    "conversations": ("test_conversation*.py",),
     "projects": ("test_project*.py",),
     "intake": ("test_intake*.py",),
     "runtime": ("test_app_factory.py", "test_database*.py", "test_deployment_config.py",
