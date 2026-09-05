@@ -101,7 +101,11 @@ const allowedRoutes: readonly RouteRule[] = [
     true,
   ),
   route(
-    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents`,
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/uploads`,
+    "POST",
+  ),
+  route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/uploads/${UUID_SEGMENT}/complete`,
     "POST",
   ),
   route(
@@ -109,9 +113,15 @@ const allowedRoutes: readonly RouteRule[] = [
     "GET",
   ),
   route(
+    `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/${UUID_SEGMENT}/download`,
+    "GET",
+  ),
+  route(
     `v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/documents/${UUID_SEGMENT}`,
     "DELETE",
   ),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/governed-evaluation/form`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/dossiers/${UUID_SEGMENT}/governed-evaluations`, "POST"),
 ];
 
 function errorResponse(
@@ -294,6 +304,51 @@ async function boundedBody(request: NextRequest) {
   return { body };
 }
 
+function hasDuplicateJsonKeys(source: string): boolean {
+  // Streaming parser: duplicate names are rejected in every object, without
+  // normalising, parsing, or forwarding ambiguous JSON to the API.
+  let index = 0;
+  const whitespace = () => { while (/\s/.test(source[index] ?? "")) index += 1; };
+  const string = (): string | null => {
+    if (source[index++] !== '"') return null;
+    let value = "";
+    while (index < source.length) {
+      const character = source[index++];
+      if (character === '"') return value;
+      if (character === "\\") {
+        const escaped = source[index++];
+        if (!escaped) return null;
+        value += `\\${escaped}`;
+      } else value += character;
+    }
+    return null;
+  };
+  const value = (): boolean => {
+    whitespace();
+    if (source[index] === '"') return string() !== null;
+    if (source[index] === "{") {
+      index += 1; whitespace(); const keys = new Set<string>();
+      if (source[index] === "}") { index += 1; return true; }
+      while (index < source.length) {
+        whitespace(); const key = string(); if (key === null) return false;
+        if (keys.has(key)) return false; keys.add(key); whitespace();
+        if (source[index++] !== ":" || !value()) return false; whitespace();
+        if (source[index] === "}") { index += 1; return true; }
+        if (source[index++] !== ",") return false;
+      }
+      return false;
+    }
+    if (source[index] === "[") {
+      index += 1; whitespace(); if (source[index] === "]") { index += 1; return true; }
+      while (index < source.length) { if (!value()) return false; whitespace(); if (source[index] === "]") { index += 1; return true; } if (source[index++] !== ",") return false; }
+      return false;
+    }
+    const token = source.slice(index).match(/^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/)?.[0];
+    if (!token) return false; index += token.length; return true;
+  };
+  const valid = value(); whitespace(); return !valid || index !== source.length;
+}
+
 async function proxy(request: NextRequest, path: string[]) {
   const route = path.join("/");
   if (request.nextUrl.pathname.includes("%")) {
@@ -340,6 +395,15 @@ async function proxy(request: NextRequest, path: string[]) {
   const bodyResult =
     request.method === "GET" ? { body: undefined } : await boundedBody(request);
   if ("error" in bodyResult) return bodyResult.error;
+  if (route.endsWith("/governed-evaluations")) {
+    const contentType = request.headers.get("content-type");
+    if (contentType !== "application/json") return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "content type must be application/json");
+    let text: string;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bodyResult.body); }
+    catch { return errorResponse(400, "INVALID_JSON", "request body is not valid JSON"); }
+    try { JSON.parse(text); } catch { return errorResponse(400, "INVALID_JSON", "request body is not valid JSON"); }
+    if (hasDuplicateJsonKeys(text)) return errorResponse(400, "INVALID_REQUEST", "invalid request");
+  }
 
   let upstream: Response;
   try {

@@ -26,6 +26,7 @@ class ApplicationDatabaseRuntime(Protocol):
 class ApplicationAuthenticationRuntime:
     service: object | None
     cookie_secure: bool
+    authorized_emails: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)

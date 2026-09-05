@@ -1,18 +1,10 @@
 name: afos
 
 x-api-image: &api-image
-  image: afos-api:pr57
+  image: afos-api:pr67
   build:
-    context: ..
+    context: .
     dockerfile: infra/Dockerfile
-
-x-database-url: &database-url
-  AFOS_DATABASE_URL: ${AFOS_DATABASE_URL:?AFOS_DATABASE_URL is required}
-
-x-api-environment: &api-environment
-  AFOS_DATABASE_URL: ${AFOS_DATABASE_URL:?AFOS_DATABASE_URL is required}
-  AFOS_SESSION_COOKIE_SECURE: ${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}
-  AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH: /var/lib/afos-rule-pack-registry/registry.json
 
 x-restricted-runtime: &restricted-runtime
   init: true
@@ -22,19 +14,67 @@ x-restricted-runtime: &restricted-runtime
   cap_drop:
     - ALL
   tmpfs:
+    - /run/afos-secrets:rw,noexec,nosuid,size=64k,mode=0700
     - /tmp:rw,noexec,nosuid,size=16m
+  cpus: "1.0"
+  mem_limit: 512m
+  pids_limit: 128
+
+x-api-environment: &api-environment
+  AFOS_DATABASE_URL_FILE: /run/secrets/postgres_runtime_database_url
+  AFOS_ENV: ${AFOS_ENV:?AFOS_ENV is required}
+  AFOS_ALLOWED_ORIGINS: ${AFOS_ALLOWED_ORIGINS:?AFOS_ALLOWED_ORIGINS is required}
+  AFOS_TRUSTED_HOSTS: ${AFOS_TRUSTED_HOSTS:?AFOS_TRUSTED_HOSTS is required},api
+  AFOS_API_DOCS_ENABLED: ${AFOS_API_DOCS_ENABLED:?AFOS_API_DOCS_ENABLED is required}
+  AFOS_MAX_UPLOAD_BYTES: ${AFOS_MAX_UPLOAD_BYTES:?AFOS_MAX_UPLOAD_BYTES is required}
+  AFOS_SESSION_COOKIE_SECURE: ${AFOS_SESSION_COOKIE_SECURE:?AFOS_SESSION_COOKIE_SECURE is required}
+  AFOS_INTERNAL_AUTHORIZED_EMAILS: ${AFOS_INTERNAL_AUTHORIZED_EMAILS:?AFOS_INTERNAL_AUTHORIZED_EMAILS is required}
+  AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH: /var/lib/afos-rule-pack-registry/registry.json
+  AFOS_DOCUMENT_STORAGE_ENDPOINT: http://object-storage:9000
+  AFOS_DOCUMENT_STORAGE_BUCKET: ${AFOS_DOCUMENT_STORAGE_BUCKET:?AFOS_DOCUMENT_STORAGE_BUCKET is required}
+  AFOS_DOCUMENT_STORAGE_ACCESS_KEY_ID_FILE: /run/secrets/object_storage_access_key
+  AFOS_DOCUMENT_STORAGE_SECRET_ACCESS_KEY_FILE: /run/secrets/object_storage_secret_key
+  AFOS_DOCUMENT_STORAGE_REGION: ${AFOS_DOCUMENT_STORAGE_REGION:-us-east-1}
+
+secrets:
+  postgres_admin_password:
+    file: ${AFOS_POSTGRES_ADMIN_PASSWORD_FILE:?AFOS_POSTGRES_ADMIN_PASSWORD_FILE is required}
+  postgres_migration_password:
+    file: ${AFOS_POSTGRES_MIGRATION_PASSWORD_FILE:?AFOS_POSTGRES_MIGRATION_PASSWORD_FILE is required}
+  postgres_runtime_password:
+    file: ${AFOS_POSTGRES_RUNTIME_PASSWORD_FILE:?AFOS_POSTGRES_RUNTIME_PASSWORD_FILE is required}
+  postgres_migration_database_url:
+    file: ${AFOS_MIGRATION_DATABASE_URL_FILE:?AFOS_MIGRATION_DATABASE_URL_FILE is required}
+  postgres_runtime_database_url:
+    file: ${AFOS_RUNTIME_DATABASE_URL_FILE:?AFOS_RUNTIME_DATABASE_URL_FILE is required}
+  bootstrap_admin_password:
+    file: ${AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE:?AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE is required}
+  object_storage_access_key:
+    file: ${AFOS_OBJECT_STORAGE_ACCESS_KEY_FILE:?AFOS_OBJECT_STORAGE_ACCESS_KEY_FILE is required}
+  object_storage_secret_key:
+    file: ${AFOS_OBJECT_STORAGE_SECRET_KEY_FILE:?AFOS_OBJECT_STORAGE_SECRET_KEY_FILE is required}
 
 services:
   postgres:
     image: postgres:16.14-alpine3.22
+    entrypoint: ["/bin/sh", "/usr/local/bin/afos-postgres-secret-entrypoint"]
+    command: ["postgres"]
     environment:
       POSTGRES_DB: ${AFOS_POSTGRES_DB:?AFOS_POSTGRES_DB is required}
-      POSTGRES_USER: ${AFOS_POSTGRES_USER:?AFOS_POSTGRES_USER is required}
-      POSTGRES_PASSWORD: ${AFOS_POSTGRES_PASSWORD:?AFOS_POSTGRES_PASSWORD is required}
+      POSTGRES_USER: ${AFOS_POSTGRES_ADMIN_USER:?AFOS_POSTGRES_ADMIN_USER is required}
+      POSTGRES_PASSWORD_FILE: /run/afos-secrets/postgres_admin_password
+    secrets:
+      - postgres_admin_password
+      - postgres_migration_password
+      - postgres_runtime_password
+    tmpfs:
+      - /run/afos-secrets:rw,noexec,nosuid,size=64k,mode=0700
     ports:
       - "127.0.0.1:${AFOS_POSTGRES_PORT:-5432}:5432"
     volumes:
       - afos-postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./infra/postgres-secret-entrypoint.sh:/usr/local/bin/afos-postgres-secret-entrypoint:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -42,15 +82,27 @@ services:
       retries: 10
       start_period: 5s
     restart: unless-stopped
+    networks: [afos-persistence]
 
   migrations:
     <<: [*api-image, *restricted-runtime]
-    environment: *database-url
-    command: ["python", "-m", "alembic", "upgrade", "head"]
+    user: "0:0"
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    entrypoint: ["/usr/local/bin/afos-secret-entrypoint"]
+    environment:
+      AFOS_DATABASE_URL_FILE: /run/secrets/postgres_migration_database_url
+      AFOS_EXPECTED_ALEMBIC_REVISION: ${AFOS_EXPECTED_ALEMBIC_REVISION:?AFOS_EXPECTED_ALEMBIC_REVISION is required}
+    secrets:
+      - postgres_migration_database_url
+    command: ["python", "-m", "app.cli.migrate"]
     depends_on:
       postgres:
         condition: service_healthy
     restart: "no"
+    networks: [afos-persistence]
 
   registry-bootstrap:
     <<: [*api-image, *restricted-runtime]
@@ -74,10 +126,92 @@ services:
       - --output
       - /var/lib/afos-rule-pack-registry/registry.json
     restart: "no"
+    networks: [afos-persistence]
+
+  tenant-bootstrap:
+    <<: [*api-image, *restricted-runtime]
+    user: "0:0"
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    entrypoint: ["/usr/local/bin/afos-secret-entrypoint"]
+    environment:
+      AFOS_DATABASE_URL_FILE: /run/secrets/postgres_runtime_database_url
+      AFOS_BOOTSTRAP_ADMIN_EMAIL: ${AFOS_BOOTSTRAP_ADMIN_EMAIL:?AFOS_BOOTSTRAP_ADMIN_EMAIL is required}
+      AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME:?AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME is required}
+      AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE: /run/secrets/bootstrap_admin_password
+      AFOS_BOOTSTRAP_ORGANIZATION_NAME: ${AFOS_BOOTSTRAP_ORGANIZATION_NAME:?AFOS_BOOTSTRAP_ORGANIZATION_NAME is required}
+      AFOS_BOOTSTRAP_WORKSPACE_NAME: ${AFOS_BOOTSTRAP_WORKSPACE_NAME:?AFOS_BOOTSTRAP_WORKSPACE_NAME is required}
+    secrets:
+      - postgres_runtime_database_url
+      - bootstrap_admin_password
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      registry-bootstrap:
+        condition: service_completed_successfully
+    command: ["python", "-m", "app.cli.bootstrap_tenant"]
+    restart: "no"
+    networks: [afos-persistence]
+
+  object-storage:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/object_storage_access_key
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/object_storage_secret_key
+    secrets:
+      - object_storage_access_key
+      - object_storage_secret_key
+    volumes:
+      - afos-object-storage:/data
+    ports:
+      - "127.0.0.1:${AFOS_OBJECT_STORAGE_PORT:-9000}:9000"
+      - "127.0.0.1:${AFOS_OBJECT_STORAGE_CONSOLE_PORT:-9001}:9001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [afos-persistence]
+
+  object-storage-bootstrap:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        set -eu;
+        access_key=$$(cat /run/secrets/object_storage_access_key);
+        secret_key=$$(cat /run/secrets/object_storage_secret_key);
+        mc alias set local http://object-storage:9000 "$$access_key" "$$secret_key" >/dev/null;
+        mc mb --ignore-existing "local/$${AFOS_DOCUMENT_STORAGE_BUCKET}" >/dev/null
+    environment:
+      AFOS_DOCUMENT_STORAGE_BUCKET: ${AFOS_DOCUMENT_STORAGE_BUCKET:?AFOS_DOCUMENT_STORAGE_BUCKET is required}
+    secrets:
+      - object_storage_access_key
+      - object_storage_secret_key
+    depends_on:
+      object-storage:
+        condition: service_healthy
+    restart: "no"
+    networks: [afos-persistence]
 
   api:
     <<: [*api-image, *restricted-runtime]
+    user: "0:0"
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    entrypoint: ["/usr/local/bin/afos-secret-entrypoint"]
+    command: ["python", "-m", "uvicorn", "app.main:create_configured_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
     environment: *api-environment
+    secrets:
+      - postgres_runtime_database_url
+      - object_storage_access_key
+      - object_storage_secret_key
     ports:
       - "127.0.0.1:${AFOS_API_PORT:-8000}:8000"
     depends_on:
@@ -87,6 +221,12 @@ services:
         condition: service_completed_successfully
       registry-bootstrap:
         condition: service_completed_successfully
+      tenant-bootstrap:
+        condition: service_completed_successfully
+      object-storage:
+        condition: service_healthy
+      object-storage-bootstrap:
+        condition: service_completed_successfully
     volumes:
       - afos-rule-pack-registry:/var/lib/afos-rule-pack-registry:ro
     healthcheck:
@@ -95,15 +235,46 @@ services:
         - python
         - -c
         - >-
-          import urllib.request;
-          urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2).close()
+          import os, urllib.request;
+          host = os.environ["AFOS_TRUSTED_HOSTS"].split(",", 1)[0].strip();
+          request = urllib.request.Request(
+          "http://127.0.0.1:8000/ready", headers={"Host": host});
+          urllib.request.urlopen(request, timeout=2).close()
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 5s
     restart: unless-stopped
     stop_grace_period: 20s
+    networks: [afos-backend, afos-persistence]
+
+  web:
+    <<: *restricted-runtime
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/Web.Dockerfile
+    environment:
+      AFOS_API_BASE_URL: http://api:8000
+      AFOS_INTERNAL_AUTHORIZED_EMAILS: ${AFOS_INTERNAL_AUTHORIZED_EMAILS:?AFOS_INTERNAL_AUTHORIZED_EMAILS is required}
+    ports:
+      - "127.0.0.1:${AFOS_WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [afos-frontend, afos-backend]
 
 volumes:
   afos-postgres-data:
+    name: afos-postgres-data
   afos-rule-pack-registry:
+    name: afos-rule-pack-registry
+  afos-object-storage:
+    name: afos-object-storage
+
+networks:
+  afos-frontend:
+  afos-backend:
+    internal: true
+  afos-persistence:
+    internal: true

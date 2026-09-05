@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -986,6 +987,7 @@ def test_cli_nominal_is_pure_canonical_json(
 
 
 def test_real_subprocess_pipe_candidate_cli_to_runner_cli() -> None:
+    environment = {**os.environ, "PYTHONPATH": str(REPOSITORY_ROOT / "apps" / "api")}
     with subprocess.Popen(
         [
             sys.executable,
@@ -996,6 +998,7 @@ def test_real_subprocess_pipe_candidate_cli_to_runner_cli() -> None:
         cwd=REPOSITORY_ROOT,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        env=environment,
     ) as candidate:
         assert candidate.stdout is not None
         runner = subprocess.run(
@@ -1010,6 +1013,7 @@ def test_real_subprocess_pipe_candidate_cli_to_runner_cli() -> None:
             capture_output=True,
             check=False,
             timeout=60,
+            env=environment,
         )
         candidate.stdout.close()
         candidate_stderr = candidate.stderr.read() if candidate.stderr is not None else b""

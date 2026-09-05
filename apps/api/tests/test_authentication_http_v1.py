@@ -101,6 +101,7 @@ class FakeService:
 class Runtime:
     service: FakeService
     cookie_secure: bool = True
+    authorized_emails: frozenset[str] = frozenset()
 
 
 def _client(
@@ -143,6 +144,32 @@ def test_register_uses_strict_parser_and_never_exposes_password() -> None:
     )
     assert invalid.status_code == 400
     assert invalid.json()["code"] == "INVALID_JSON"
+
+
+def test_allowlist_blocks_registration_and_login_for_unauthorized_emails() -> None:
+    service = FakeService()
+    runtime = Runtime(service=service, authorized_emails=frozenset({"staff@example.com"}))
+    application = FastAPI()
+    application.include_router(create_authentication_router(lambda _request: runtime))
+    client = TestClient(application)
+
+    registration = client.post(
+        "/v1/auth/register",
+        json={
+            "email": "external@example.com",
+            "display_name": "External",
+            "password": "sufficiently long password",
+        },
+    )
+    assert registration.status_code == 401
+    assert registration.json()["code"] == "AUTHENTICATION_FAILED"
+
+    login = client.post(
+        "/v1/auth/login",
+        json={"email": "external@example.com", "password": "password"},
+    )
+    assert login.status_code == 401
+    assert login.json()["code"] == "AUTHENTICATION_FAILED"
 
 
 def test_login_cookie_is_httponly_secure_lax_root_and_not_in_body() -> None:

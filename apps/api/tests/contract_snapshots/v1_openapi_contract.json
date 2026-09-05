@@ -6789,9 +6789,11 @@
         "tags": [
           "intake"
         ]
-      },
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/uploads": {
       "post": {
-        "operationId": "registerDocumentV1",
+        "operationId": "initializeDocumentUploadV1",
         "parameters": [
           {
             "in": "path",
@@ -6834,7 +6836,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegisterDocumentRequest"
+                "$ref": "#/components/schemas/InitializeDocumentUploadRequest"
               }
             }
           },
@@ -6845,11 +6847,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocumentRead"
+                  "$ref": "#/components/schemas/DocumentUploadRead"
                 }
               }
             },
-            "description": "Document registered",
+            "description": "Document upload initialized",
             "headers": {
               "Cache-Control": {
                 "description": "Response is not cacheable",
@@ -7102,7 +7104,325 @@
             }
           }
         },
-        "summary": "Register Document",
+        "summary": "Initialize Document Upload",
+        "tags": [
+          "intake"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/uploads/{document_id}/complete": {
+      "post": {
+        "operationId": "completeDocumentUploadV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRead"
+                }
+              }
+            },
+            "description": "Document upload completed",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Request too large",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Internal intake failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Intake unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Complete Document Upload",
         "tags": [
           "intake"
         ]
@@ -7730,6 +8050,324 @@
           }
         },
         "summary": "Read Document",
+        "tags": [
+          "intake"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers/{dossier_id}/documents/{document_id}/download": {
+      "get": {
+        "operationId": "downloadDocumentV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dossier_id",
+            "required": true,
+            "schema": {
+              "title": "Dossier Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDownloadRead"
+                }
+              }
+            },
+            "description": "Document download authorized",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Request too large",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Internal intake failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeApiError"
+                }
+              }
+            },
+            "description": "Intake unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Download Document",
         "tags": [
           "intake"
         ]
@@ -8867,6 +9505,30 @@
       "title": "DecimalValue",
       "type": "object"
     },
+    "DocumentDownloadRead": {
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "$ref": "#/components/schemas/DocumentRead"
+        },
+        "download_expires_at": {
+          "format": "date-time",
+          "title": "Download Expires At",
+          "type": "string"
+        },
+        "download_url": {
+          "title": "Download Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "download_url",
+        "download_expires_at"
+      ],
+      "title": "DocumentDownloadRead",
+      "type": "object"
+    },
     "DocumentList": {
       "additionalProperties": false,
       "properties": {
@@ -8942,6 +9604,10 @@
           "title": "Project Id",
           "type": "string"
         },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
         "sha256_digest": {
           "title": "Sha256 Digest",
           "type": "string"
@@ -8971,6 +9637,7 @@
         "byte_size",
         "sha256_digest",
         "status",
+        "revision",
         "created_by_user_id",
         "created_at",
         "updated_at"
@@ -8980,11 +9647,51 @@
     },
     "DocumentStatusValue": {
       "enum": [
-        "REGISTERED",
+        "UPLOADING",
+        "AVAILABLE",
+        "QUARANTINED",
+        "FAILED",
         "ARCHIVED"
       ],
       "title": "DocumentStatusValue",
       "type": "string"
+    },
+    "DocumentUploadRead": {
+      "additionalProperties": false,
+      "properties": {
+        "document": {
+          "$ref": "#/components/schemas/DocumentRead"
+        },
+        "upload_expires_at": {
+          "format": "date-time",
+          "title": "Upload Expires At",
+          "type": "string"
+        },
+        "upload_headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Upload Headers",
+          "type": "object"
+        },
+        "upload_method": {
+          "title": "Upload Method",
+          "type": "string"
+        },
+        "upload_url": {
+          "title": "Upload Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "upload_url",
+        "upload_method",
+        "upload_headers",
+        "upload_expires_at"
+      ],
+      "title": "DocumentUploadRead",
+      "type": "object"
     },
     "DossierAction": {
       "additionalProperties": false,
@@ -9311,6 +10018,15 @@
       ],
       "title": "EvidenceInventoryItem",
       "type": "object"
+    },
+    "EvidenceMode": {
+      "enum": [
+        "REQUIRED",
+        "OPTIONAL",
+        "FORBIDDEN"
+      ],
+      "title": "EvidenceMode",
+      "type": "string"
     },
     "EvidenceRef": {
       "additionalProperties": false,
@@ -9713,6 +10429,9 @@
     "GovernedFactBindingRead": {
       "additionalProperties": false,
       "properties": {
+        "evidence_mode": {
+          "$ref": "#/components/schemas/EvidenceMode"
+        },
         "evidence_requirements": {
           "items": {
             "$ref": "#/components/schemas/GovernedEvidenceRequirementRead"
@@ -9734,6 +10453,7 @@
         "role",
         "operator",
         "expected",
+        "evidence_mode",
         "evidence_requirements"
       ],
       "title": "GovernedFactBindingRead",
@@ -9796,6 +10516,42 @@
         "bindings"
       ],
       "title": "GovernedFormFieldRead",
+      "type": "object"
+    },
+    "InitializeDocumentUploadRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_size": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Byte Size",
+          "type": "integer"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "media_type": {
+          "maxLength": 255,
+          "minLength": 3,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256 Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "display_name",
+        "media_type",
+        "byte_size",
+        "sha256_digest"
+      ],
+      "title": "InitializeDocumentUploadRequest",
       "type": "object"
     },
     "IntakeApiError": {
@@ -10917,42 +11673,6 @@
       ],
       "title": "ReasonCode",
       "type": "string"
-    },
-    "RegisterDocumentRequest": {
-      "additionalProperties": false,
-      "properties": {
-        "byte_size": {
-          "maximum": 9223372036854775807,
-          "minimum": 0,
-          "title": "Byte Size",
-          "type": "integer"
-        },
-        "display_name": {
-          "maxLength": 200,
-          "minLength": 1,
-          "title": "Display Name",
-          "type": "string"
-        },
-        "media_type": {
-          "maxLength": 255,
-          "minLength": 3,
-          "title": "Media Type",
-          "type": "string"
-        },
-        "sha256_digest": {
-          "pattern": "^[0-9a-f]{64}$",
-          "title": "Sha256 Digest",
-          "type": "string"
-        }
-      },
-      "required": [
-        "display_name",
-        "media_type",
-        "byte_size",
-        "sha256_digest"
-      ],
-      "title": "RegisterDocumentRequest",
-      "type": "object"
     },
     "RegistrationRequest": {
       "additionalProperties": false,

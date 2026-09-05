@@ -21,9 +21,21 @@ READINESS_HEADERS = {
 def create_system_router() -> APIRouter:
     router = APIRouter()
 
+    def _health_response() -> HealthResponse:
+        return HealthResponse(status="ok", service="afos-api", version="0.1.0")
+
     @router.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:
-        return HealthResponse(status="ok", service="afos-api", version="0.1.0")
+        return _health_response()
+
+    @router.get("/health/live", response_model=HealthResponse, include_in_schema=False)
+    def liveness() -> HealthResponse:
+        return _health_response()
+
+    @router.get("/health/diagnostic", response_model=HealthResponse, include_in_schema=False)
+    def diagnostic() -> HealthResponse:
+        # Keep diagnostics deliberately non-sensitive; infrastructure owns detail.
+        return _health_response()
 
     @router.get("/ready", include_in_schema=False)
     def readiness(request: Request) -> JSONResponse:

@@ -186,7 +186,7 @@ def _seed(session_factory) -> None:
                 media_type="application/pdf",
                 byte_size=100,
                 sha256_digest="b" * 64,
-                status=DocumentStatus.REGISTERED,
+                status=DocumentStatus.AVAILABLE,
                 created_by_user_id=USER,
                 created_at=NOW,
                 updated_at=NOW,
@@ -437,6 +437,8 @@ def test_real_postgresql_governed_evaluation_lock_linearizations(
     assert len({item[1] for item in outcomes}) == 2
     expected_evaluation_error = {
         "archive-first-evaluation": GovernedEvaluationConflictError,
+        # Legacy metadata has no stored object and cannot enter an evaluation.
+        "registration-first-evaluation": GovernedEvaluationConflictError,
         "revocation-first-evaluation": AuthenticationRequiredError,
     }.get(linearization)
     for name, pid, _observed, error, worker_cleanup in outcomes:
@@ -455,7 +457,7 @@ def test_real_postgresql_governed_evaluation_lock_linearizations(
         "evaluation-first-archive": (str(DOCUMENT),),
         "archive-first-evaluation": None,
         "evaluation-first-registration": (str(DOCUMENT),),
-        "registration-first-evaluation": (str(DOCUMENT), str(NEW_DOCUMENT)),
+        "registration-first-evaluation": None,
         "evaluation-first-revocation": (str(DOCUMENT),),
         "revocation-first-evaluation": None,
     }[linearization]
@@ -474,10 +476,10 @@ def test_real_postgresql_governed_evaluation_lock_linearizations(
         expected_documents = {
             "archive": ((DOCUMENT, DocumentStatus.ARCHIVED),),
             "registration": (
-                (DOCUMENT, DocumentStatus.REGISTERED),
-                (NEW_DOCUMENT, DocumentStatus.REGISTERED),
+                (DOCUMENT, DocumentStatus.AVAILABLE),
+                (NEW_DOCUMENT, DocumentStatus.ARCHIVED),
             ),
-            "revocation": ((DOCUMENT, DocumentStatus.REGISTERED),),
+            "revocation": ((DOCUMENT, DocumentStatus.AVAILABLE),),
         }[mutation_name]
         assert tuple((item.document_id, item.status) for item in persisted_documents) == (
             expected_documents
@@ -529,7 +531,7 @@ def test_real_postgresql_governed_evaluation_rollback_is_zero_mutation(
         with session_factory() as verification:
             row = verification.get(Document, DOCUMENT)
             assert row is not None
-            assert row.status is DocumentStatus.REGISTERED
+            assert row.status is DocumentStatus.AVAILABLE
             assert verification.get(Document, NEW_DOCUMENT) is None
             persisted_session = verification.get(UserSession, SESSION)
             persisted_dossier = verification.get(Dossier, DOSSIER)
@@ -555,7 +557,7 @@ def test_real_postgresql_governed_evaluation_rollback_is_zero_mutation(
         ) as final_transaction:
             catalog = final_transaction.locked_documents(ORG, WORKSPACE, PROJECT, DOSSIER)
         assert tuple((item.document_id, item.status) for item in catalog) == (
-            (DOCUMENT, ServiceDocumentStatus.REGISTERED),
+            (DOCUMENT, ServiceDocumentStatus.AVAILABLE),
         )
     finally:
         engine.dispose()

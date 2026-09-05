@@ -1467,8 +1467,16 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
         else:
             shutil.copy2(source, dependency_root / source.name)
     synthetic_runtime_root = controlled_root / "runtime"
-    synthetic_runtime_root.mkdir()
-    synthetic_executable = synthetic_runtime_root / runtime_python.name
+    synthetic_bin = synthetic_runtime_root / "bin"
+    synthetic_bin.mkdir(parents=True)
+    synthetic_executable = synthetic_bin / runtime_python.name
+    shutil.copytree(
+        runtime_python.parents[1] / "lib",
+        synthetic_runtime_root / "lib",
+        symlinks=True,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    shutil.copy2(runtime_python, synthetic_executable)
     bootstrap = controlled_root / "isolated_cli_bootstrap.py"
     bootstrap.write_text(
         "\n".join(
@@ -1559,7 +1567,7 @@ def test_real_subprocess_pr46_through_pr50_without_operational_pack(tmp_path) ->
 
     def run_step(name, module, argv, payload, model):
         process = subprocess.run(
-            ("python", "-S", str(bootstrap), module, *argv),
+                (str(runtime_python), "-S", str(bootstrap), module, *argv),
             executable=runtime_python,
             cwd=cwd,
             env=environment,

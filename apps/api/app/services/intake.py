@@ -5,13 +5,20 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Protocol, TypeVar
 from uuid import UUID, uuid4
 
 from app.persistence.unit_of_work import UnitOfWork, unit_of_work_scope
 from app.services.authentication import AuthenticationRequiredError
+from app.services.document_storage import (
+    DocumentStorage,
+    DocumentStorageError,
+    ObjectMissingError,
+    download_expiry,
+    upload_expiry,
+)
 from app.services.projects import (
     ProjectPermission,
     ProjectRecord,
@@ -54,13 +61,20 @@ class IntakeConflictError(IntakeError):
     pass
 
 
+class IntakeStorageUnavailableError(IntakeError):
+    pass
+
+
 class DossierStatus(StrEnum):
     ACTIVE = "ACTIVE"
     ARCHIVED = "ARCHIVED"
 
 
 class DocumentStatus(StrEnum):
-    REGISTERED = "REGISTERED"
+    UPLOADING = "UPLOADING"
+    AVAILABLE = "AVAILABLE"
+    QUARANTINED = "QUARANTINED"
+    FAILED = "FAILED"
     ARCHIVED = "ARCHIVED"
 
 
@@ -94,6 +108,25 @@ class DocumentRecord:
     created_by_user_id: UUID
     created_at: datetime
     updated_at: datetime
+    revision: int = 1
+    storage_bucket: str | None = None
+    storage_key: str | None = None
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class DocumentUploadRecord:
+    document: DocumentRecord
+    upload_url: str
+    upload_method: str
+    upload_headers: dict[str, str]
+    upload_expires_at: datetime
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class DocumentDownloadRecord:
+    document: DocumentRecord
+    download_url: str
+    download_expires_at: datetime
 
 
 T = TypeVar("T")
@@ -215,6 +248,22 @@ class IntakeTransaction(UnitOfWork, Protocol):
         updated_at: datetime,
     ) -> None: ...
 
+    def update_document(
+        self,
+        organization_id: UUID,
+        workspace_id: UUID,
+        project_id: UUID,
+        dossier_id: UUID,
+        document_id: UUID,
+        *,
+        status: DocumentStatus,
+        updated_at: datetime,
+    ) -> DocumentRecord: ...
+
+    def list_expired_uploads(
+        self, cutoff: datetime, limit: int
+    ) -> tuple[DocumentRecord, ...]: ...
+
 
 class IntakeTransactionFactory(Protocol):
     def __call__(self) -> IntakeTransaction: ...
@@ -264,10 +313,14 @@ class IntakeService:
         *,
         clock: IntakeClock = utc_now,
         id_factory: IntakeIdFactory = uuid4,
+        storage: DocumentStorage | None = None,
+        storage_bucket: str | None = None,
     ) -> None:
         self._transaction_factory = transaction_factory
         self._clock = clock
         self._id_factory = id_factory
+        self._storage = storage
+        self._storage_bucket = storage_bucket
 
     def create_dossier(
         self,
@@ -296,6 +349,142 @@ class IntakeService:
             )
             tx.create_dossier(row)
         return row
+
+    def initiate_document_upload(
+        self,
+        actor: Actor,
+        organization_id: UUID,
+        workspace_id: UUID,
+        project_id: UUID,
+        dossier_id: UUID,
+        display_name: object,
+        media_type: object,
+        byte_size: object,
+        sha256_digest: object,
+    ) -> DocumentUploadRecord:
+        if self._storage is None or not self._storage_bucket:
+            raise IntakeStorageUnavailableError("document storage is unavailable")
+        ids = self._ids(organization_id, workspace_id, project_id, dossier_id)
+        display, normalized = _name(display_name)
+        media, size, digest = _media_type(media_type), _byte_size(byte_size), _digest(sha256_digest)
+        now = self._now()
+        document_id = self._new_id()
+        key = self._storage_key(*ids, document_id)
+        expires_at = upload_expiry(now)
+        with unit_of_work_scope(self._transaction_factory) as tx:
+            self._scope(
+                tx, actor, *ids[:3], now, lock=True, permission=ProjectPermission.UPDATE_PROJECT
+            )
+            self._active_dossier(self._dossier(tx, *ids, lock=True))
+            existing = tx.document_by_digest(*ids, digest, lock=True)
+            if existing is not None and existing.status is not DocumentStatus.ARCHIVED:
+                raise IntakeConflictError("resource conflict")
+            row = DocumentRecord(
+                document_id, *ids, display, normalized, media, size, digest,
+                DocumentStatus.UPLOADING, self._actor(actor), now, now, 1,
+                self._storage_bucket, key,
+            )
+            try:
+                instruction = self._storage.upload_instruction(
+                    bucket=self._storage_bucket, key=key, media_type=media,
+                    byte_size=size, sha256_digest=digest, expires_at=expires_at,
+                )
+            except DocumentStorageError:
+                raise IntakeStorageUnavailableError("document storage is unavailable") from None
+            tx.create_document(row)
+        return DocumentUploadRecord(
+            row, instruction.url, instruction.method, instruction.headers, instruction.expires_at
+        )
+
+    def complete_document_upload(
+        self, actor: Actor, organization_id: UUID, workspace_id: UUID,
+        project_id: UUID, dossier_id: UUID, document_id: UUID,
+    ) -> DocumentRecord:
+        if self._storage is None:
+            raise IntakeStorageUnavailableError("document storage is unavailable")
+        ids = self._ids(organization_id, workspace_id, project_id, dossier_id, document_id)
+        now = self._now()
+        with unit_of_work_scope(self._transaction_factory) as tx:
+            self._scope(
+                tx, actor, *ids[:3], now, lock=True, permission=ProjectPermission.UPDATE_PROJECT
+            )
+            self._dossier(tx, *ids[:4], lock=True)
+            row = tx.document(*ids, lock=True)
+            if row is None:
+                raise IntakeNotFoundError("resource not found")
+            if (
+                row.status is not DocumentStatus.UPLOADING
+                or not row.storage_bucket
+                or not row.storage_key
+            ):
+                raise IntakeConflictError("resource conflict")
+            try:
+                stored = self._storage.inspect(bucket=row.storage_bucket, key=row.storage_key)
+            except ObjectMissingError:
+                return tx.update_document(*ids, status=DocumentStatus.FAILED, updated_at=now)
+            except DocumentStorageError:
+                raise IntakeStorageUnavailableError("document storage is unavailable") from None
+            status = (
+                DocumentStatus.AVAILABLE
+                if stored.byte_size == row.byte_size
+                and stored.media_type.lower() == row.media_type
+                and stored.sha256_digest == row.sha256_digest
+                else DocumentStatus.QUARANTINED
+            )
+            return tx.update_document(*ids, status=status, updated_at=now)
+
+    def download_document(
+        self, actor: Actor, organization_id: UUID, workspace_id: UUID,
+        project_id: UUID, dossier_id: UUID, document_id: UUID,
+    ) -> DocumentDownloadRecord:
+        if self._storage is None:
+            raise IntakeStorageUnavailableError("document storage is unavailable")
+        row = self.get_document(
+            actor, organization_id, workspace_id, project_id, dossier_id, document_id
+        )
+        if (
+            row.status is not DocumentStatus.AVAILABLE
+            or not row.storage_bucket
+            or not row.storage_key
+        ):
+            raise IntakeConflictError("resource conflict")
+        expires_at = download_expiry(self._now())
+        try:
+            url = self._storage.download_url(
+                bucket=row.storage_bucket, key=row.storage_key, expires_at=expires_at
+            )
+        except DocumentStorageError:
+            raise IntakeStorageUnavailableError("document storage is unavailable") from None
+        return DocumentDownloadRecord(row, url, expires_at)
+
+    def cleanup_expired_uploads(self, *, limit: int = 100) -> int:
+        if self._storage is None:
+            raise IntakeStorageUnavailableError("document storage is unavailable")
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise IntakeValidationError("intake request is invalid")
+        now = self._now()
+        cutoff = now - timedelta(minutes=10)
+        cleaned = 0
+        with unit_of_work_scope(self._transaction_factory) as tx:
+            for row in tx.list_expired_uploads(cutoff, limit):
+                if row.storage_bucket and row.storage_key:
+                    try:
+                        self._storage.delete(bucket=row.storage_bucket, key=row.storage_key)
+                    except DocumentStorageError:
+                        raise IntakeStorageUnavailableError(
+                            "document storage is unavailable"
+                        ) from None
+                tx.update_document(
+                    row.organization_id,
+                    row.workspace_id,
+                    row.project_id,
+                    row.dossier_id,
+                    row.document_id,
+                    status=DocumentStatus.FAILED,
+                    updated_at=now,
+                )
+                cleaned += 1
+        return cleaned
 
     def list_dossiers(
         self,
@@ -405,7 +594,9 @@ class IntakeService:
                 media,
                 size,
                 digest,
-                DocumentStatus.REGISTERED,
+                # Legacy metadata registration is removed by the HTTP boundary.
+                # This defensive path cannot create evidence-capable records.
+                DocumentStatus.ARCHIVED,
                 actor_id,
                 now,
                 now,
@@ -475,7 +666,7 @@ class IntakeService:
             row = tx.document(*ids, lock=True)
             if row is None:
                 raise IntakeNotFoundError("resource not found")
-            if row.status is not DocumentStatus.REGISTERED:
+            if row.status is not DocumentStatus.AVAILABLE:
                 raise IntakeConflictError("resource conflict")
             tx.archive_document(*ids, now)
 
@@ -574,6 +765,19 @@ class IntakeService:
         return value
 
     @staticmethod
+    def _storage_key(
+        organization_id: UUID,
+        workspace_id: UUID,
+        project_id: UUID,
+        dossier_id: UUID,
+        document_id: UUID,
+    ) -> str:
+        return (
+            f"documents/{organization_id}/{workspace_id}/{project_id}/"
+            f"{dossier_id}/{document_id}/revision-1"
+        )
+
+    @staticmethod
     def _page_input(after: UUID | None, limit: int) -> tuple[UUID | None, int]:
         if after is not None and type(after) is not UUID:
             raise IntakeValidationError("intake request is invalid")
@@ -593,11 +797,14 @@ __all__ = [
     "DossierRecord",
     "DossierStatus",
     "DocumentRecord",
+    "DocumentDownloadRecord",
     "DocumentStatus",
+    "DocumentUploadRecord",
     "IntakeAuthorizationDeniedError",
     "IntakeConflictError",
     "IntakeError",
     "IntakeNotFoundError",
+    "IntakeStorageUnavailableError",
     "IntakePage",
     "IntakeClock",
     "IntakeIdFactory",

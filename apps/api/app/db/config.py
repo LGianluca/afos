@@ -6,12 +6,14 @@ import os
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from sqlalchemy.engine import make_url
 
 from app.persistence.errors import PersistenceConfigurationError
 
 DATABASE_URL_ENVIRONMENT_VARIABLE = "AFOS_DATABASE_URL"
+DATABASE_URL_FILE_ENVIRONMENT_VARIABLE = "AFOS_DATABASE_URL_FILE"
 _CONFIGURATION_MISSING = "AFOS_DATABASE_URL must be configured as a string"
 _CONFIGURATION_INVALID = "AFOS_DATABASE_URL is not a valid database URL"
 _DRIVER_INVALID = "AFOS_DATABASE_URL must use PostgreSQL with the psycopg driver"
@@ -63,9 +65,23 @@ def persistence_settings_from_env(
     """Read the runtime environment once and fail closed without fallback keys."""
     source = os.environ if environ is None else environ
     try:
-        value = source.get(DATABASE_URL_ENVIRONMENT_VARIABLE)
+        direct = source.get(DATABASE_URL_ENVIRONMENT_VARIABLE)
+        file_name = (
+            None if direct is not None else source.get(DATABASE_URL_FILE_ENVIRONMENT_VARIABLE)
+        )
     except Exception:
         raise PersistenceConfigurationError(_CONFIGURATION_MISSING) from None
+    if direct is not None and file_name is not None:
+        raise PersistenceConfigurationError(_CONFIGURATION_INVALID)
+    if file_name is not None:
+        if type(file_name) is not str or not file_name or "\x00" in file_name:
+            raise PersistenceConfigurationError(_CONFIGURATION_MISSING)
+        try:
+            value = Path(file_name).read_text(encoding="utf-8").rstrip("\r\n")
+        except (OSError, UnicodeError):
+            raise PersistenceConfigurationError(_CONFIGURATION_MISSING) from None
+    else:
+        value = direct
     return PersistenceSettings(database_url=normalize_database_url(value))
 
 

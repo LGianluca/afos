@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import UUID
 
 import pytest
 
+from app.services.document_storage import StoredObject, UploadInstruction
 from app.services.intake import (
     DocumentRecord,
     DocumentStatus,
@@ -93,7 +95,7 @@ def _document() -> DocumentRecord:
         "application/pdf",
         1024,
         "a" * 64,
-        DocumentStatus.REGISTERED,
+        DocumentStatus.AVAILABLE,
         USER,
         NOW,
         NOW,
@@ -187,3 +189,108 @@ def test_archived_dossier_rejects_document_intake_and_rolls_back() -> None:
     transaction.commit.assert_not_called()
     transaction.rollback.assert_called_once_with()
     transaction.close.assert_called_once_with()
+
+
+def test_document_upload_initialization_persists_uploading_row_and_signed_headers() -> None:
+    transaction = _transaction()
+    transaction.document_by_digest.return_value = None
+    storage = MagicMock()
+    storage.upload_instruction.return_value = UploadInstruction(
+        "https://storage.invalid/upload",
+        "PUT",
+        {"x-amz-meta-sha256": "a" * 64},
+        NOW + timedelta(minutes=10),
+    )
+    service = IntakeService(
+        lambda: transaction,
+        clock=lambda: NOW,
+        id_factory=lambda: DOCUMENT,
+        storage=storage,
+        storage_bucket="afos-documents",
+    )
+
+    result = service.initiate_document_upload(
+        ACTOR, ORG, WORKSPACE, PROJECT, DOSSIER, "Documento.pdf", "application/pdf", 1024, "a" * 64
+    )
+
+    assert result.document.status is DocumentStatus.UPLOADING
+    assert result.document.storage_bucket == "afos-documents"
+    assert result.document.storage_key.endswith(f"/{DOCUMENT}/revision-1")
+    storage.upload_instruction.assert_called_once_with(
+        bucket="afos-documents",
+        key=result.document.storage_key,
+        media_type="application/pdf",
+        byte_size=1024,
+        sha256_digest="a" * 64,
+        expires_at=NOW + timedelta(minutes=10),
+    )
+    transaction.create_document.assert_called_once_with(result.document)
+
+
+def test_document_upload_completion_requires_exact_object_metadata() -> None:
+    transaction = _transaction()
+    uploading = replace(
+        _document(),
+        status=DocumentStatus.UPLOADING,
+        storage_bucket="afos-documents",
+        storage_key="documents/test/revision-1",
+    )
+    transaction.document.return_value = uploading
+    storage = MagicMock()
+    storage.inspect.return_value = StoredObject(1024, "application/pdf", "a" * 64)
+    completed = replace(uploading, status=DocumentStatus.AVAILABLE)
+    transaction.update_document.return_value = completed
+    service = IntakeService(lambda: transaction, clock=lambda: NOW, storage=storage)
+
+    result = service.complete_document_upload(
+        ACTOR, ORG, WORKSPACE, PROJECT, DOSSIER, DOCUMENT
+    )
+
+    assert result.status is DocumentStatus.AVAILABLE
+    storage.inspect.assert_called_once_with(
+        bucket="afos-documents", key="documents/test/revision-1"
+    )
+    transaction.update_document.assert_called_once_with(
+        ORG, WORKSPACE, PROJECT, DOSSIER, DOCUMENT,
+        status=DocumentStatus.AVAILABLE, updated_at=NOW,
+    )
+
+
+def test_document_download_rejects_quarantined_object() -> None:
+    transaction = _transaction()
+    transaction.document.return_value = replace(
+        _document(),
+        status=DocumentStatus.QUARANTINED,
+        storage_bucket="afos-documents",
+        storage_key="documents/test/revision-1",
+    )
+    storage = MagicMock()
+    service = IntakeService(lambda: transaction, clock=lambda: NOW, storage=storage)
+
+    with pytest.raises(IntakeConflictError, match="^resource conflict$"):
+        service.download_document(ACTOR, ORG, WORKSPACE, PROJECT, DOSSIER, DOCUMENT)
+
+    storage.download_url.assert_not_called()
+
+
+def test_expired_upload_cleanup_deletes_object_before_failing_row() -> None:
+    transaction = _transaction()
+    expired = replace(
+        _document(),
+        status=DocumentStatus.UPLOADING,
+        storage_bucket="afos-documents",
+        storage_key="documents/test/revision-1",
+    )
+    transaction.list_expired_uploads.return_value = (expired,)
+    storage = MagicMock()
+    service = IntakeService(lambda: transaction, clock=lambda: NOW, storage=storage)
+
+    assert service.cleanup_expired_uploads() == 1
+
+    storage.delete.assert_called_once_with(
+        bucket="afos-documents", key="documents/test/revision-1"
+    )
+    transaction.update_document.assert_called_once_with(
+        ORG, WORKSPACE, PROJECT, DOSSIER, DOCUMENT,
+        status=DocumentStatus.FAILED, updated_at=NOW,
+    )

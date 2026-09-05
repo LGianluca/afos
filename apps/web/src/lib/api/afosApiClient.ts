@@ -20,8 +20,14 @@ import type {
 } from "@/lib/types/api/projects.types";
 import type {
   CreateDossierRequest, DossierList, DossierRead, DocumentList, DocumentRead,
-  RegisterDocumentRequest, UpdateDossierRequest,
+  DocumentDownloadRead, DocumentUploadRead, InitializeDocumentUploadRequest,
+  UpdateDossierRequest,
 } from "@/lib/types/api/intake.types";
+import type {
+  GovernedEvaluationFormRead,
+  GovernedEvaluationRead,
+  GovernedEvaluationRequest,
+} from "@/lib/types/api/governedEvaluation.types";
 
 const API_PREFIX = "/api/afos";
 
@@ -41,16 +47,19 @@ export class AfosHttpError extends Error {
 }
 
 export type MutationErrorState = {
-  kind: "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INTERNAL" | "UNAVAILABLE" | "UNEXPECTED";
+  kind: "VALIDATION" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "TOO_LARGE" | "UNSUPPORTED_MEDIA" | "INTERNAL" | "UNAVAILABLE" | "UNEXPECTED";
   message: string;
   retryable: boolean;
 };
 
 const MUTATION_ERRORS: Record<number, MutationErrorState> = {
+  400: { kind: "VALIDATION", message: "I dati inseriti non sono validi.", retryable: false },
   401: { kind: "UNAUTHORIZED", message: "La sessione è scaduta. Accedi di nuovo.", retryable: false },
   403: { kind: "FORBIDDEN", message: "Non hai i permessi per completare questa operazione.", retryable: false },
   404: { kind: "NOT_FOUND", message: "La risorsa richiesta non è stata trovata.", retryable: false },
   409: { kind: "CONFLICT", message: "La risorsa è stata modificata. Aggiorna la pagina e riprova.", retryable: false },
+  413: { kind: "TOO_LARGE", message: "La richiesta supera il limite consentito.", retryable: false },
+  415: { kind: "UNSUPPORTED_MEDIA", message: "Il formato della richiesta non è supportato.", retryable: false },
   500: { kind: "INTERNAL", message: "Si è verificato un errore interno.", retryable: false },
   503: { kind: "UNAVAILABLE", message: "Il servizio è temporaneamente non disponibile.", retryable: true },
 };
@@ -101,6 +110,22 @@ function patch<T>(path: string, payload: object) {
 
 function remove(path: string) {
   return request<void>(path, { method: "DELETE" });
+}
+
+function uploadSigned(url: string, method: "PUT", headers: Record<string, string>, file: Blob, signal?: AbortSignal, onProgress?: (value: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(method, url);
+    Object.entries(headers).forEach(([name, value]) => request.setRequestHeader(name, value));
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => request.status >= 200 && request.status < 300 ? resolve() : reject(new AfosHttpError(request.status));
+    request.onerror = () => reject(new AfosHttpError(503));
+    request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+    signal?.addEventListener("abort", () => request.abort(), { once: true });
+    request.send(file);
+  });
 }
 
 function listPath(path: string, cursor?: string) {
@@ -165,7 +190,14 @@ export const afosApi = {
     updateDossier: (o: string, w: string, p: string, d: string, payload: UpdateDossierRequest) => patch<DossierRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`, payload),
     archiveDossier: (o: string, w: string, p: string, d: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}`),
     listDocuments: (o: string, w: string, p: string, d: string, cursor?: string) => request<DocumentList>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, cursor)),
-    registerDocument: (o: string, w: string, p: string, d: string, payload: RegisterDocumentRequest) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents`, payload),
+    initializeDocumentUpload: (o: string, w: string, p: string, d: string, payload: InitializeDocumentUploadRequest) => post<DocumentUploadRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/uploads`, payload),
+    completeDocumentUpload: (o: string, w: string, p: string, d: string, documentId: string) => post<DocumentRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/uploads/${documentId}/complete`),
+    uploadSigned,
+    downloadDocument: (o: string, w: string, p: string, d: string, documentId: string) => request<DocumentDownloadRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}/download`),
     archiveDocument: (o: string, w: string, p: string, d: string, documentId: string) => remove(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/documents/${documentId}`),
+  },
+  governedEvaluation: {
+    readForm: (o: string, w: string, p: string, d: string) => request<GovernedEvaluationFormRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluation/form`),
+    create: (o: string, w: string, p: string, d: string, payload: GovernedEvaluationRequest) => post<GovernedEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluations`, payload),
   },
 };

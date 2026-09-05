@@ -162,6 +162,7 @@ def create_governed_evaluation_router(
                                 role=binding.role,
                                 operator=binding.operator,
                                 expected=binding.expected,
+                                evidence_mode=binding.evidence_mode,
                                 evidence_requirements=tuple(
                                     GovernedEvidenceRequirementRead(
                                         source_type=requirement.source_type,

@@ -1,0 +1,41 @@
+services:
+  postgres:
+    ports: !reset []
+  object-storage:
+    ports: !reset []
+  api:
+    ports: !reset []
+  web:
+    ports: !reset []
+  reverse-proxy:
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cpus: "1.0"
+    mem_limit: 256m
+    pids_limit: 128
+    image: caddy:2.10.2-alpine
+    environment:
+      AFOS_ALPHA_DOMAIN: ${AFOS_ALPHA_DOMAIN:?AFOS_ALPHA_DOMAIN is required}
+      AFOS_ACME_EMAIL: ${AFOS_ACME_EMAIL:?AFOS_ACME_EMAIL is required}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - afos-caddy-data:/data
+      - afos-caddy-config:/config
+    networks: [afos-frontend]
+    depends_on:
+      web:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  afos-caddy-data:
+  afos-caddy-config:

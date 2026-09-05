@@ -66,7 +66,7 @@ def client(tmp_path):
             "application/pdf",
             100,
             "b" * 64,
-            DocumentStatus.REGISTERED,
+            DocumentStatus.AVAILABLE,
             USER,
             NOW,
             NOW,
@@ -96,24 +96,35 @@ def test_get_form_and_post_evaluation_are_nominal_and_secure(client) -> None:
     http, _transaction = client
     form = http.get(_path("governed-evaluation/form"))
     fact_id_sentinel = form.json()["fields"][0]["fact_id"]
+    binding = form.json()["fields"][0]["bindings"][0]
+    fact = {
+        "fact_id": fact_id_sentinel,
+        "value": {"type": "string", "value": FACT_VALUE_SENTINEL},
+    }
+    binding = form.json()["fields"][0]["bindings"][0]
+    fact = {
+        "fact_id": fact_id_sentinel,
+        "value": {"type": "string", "value": FACT_VALUE_SENTINEL},
+    }
+    if binding["evidence_mode"] == "REQUIRED":
+        fact["evidence"] = {
+            "document_id": DOCUMENT_SENTINEL,
+            "page": PAGE_SENTINEL,
+        }
     evaluation = http.post(
         _path("governed-evaluations"),
         json={
-            "facts": [
-                {
-                    "fact_id": fact_id_sentinel,
-                    "value": {"type": "string", "value": FACT_VALUE_SENTINEL},
-                    "evidence": {
-                        "document_id": DOCUMENT_SENTINEL,
-                        "page": PAGE_SENTINEL,
-                    },
-                }
-            ]
+            "facts": [fact]
         },
     )
 
     assert form.status_code == 200
     assert form.json()["fields"]
+    assert form.json()["fields"][0]["bindings"][0]["evidence_mode"] in {
+        "REQUIRED",
+        "OPTIONAL",
+        "FORBIDDEN",
+    }
     assert evaluation.status_code == 200
     payload = evaluation.json()
     assert set(payload) == {

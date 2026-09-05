@@ -34,7 +34,7 @@ from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260821_0006"
+REVISION = "20260825_0007"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -136,6 +136,15 @@ def test_database_url_reads_exactly_once_and_never_falls_back() -> None:
 
     with pytest.raises(DatabaseConfigurationError):
         database_url_from_env({"DATABASE_URL": "postgresql://sensitive:marker@unexpected/fallback"})
+
+
+def test_database_url_can_be_loaded_from_external_secret_file(tmp_path: Path) -> None:
+    secret = tmp_path / "database-url"
+    secret.write_text("postgresql://runtime:secret@postgres/afos\n", encoding="utf-8")
+
+    assert database_url_from_env({"AFOS_DATABASE_URL_FILE": str(secret)}) == (
+        "postgresql+psycopg://runtime:secret@postgres/afos"
+    )
 
 
 def test_hostile_mapping_parser_and_url_object_fail_closed_without_leakage(
@@ -357,7 +366,7 @@ def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision == "20260821_0005"
+    assert script.down_revision == "20260821_0006"
     assert set(Base.metadata.tables) == {
         "users",
         "password_credentials",
