@@ -3,16 +3,28 @@
 from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime
-from uuid import UUID
+from hashlib import sha256
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models.conversations import Conversation, ConversationMessage
+from app.db.models.conversations import (
+    Conversation,
+    ConversationMessage,
+    ConversationTurn,
+    ConversationTurnAttempt,
+)
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
+from app.services.conversation_orchestrator import (
+    AttemptRecord,
+    ConversationTurnService,
+    TurnRecord,
+)
 from app.services.conversations import ConversationRecord, ConversationService, MessageRecord
-from app.services.projects import ProjectValidationError
+from app.services.llm_provider import LLMMessage
+from app.services.projects import ProjectConflictError, ProjectValidationError
 
 
 def _conversation(row: Conversation) -> ConversationRecord:
@@ -96,7 +108,7 @@ class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
             message_id, conversation_id, row.next_sequence, content, user_id, now, key, request_hash
         )
         row.next_sequence += 1
-        self._add(ConversationMessage(**asdict(message), role="user"))
+        self._add(ConversationMessage(**asdict(message)))
         self._flush()
         return message
 
@@ -116,10 +128,156 @@ class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
             for row in self._scalars(statement.order_by(ConversationMessage.sequence).limit(limit))
         )
 
+    def require_no_active_turn(self, conversation_id, except_turn_id=None):
+        statement = select(ConversationTurn).where(
+            ConversationTurn.conversation_id == conversation_id,
+            ConversationTurn.status.in_(("PENDING", "RUNNING")),
+        )
+        if except_turn_id is not None:
+            statement = statement.where(ConversationTurn.turn_id != except_turn_id)
+        if self._scalar(statement) is not None:
+            raise ProjectConflictError("resource conflict")
+
+    @staticmethod
+    def _record(row, record_type):
+        return (
+            None
+            if row is None
+            else record_type(**{key: getattr(row, key) for key in record_type.__dataclass_fields__})
+        )
+
+    def turn_for_message(self, message_id):
+        return self._record(
+            self._scalar(
+                select(ConversationTurn).where(ConversationTurn.input_message_id == message_id)
+            ),
+            TurnRecord,
+        )
+
+    def turn(self, conversation_id, turn_id):
+        return self._record(
+            self._scalar(
+                select(ConversationTurn).where(
+                    ConversationTurn.conversation_id == conversation_id,
+                    ConversationTurn.turn_id == turn_id,
+                )
+            ),
+            TurnRecord,
+        )
+
+    def turns(self, conversation_id, after, limit):
+        statement = select(ConversationTurn).where(
+            ConversationTurn.conversation_id == conversation_id
+        )
+        if after is not None:
+            cursor = self.turn(conversation_id, after)
+            if cursor is None:
+                raise ProjectValidationError("conversation cursor is invalid")
+            statement = statement.where(ConversationTurn.input_sequence < cursor.input_sequence)
+        return tuple(
+            self._record(row, TurnRecord)
+            for row in self._scalars(
+                statement.order_by(ConversationTurn.input_sequence.desc()).limit(limit)
+            )
+        )
+
+    def expired_turns(self, conversation_id, now):
+        return tuple(
+            self._record(row, TurnRecord)
+            for row in self._scalars(
+                select(ConversationTurn).where(
+                    ConversationTurn.conversation_id == conversation_id,
+                    ConversationTurn.status.in_(("PENDING", "RUNNING")),
+                    ConversationTurn.deadline_at <= now,
+                )
+            )
+        )
+
+    def _put_record(self, model, record, field):
+        row = self._scalar(select(model).where(getattr(model, field) == getattr(record, field)))
+        if row is None:
+            self._add(model(**asdict(record)))
+        else:
+            for key, value in asdict(record).items():
+                setattr(row, key, value)
+        self._flush()
+
+    def put_turn(self, record):
+        self._put_record(ConversationTurn, record, "turn_id")
+
+    def attempt(self, turn_id, key):
+        return self._record(
+            self._scalar(
+                select(ConversationTurnAttempt).where(
+                    ConversationTurnAttempt.turn_id == turn_id,
+                    ConversationTurnAttempt.idempotency_key == key,
+                )
+            ),
+            AttemptRecord,
+        )
+
+    def current_attempt(self, turn_id):
+        return self._record(
+            self._scalar(
+                select(ConversationTurnAttempt)
+                .where(ConversationTurnAttempt.turn_id == turn_id)
+                .order_by(ConversationTurnAttempt.number.desc())
+                .limit(1)
+            ),
+            AttemptRecord,
+        )
+
+    def put_attempt(self, record):
+        self._put_record(ConversationTurnAttempt, record, "attempt_id")
+
+    def context(self, conversation_id, sequence, limit):
+        rows = self._scalars(
+            select(ConversationMessage)
+            .where(
+                ConversationMessage.conversation_id == conversation_id,
+                ConversationMessage.sequence <= sequence,
+                ConversationMessage.role.in_(("user", "assistant")),
+            )
+            .order_by(ConversationMessage.sequence.desc())
+            .limit(limit)
+        )
+        return tuple(LLMMessage(row.role, row.content) for row in reversed(tuple(rows)))
+
+    def latest_sequence(self, conversation_id):
+        row = self._scalar(
+            select(Conversation).where(Conversation.conversation_id == conversation_id)
+        )
+        return row.next_sequence - 1
+
+    def append_assistant(self, turn, attempt, content, now):
+        row = self._scalar(
+            select(Conversation)
+            .where(Conversation.conversation_id == turn.conversation_id)
+            .with_for_update(of=Conversation)
+        )
+        self._add(
+            ConversationMessage(
+                message_id=uuid4(),
+                conversation_id=turn.conversation_id,
+                sequence=row.next_sequence,
+                content=content,
+                role="assistant",
+                created_by_user_id=None,
+                created_at=now,
+                idempotency_key=attempt.attempt_id,
+                request_hash=sha256(content.encode()).hexdigest(),
+                turn_id=turn.turn_id,
+                attempt_id=attempt.attempt_id,
+                producer="afos-orchestrator-v0",
+            )
+        )
+        row.next_sequence += 1
+        self._flush()
+
 
 def create_conversation_service(session_factory: Callable[[], Session]) -> ConversationService:
     if not callable(session_factory):
         raise TypeError("conversation session factory is not callable")
-    return ConversationService(
+    return ConversationTurnService(
         lambda: SQLAlchemyConversationTransaction(acquire_session(session_factory))
     )

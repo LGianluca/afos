@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from fastapi import APIRouter, Request, Response
+from starlette.concurrency import run_in_threadpool
 
 from app.api.lib.errors import SECURITY_HEADERS
 from app.api.v1.routers.projects import (
@@ -20,20 +21,24 @@ from app.api.v1.routers.projects import (
     _responses as _project_responses,
 )
 from app.api.v1.schemas.conversations import (
+    AttemptRequest,
     ConversationList,
     ConversationRead,
     CreateConversationRequest,
     MessageList,
     MessageRead,
     SaveUserMessageRequest,
+    TurnList,
+    TurnRead,
 )
 from app.services.authentication import AuthenticationService
-from app.services.conversations import ConversationService
+from app.services.conversation_orchestrator import ConversationOrchestrator, ConversationTurnService
 
 
 class ConversationHttpRuntime(Protocol):
     authentication_service: AuthenticationService | None
-    service: ConversationService | None
+    service: ConversationTurnService | None
+    orchestrator: ConversationOrchestrator | None
 
 
 def _responses(success: str, *, created: bool = False):
@@ -44,7 +49,7 @@ def _responses(success: str, *, created: bool = False):
 
 
 def _public(record, model):
-    return model(**{key: getattr(record, key) for key in model.model_fields if key != "role"})
+    return model(**{key: getattr(record, key) for key in model.model_fields})
 
 
 def create_conversation_router(
@@ -65,10 +70,11 @@ def create_conversation_router(
     )
     async def create(organization_id: str, workspace_id: str, request: Request, response: Response):
         try:
-            service, actor = _actor(runtime_provider(request), request)
+            service, actor = await run_in_threadpool(_actor, runtime_provider(request), request)
             _reject_query_parameters(request)
             payload = await _payload(request, CreateConversationRequest)
-            result = service.create_conversation(
+            result = await run_in_threadpool(
+                service.create_conversation,
                 actor,
                 _uuid(organization_id),
                 _uuid(workspace_id),
@@ -153,10 +159,11 @@ def create_conversation_router(
         response: Response,
     ):
         try:
-            service, actor = _actor(runtime_provider(request), request)
+            service, actor = await run_in_threadpool(_actor, runtime_provider(request), request)
             _reject_query_parameters(request)
             payload = await _payload(request, SaveUserMessageRequest)
-            result = service.save_user_message(
+            result = await run_in_threadpool(
+                service.save_user_message,
                 actor,
                 _uuid(organization_id),
                 _uuid(workspace_id),
@@ -200,5 +207,107 @@ def create_conversation_router(
         return MessageList(
             items=tuple(_public(r, MessageRead) for r in page.items), next_cursor=page.next_cursor
         )
+
+    @router.post(
+        "/conversations/{conversation_id}/turns",
+        operation_id="createConversationTurnV1",
+        status_code=201,
+        response_model=TurnRead,
+        responses=_responses("User message and turn persisted", created=True),
+        openapi_extra=_request_body("SaveUserMessageRequest"),
+    )
+    async def create_turn(
+        organization_id: str,
+        workspace_id: str,
+        conversation_id: str,
+        request: Request,
+        response: Response,
+    ):
+        try:
+            service, actor = await run_in_threadpool(_actor, runtime_provider(request), request)
+            _reject_query_parameters(request)
+            payload = await _payload(request, SaveUserMessageRequest)
+            result = await run_in_threadpool(
+                service.create_turn,
+                actor,
+                _uuid(organization_id),
+                _uuid(workspace_id),
+                _uuid(conversation_id),
+                payload.idempotency_key,
+                payload.content,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return _public(result, TurnRead)
+
+    @router.get(
+        "/conversations/{conversation_id}/turns",
+        operation_id="listConversationTurnsV1",
+        response_model=TurnList,
+        responses=_responses("Recoverable turns, newest first"),
+        openapi_extra=_pagination_contract(),
+    )
+    def turns(
+        organization_id: str,
+        workspace_id: str,
+        conversation_id: str,
+        request: Request,
+        response: Response,
+    ):
+        try:
+            runtime = runtime_provider(request)
+            service, actor = _actor(runtime, request)
+            cursor, limit = _pagination(request)
+            page = service.list_turns(
+                actor,
+                _uuid(organization_id),
+                _uuid(workspace_id),
+                _uuid(conversation_id),
+                after=cursor,
+                limit=limit,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        orchestrator = getattr(runtime, "orchestrator", None)
+        return TurnList(
+            items=tuple(_public(r, TurnRead) for r in page.items),
+            next_cursor=page.next_cursor,
+            generation_available=bool(orchestrator and orchestrator.provider),
+        )
+
+    @router.post(
+        "/conversations/{conversation_id}/turns/{turn_id}/attempts",
+        operation_id="generateConversationTurnV1",
+        response_model=TurnRead,
+        responses=_responses("Explicit generation attempt or persisted replay"),
+        openapi_extra=_request_body("AttemptRequest"),
+    )
+    async def attempt(
+        organization_id: str,
+        workspace_id: str,
+        conversation_id: str,
+        turn_id: str,
+        request: Request,
+        response: Response,
+    ):
+        try:
+            runtime = runtime_provider(request)
+            service, actor = await run_in_threadpool(_actor, runtime, request)
+            _reject_query_parameters(request)
+            payload = await _payload(request, AttemptRequest)
+            result = await runtime.orchestrator.generate(
+                actor,
+                _uuid(organization_id),
+                _uuid(workspace_id),
+                _uuid(conversation_id),
+                _uuid(turn_id),
+                payload.idempotency_key,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return _public(result, TurnRead)
 
     return router

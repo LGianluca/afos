@@ -40,6 +40,7 @@ class ApplicationTenancyRuntime:
 class ApplicationConversationRuntime:
     authentication_service: object | None
     service: object | None
+    orchestrator: object | None = None
 
 
 @dataclass(frozen=True, slots=True)

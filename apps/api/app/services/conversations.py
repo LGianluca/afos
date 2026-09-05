@@ -41,13 +41,20 @@ class MessageRecord:
     conversation_id: UUID
     sequence: int
     content: str
-    created_by_user_id: UUID
+    created_by_user_id: UUID | None
     created_at: datetime
     idempotency_key: UUID
     request_hash: str
+    role: str = "user"
+    turn_id: UUID | None = None
+    attempt_id: UUID | None = None
+    producer: str | None = None
 
 
 class ConversationTransaction(ProjectTransaction, Protocol):
+    def require_no_active_turn(
+        self, conversation_id: UUID, except_turn_id: UUID | None = None
+    ) -> None: ...
     def creation(
         self, organization_id: UUID, workspace_id: UUID, user_id: UUID, key: UUID
     ) -> ConversationRecord | None: ...
@@ -217,6 +224,7 @@ class ConversationService(ProjectService):
             if previous is not None:
                 self._same_payload(previous.request_hash, fingerprint)
                 return previous
+            tx.require_no_active_turn(conversation_id)
             return tx.append_message(
                 conversation_id,
                 self._new_id(),

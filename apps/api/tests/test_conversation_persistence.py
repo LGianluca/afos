@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DataError, IntegrityError
 
 from alembic import command
@@ -125,6 +125,11 @@ def database(monkeypatch):
     try:
         yield factory, org, workspace, actors
     finally:
+        # This fixture owns the disposable acceptance database. Remove synthetic
+        # generation data before the next test's intentionally lossless downgrade.
+        with engine.begin() as connection:
+            connection.execute(text("TRUNCATE conversation_messages, conversation_turns, "
+                                    "conversation_turn_attempts CASCADE"))
         engine.dispose()
 
 

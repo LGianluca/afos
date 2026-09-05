@@ -13,6 +13,7 @@ dependencies = [
   "boto3==1.43.79",
   "email-validator==2.3.0",
   "fastapi==0.136.1",
+  "openai==3.8.0",
   "pydantic==2.13.3",
   "PyYAML==6.0.3",
   "psycopg[binary]==3.3.3",
