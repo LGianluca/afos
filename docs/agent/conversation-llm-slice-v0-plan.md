@@ -1,4 +1,4 @@
-﻿# Piano Conversation LLM Slice v0 — da revisionare, non implementato
+# Piano Conversation LLM Slice v0 — implementazione e verifica
 
 Base: origin/main `17ae728674d70fbce66b184e5da60e9f15ab83d8` (merge commit PR #71).
 Branch: `feat/conversation-llm-slice-v0`.
@@ -18,15 +18,15 @@ baseline del conteggio schemi readiness, poi 64 test readiness/HTTP passati.
 Typecheck, build, BFF e mutations passati. Browser Playwright su build produzione,
 backend sintetico: creazione/invio/errore/retry/reload/ripresa progetto; screenshot
 desktop/mobile ispezionati. Full suite API riservata alla CI della PR.
-La CI della base 33979196135 ? SUCCESS su 17ae728.
+La CI della base 33979196135 è SUCCESS su 17ae728.
 Smoke LLM reale non eseguito: configurazione modello/chiave e API/sessione live
 assenti; nessuna richiesta di segreti in chat. Nessun merge/deploy/VPS.
 
 Precisazioni rispetto alla proposta: nessun metodo tool eseguibile in v0; il ruolo
-? riservato nel DB/contratto, il provider resta testo-only. Anche tentativi rifiutati
+è riservato nel DB/contratto, il provider resta testo-only. Anche tentativi rifiutati
 per configurazione assente vengono identificati e consumano uno dei tre tentativi,
-cos? il replay della chiave resta stabile. Downgrade rifiutato per qualsiasi turno,
-oltre ai messaggi server, per conservare anche audit di fallimenti. Playwright ?
+così il replay della chiave resta stabile. Downgrade rifiutato per qualsiasi turno,
+oltre ai messaggi server, per conservare anche audit di fallimenti. Playwright è
 una dipendenza solo dev. Overlay compose opzionale rende esplicito l'egress API;
 Caddy concede 75 secondi soltanto al percorso di generazione.
 
