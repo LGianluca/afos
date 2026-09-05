@@ -110,6 +110,9 @@ try {
   const artifacts = new URL("../../../artifacts/conversation-ui/", import.meta.url);
   await mkdir(artifacts, { recursive: true });
   await page.screenshot({ path: new URL("desktop.png", artifacts).pathname.replace(/^\/(\w:)/, "$1"), fullPage: true });
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  await page.screenshot({ path: new URL("desktop-dark.png", artifacts).pathname.replace(/^\/(\w:)/, "$1"), fullPage: true });
+  await page.evaluate(() => document.documentElement.classList.remove("dark"));
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({ path: new URL("mobile.png", artifacts).pathname.replace(/^\/(\w:)/, "$1"), fullPage: true });
