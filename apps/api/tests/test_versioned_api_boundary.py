@@ -79,6 +79,26 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "readWorkspaceV1",
         ),
         (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations",
+            "POST",
+            "createConversationV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}",
+            "GET",
+            "readConversationV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/messages",
+            "GET",
+            "listMessagesV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/messages",
+            "POST",
+            "saveUserMessageV1",
+        ),
+        (
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
             "GET",
             "listWorkspaceMembersV1",
@@ -117,6 +137,11 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}",
             "PATCH",
             "updateProjectV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/conversations",
+            "GET",
+            "listConversationsV1",
         ),
         (
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/dossiers",
@@ -208,6 +233,10 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         second, sort_keys=True, separators=(",", ":")
     )
     assert set(first["paths"]) == {
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/messages",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/projects/{project_id}/conversations",
         "/health",
         "/v1/auth/login",
         "/v1/auth/logout",
@@ -243,11 +272,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 26
-    assert len(schema["components"]["schemas"]) == 118
-    assert len(canonical) == 204_956
+    assert len(schema["paths"]) == 30
+    assert len(schema["components"]["schemas"]) == 124
+    assert len(canonical) == 229401
     assert hashlib.sha256(canonical).hexdigest() == (
-        "d8c1de2bdf78a6c0bddf2ea91c694a7dfe84cb84e7b717617a0375b9e99a07e9"
+        "bc6fe3bc13411d86bfd90ba17b157229b691b75be97a6bfc492cf8c585d0f861"
     )
 
 

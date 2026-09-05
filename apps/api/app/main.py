@@ -24,12 +24,14 @@ from app.api.lib.deployment_config import (
 from app.api.lib.openapi import build_openapi_schema
 from app.api.lib.runtime_state import (
     AUTHENTICATION_RUNTIME_STATE_KEY,
+    CONVERSATION_RUNTIME_STATE_KEY,
     DATABASE_RUNTIME_STATE_KEY,
     GOVERNED_EVALUATION_RUNTIME_STATE_KEY,
     INTAKE_RUNTIME_STATE_KEY,
     PROJECT_RUNTIME_STATE_KEY,
     TENANCY_RUNTIME_STATE_KEY,
     ApplicationAuthenticationRuntime,
+    ApplicationConversationRuntime,
     ApplicationDatabaseRuntime,
     ApplicationGovernedEvaluationRuntime,
     ApplicationIntakeRuntime,
@@ -39,6 +41,7 @@ from app.api.lib.runtime_state import (
 from app.api.routers.system import create_system_router
 from app.api.v1.dependencies import StaticRegistryProvider
 from app.api.v1.routers.auth import create_authentication_router
+from app.api.v1.routers.conversations import create_conversation_router
 from app.api.v1.routers.governed_evaluation import create_governed_evaluation_router
 from app.api.v1.routers.intake import create_intake_router
 from app.api.v1.routers.pre_eligibility import create_pre_eligibility_router
@@ -62,6 +65,7 @@ def create_app(
     authentication_environ: Mapping[str, str] | None = None,
     database_runtime_factory: Callable[[], ApplicationDatabaseRuntime] | None = None,
     project_service_factory: Callable[[object], object] | None = None,
+    conversation_service_factory: Callable[[object], object] | None = None,
     intake_service_factory: Callable[[object], object] | None = None,
     governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
     deployment_environ: Mapping[str, str] | None = None,
@@ -76,6 +80,11 @@ def create_app(
         from app.db.projects import create_project_service
 
         project_service_factory = create_project_service
+
+    if conversation_service_factory is None:
+        from app.db.conversations import create_conversation_service
+
+        conversation_service_factory = create_conversation_service
 
     if intake_service_factory is None:
         from app.db.intake import create_intake_service
@@ -99,6 +108,7 @@ def create_app(
             authentication_service=None,
             service=None,
         )
+        conversation_runtime = ApplicationConversationRuntime(None, None)
         intake_runtime = ApplicationIntakeRuntime(
             authentication_service=None,
             service=None,
@@ -174,6 +184,15 @@ def create_app(
                         authentication_service=service,
                         service=project_service,
                     )
+                    conversation_service = None
+                    if service is not None and callable(session_factory):
+                        try:
+                            conversation_service = conversation_service_factory(session_factory)
+                        except Exception:
+                            conversation_service = None
+                    conversation_runtime = ApplicationConversationRuntime(
+                        service, conversation_service
+                    )
                     intake_service = None
                     if service is not None and callable(session_factory):
                         try:
@@ -207,6 +226,7 @@ def create_app(
                 )
                 setattr(application.state, TENANCY_RUNTIME_STATE_KEY, tenancy_runtime)
                 setattr(application.state, PROJECT_RUNTIME_STATE_KEY, project_runtime)
+                setattr(application.state, CONVERSATION_RUNTIME_STATE_KEY, conversation_runtime)
                 setattr(application.state, INTAKE_RUNTIME_STATE_KEY, intake_runtime)
                 setattr(
                     application.state,
@@ -229,6 +249,8 @@ def create_app(
                 delattr(application.state, AUTHENTICATION_RUNTIME_STATE_KEY)
             if hasattr(application.state, TENANCY_RUNTIME_STATE_KEY):
                 delattr(application.state, TENANCY_RUNTIME_STATE_KEY)
+            if hasattr(application.state, CONVERSATION_RUNTIME_STATE_KEY):
+                delattr(application.state, CONVERSATION_RUNTIME_STATE_KEY)
             if hasattr(application.state, PROJECT_RUNTIME_STATE_KEY):
                 delattr(application.state, PROJECT_RUNTIME_STATE_KEY)
             if hasattr(application.state, INTAKE_RUNTIME_STATE_KEY):
@@ -279,6 +301,11 @@ def create_app(
         return getattr(request.app.state, PROJECT_RUNTIME_STATE_KEY, None)
 
     application.include_router(create_project_router(project_runtime_provider))
+
+    def conversation_runtime_provider(request: Request):
+        return getattr(request.app.state, CONVERSATION_RUNTIME_STATE_KEY, None)
+
+    application.include_router(create_conversation_router(conversation_runtime_provider))
 
     def intake_runtime_provider(request: Request):
         return getattr(request.app.state, INTAKE_RUNTIME_STATE_KEY, None)

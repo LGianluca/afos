@@ -22,6 +22,11 @@ function route(pattern: string, method: string, allowsListQuery = false): RouteR
 }
 
 const allowedRoutes: readonly RouteRule[] = [
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/conversations`, "GET", true),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/messages`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/messages`, "GET", true),
   route("health", "GET"),
   route("v1/auth/register", "POST"),
   route("v1/auth/login", "POST"),
@@ -403,6 +408,27 @@ async function proxy(request: NextRequest, path: string[]) {
     catch { return errorResponse(400, "INVALID_JSON", "request body is not valid JSON"); }
     try { JSON.parse(text); } catch { return errorResponse(400, "INVALID_JSON", "request body is not valid JSON"); }
     if (hasDuplicateJsonKeys(text)) return errorResponse(400, "INVALID_REQUEST", "invalid request");
+  }
+
+  if (request.method === "POST" && route.includes("/conversations")) {
+    let payload: Record<string, unknown>;
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bodyResult.body);
+      if (hasDuplicateJsonKeys(text)) throw new Error();
+      payload = JSON.parse(text);
+      if (!payload || Array.isArray(payload) || typeof payload !== "object") throw new Error();
+      const isMessage = route.endsWith("/messages");
+      const allowed = isMessage ? ["idempotency_key", "content"] : ["idempotency_key", "project_id"];
+      const uuid = new RegExp(`^${UUID_SEGMENT}$`);
+      if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
+          typeof payload.idempotency_key !== "string" || !uuid.test(payload.idempotency_key)) throw new Error();
+      if (isMessage) {
+        const content = payload.content;
+        if (typeof content !== "string" || !content.trim() || [...content].length > 8000 ||
+            content.includes("\u0000") || new TextEncoder().encode(content).length > 32000) throw new Error();
+      } else if (payload.project_id !== undefined && payload.project_id !== null &&
+                 (typeof payload.project_id !== "string" || !uuid.test(payload.project_id))) throw new Error();
+    } catch { return errorResponse(400, "INVALID_REQUEST", "invalid request"); }
   }
 
   let upstream: Response;

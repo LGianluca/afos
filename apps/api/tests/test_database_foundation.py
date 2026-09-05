@@ -34,7 +34,7 @@ from app.persistence.errors import PersistenceInitializationError
 
 API_ROOT = Path(__file__).parents[1]
 ALEMBIC_CONFIG = API_ROOT / "alembic.ini"
-REVISION = "20260825_0007"
+REVISION = "20260905_0008"
 STATIC_CONFIGURATION_ERRORS = {
     "AFOS_DATABASE_URL must be configured as a string",
     "AFOS_DATABASE_URL is not a valid database URL",
@@ -366,7 +366,7 @@ def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
     assert revision == REVISION
     script = scripts.get_revision(REVISION)
     assert script is not None
-    assert script.down_revision == "20260821_0006"
+    assert script.down_revision == "20260825_0007"
     assert set(Base.metadata.tables) == {
         "users",
         "password_credentials",
@@ -378,6 +378,8 @@ def test_alembic_configuration_and_persistence_metadata_are_exact() -> None:
         "projects",
         "dossiers",
         "documents",
+        "conversations",
+        "conversation_messages",
     }
     assert Path(scripts.dir).resolve() == (API_ROOT / "alembic").resolve()
 
@@ -510,6 +512,8 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "projects",
             "dossiers",
             "documents",
+            "conversations",
+            "conversation_messages",
         }
         assert _current_revision(engine) == REVISION
 
@@ -530,6 +534,8 @@ def test_real_postgresql_upgrade_downgrade_upgrade(
             "projects",
             "dossiers",
             "documents",
+            "conversations",
+            "conversation_messages",
         }
         assert _current_revision(engine) == REVISION
     finally:

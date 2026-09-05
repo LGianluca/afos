@@ -407,6 +407,51 @@ try {
     assertGovernedHeaders(response);
   }
 
+  const conversationBase = `/v1/organizations/${ids.organization}/workspaces/${ids.workspace}`;
+  const conversationItem = `${conversationBase}/conversations/${ids.document}`;
+  for (const [method, path, body] of [
+    ["POST", `${conversationBase}/conversations`, { idempotency_key: ids.document }],
+    ["POST", `${conversationBase}/conversations`, { idempotency_key: ids.document, project_id: ids.project }],
+    ["GET", `${conversationBase}/projects/${ids.project}/conversations?limit=1`, undefined],
+    ["GET", conversationItem, undefined],
+    ["GET", `${conversationItem}/messages?cursor=${ids.document}&limit=2`, undefined],
+    ["POST", `${conversationItem}/messages`, { idempotency_key: ids.document, content: "test message" }],
+  ]) {
+    const before = calls.length;
+    response = await fetch(`${origin}/api/afos${path}`, {
+      method, headers: { "Content-Type": "application/json", Cookie: "afos_session=test-session" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    assert.equal(calls.length, before + 1, `${method} ${path} must reach upstream`);
+    assert.equal(calls.at(-1).url, path);
+    assert.equal(calls.at(-1).cookie, "afos_session=test-session");
+    assert.equal(response.status, 200);
+    if (body !== undefined) assert.equal(calls.at(-1).body, JSON.stringify(body));
+    assertGovernedHeaders(response);
+  }
+  for (const extra of [{ role: "assistant" }, { role: "system" }, { role: "tool" },
+                       { created_by_user_id: ids.document }, { content: "x".repeat(8001) }]) {
+    const before = calls.length;
+    response = await fetch(`${origin}/api/afos${conversationItem}/messages`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idempotency_key: ids.document, content: "test", ...extra }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(calls.length, before);
+  }
+  for (const [method, path, status] of [
+    ["DELETE", conversationItem, 404], ["PATCH", conversationItem, 404],
+    ["GET", `${conversationBase}/conversations`, 404],
+    ["GET", `${conversationItem}/messages?limit=101`, 400],
+    ["GET", `${conversationItem}/messages?cursor=bad`, 400],
+    ["GET", `${conversationItem}/messages?role=assistant`, 400],
+  ]) {
+    const before = calls.length;
+    response = await fetch(`${origin}/api/afos${path}`, { method });
+    assert.equal(response.status, status);
+    assert.equal(calls.length, before);
+  }
+
   const governedBase = `/v1/organizations/${ids.organization}/workspaces/${ids.workspace}/projects/${ids.project}/dossiers/${ids.dossier}`;
   response = await fetch(`${origin}/api/afos${governedBase}/governed-evaluation/form`);
   assert.equal(response.status, 200);

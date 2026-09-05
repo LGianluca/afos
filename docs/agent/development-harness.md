@@ -54,6 +54,7 @@ importarli. Quando si aggiungono test, aggiornare la mappa se necessario.
 | iperammortamento | `iperammortamento*` |
 | identity | `authentication*`, `user_authentication*`, `tenancy*` |
 | projects | `project*` |
+| conversations | `conversation*` (HTTP, persistenza PostgreSQL, concorrenza) |
 | intake | `intake*` |
 | runtime | factory, database, deployment, container, health/readiness, bootstrap registry, PR67, operational smoke |
 | boundaries | API contracts/errors/isolation, versioned API, persistence boundary, golden hashes, warning preflight |
