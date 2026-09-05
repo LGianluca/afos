@@ -3,6 +3,18 @@
 Base: origin/main `17ae728674d70fbce66b184e5da60e9f15ab83d8` (merge commit PR #71).
 Branch: `feat/conversation-llm-slice-v0`.
 
+## Aggiornamento dopo la revisione #72
+
+Merge commit `269329233f26a60c714e1d1b46acb55f4703e842`.
+**implementazione e test offline completati; smoke live pendente**.
+Esito della revisione, CI finale e nuovo contratto:
+[report ricerca opportunità](opportunity-research-v0-report.md).
+Il prossimo blocco è la ricerca documentata; Rule Engine e dossier governato seguono.
+Le note di implementazione qui sotto descrivono la consegna originaria e le sue
+verifiche storiche; le indicazioni precedenti sul prossimo passo sono superate
+dalla [roadmap aggiornata](../roadmap.md).
+
+
 ## Stato implementazione
 
 Implementati UI persistente, turni/tentativi, port LLMProvider e adapter OpenAI

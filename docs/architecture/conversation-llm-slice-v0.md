@@ -139,13 +139,17 @@ API live di smoke non sono configurati; i test UI sintetici non lo sostituiscono
 
 ## Prossimo contratto
 
-Collegare raccolta strutturata ed evidenze al boundary
-`services/governed_evaluation.py::get_form/evaluate`, che richiede progetto+dossier
-e snapshot autoritativo. Il prossimo contratto deve stabilire quando l'utente
-richiede l'artefatto, il legame conversation/turn/dossier e la persistenza di ID/hash
-snapshot e versioni. Nessun dossier fittizio. Dispatch tool allowlisted e servizi
-iniettati prima della finalizzazione, senza accesso diretto del modello a DB/rete.
-Rilascio esterno del dossier sempre revisionato e autorizzato da una persona.
+La ricerca documentata delle opportunità è il prossimo valore operativo:
+descrizione impresa/investimento, discovery, lettura delle fonti, confronto motivato
+e report persistito nella conversazione, anche senza Rule Pack.
+Vedere il [report e contratto proposto](../agent/opportunity-research-v0-report.md)
+e la [roadmap aggiornata](../roadmap.md). Nessun connettore è ancora implementato.
+
+Il collegamento a `services/governed_evaluation.py::get_form/evaluate`, con
+progetto+dossier e snapshot autoritativo, è successivo. Quando attivato conserverà
+ID/hash snapshot e versioni, separazione dal giudizio LLM e rilascio umano del
+dossier esterno. Nessun dossier fittizio o verifica deterministica attribuita
+alla ricerca LLM.
 
 Fonti ufficiali verificate prima dell'implementazione:
 [Responses API Python](https://developers.openai.com/api/reference/python/resources/responses/methods/create),

@@ -11,6 +11,12 @@ Il primo MVP è intenzionalmente circoscritto:
 - un orchestratore deterministico;
 - revisione umana obbligatoria prima del rilascio esterno.
 
+## Roadmap operativa
+
+La ricerca documentata delle opportunità è il prossimo valore operativo, anche senza Rule Pack.
+Vedi [roadmap aggiornata](docs/roadmap.md) e [contratto proposto](docs/agent/opportunity-research-v0-report.md).
+Rule Engine e dossier governato restano sviluppi successivi del percorso conversazionale.
+
 ## Stato
 
 `Gate 0 — Technical spike`
