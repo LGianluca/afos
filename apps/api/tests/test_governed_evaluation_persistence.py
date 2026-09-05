@@ -437,6 +437,8 @@ def test_real_postgresql_governed_evaluation_lock_linearizations(
     assert len({item[1] for item in outcomes}) == 2
     expected_evaluation_error = {
         "archive-first-evaluation": GovernedEvaluationConflictError,
+        # Legacy metadata has no stored object and cannot enter an evaluation.
+        "registration-first-evaluation": GovernedEvaluationConflictError,
         "revocation-first-evaluation": AuthenticationRequiredError,
     }.get(linearization)
     for name, pid, _observed, error, worker_cleanup in outcomes:
@@ -455,7 +457,7 @@ def test_real_postgresql_governed_evaluation_lock_linearizations(
         "evaluation-first-archive": (str(DOCUMENT),),
         "archive-first-evaluation": None,
         "evaluation-first-registration": (str(DOCUMENT),),
-        "registration-first-evaluation": (str(DOCUMENT), str(NEW_DOCUMENT)),
+        "registration-first-evaluation": None,
         "evaluation-first-revocation": (str(DOCUMENT),),
         "revocation-first-evaluation": None,
     }[linearization]
@@ -475,7 +477,7 @@ def test_real_postgresql_governed_evaluation_lock_linearizations(
             "archive": ((DOCUMENT, DocumentStatus.ARCHIVED),),
             "registration": (
                 (DOCUMENT, DocumentStatus.AVAILABLE),
-                (NEW_DOCUMENT, DocumentStatus.AVAILABLE),
+                (NEW_DOCUMENT, DocumentStatus.ARCHIVED),
             ),
             "revocation": ((DOCUMENT, DocumentStatus.AVAILABLE),),
         }[mutation_name]

@@ -5,7 +5,12 @@ from unittest.mock import MagicMock
 from uuid import UUID
 
 from app.cli.bootstrap_tenant import _bootstrap
-from app.db.models.tenancy import OrganizationRole
+from app.db.models.tenancy import (
+    OrganizationMembership,
+    OrganizationRole,
+    Workspace,
+    WorkspaceMembership,
+)
 from app.db.models.user import UserStatus
 
 USER_ID = UUID("11111111-1111-4111-8111-111111111111")
@@ -61,8 +66,11 @@ def test_tenant_bootstrap_creates_one_atomic_graph_and_accepts_rerun(monkeypatch
         "status": "already_initialized",
     }
     session.add_all.assert_called_once()
-    assert session.add.call_count == 2
-    session.flush.assert_called_once()
+    assert [type(item.args[0]) for item in session.add.call_args_list] == [
+        Workspace, OrganizationMembership, WorkspaceMembership,
+    ]
+    assert session.flush.call_count == 3
+    session.commit.assert_not_called()
 
 
 def test_tenant_bootstrap_rejects_changed_existing_identity() -> None:

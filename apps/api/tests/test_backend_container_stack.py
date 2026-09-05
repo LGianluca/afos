@@ -29,7 +29,7 @@ def test_compose_has_reproducible_alpha_stack() -> None:
     assert services["postgres"]["image"] == "postgres:16.14-alpine3.22"
     assert services["postgres"]["ports"][0].startswith("127.0.0.1:")
     assert "afos-postgres-data:/var/lib/postgresql/data" in services["postgres"]["volumes"]
-    assert "./postgres-init:/docker-entrypoint-initdb.d:ro" in services["postgres"]["volumes"]
+    assert "./infra/postgres-init:/docker-entrypoint-initdb.d:ro" in services["postgres"]["volumes"]
     assert services["postgres"]["healthcheck"]["test"] == [
         "CMD-SHELL",
         "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB",
@@ -40,7 +40,7 @@ def test_compose_has_reproducible_alpha_stack() -> None:
     environment = services["postgres"]["environment"]
     for variable in ("POSTGRES_DB", "POSTGRES_USER"):
         assert ":?" in environment[variable]
-    assert environment["POSTGRES_PASSWORD_FILE"] == "/run/secrets/postgres_admin_password"
+    assert environment["POSTGRES_PASSWORD_FILE"] == "/run/afos-secrets/postgres_admin_password"
 
 
 def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> None:
@@ -55,7 +55,10 @@ def test_database_url_is_explicit_fail_closed_and_special_character_safe() -> No
         "AFOS_DATABASE_URL_FILE": "/run/secrets/postgres_runtime_database_url",
         "AFOS_ENV": "${AFOS_ENV:?AFOS_ENV is required}",
         "AFOS_ALLOWED_ORIGINS": "${AFOS_ALLOWED_ORIGINS:?AFOS_ALLOWED_ORIGINS is required}",
-        "AFOS_TRUSTED_HOSTS": "${AFOS_TRUSTED_HOSTS:?AFOS_TRUSTED_HOSTS is required}",
+        "AFOS_TRUSTED_HOSTS": "${AFOS_TRUSTED_HOSTS:?AFOS_TRUSTED_HOSTS is required},api",
+        "AFOS_INTERNAL_AUTHORIZED_EMAILS": (
+            "${AFOS_INTERNAL_AUTHORIZED_EMAILS:?AFOS_INTERNAL_AUTHORIZED_EMAILS is required}"
+        ),
         "AFOS_API_DOCS_ENABLED": "${AFOS_API_DOCS_ENABLED:?AFOS_API_DOCS_ENABLED is required}",
         "AFOS_MAX_UPLOAD_BYTES": "${AFOS_MAX_UPLOAD_BYTES:?AFOS_MAX_UPLOAD_BYTES is required}",
         "AFOS_SESSION_COOKIE_SECURE": (
@@ -117,7 +120,10 @@ def test_api_healthcheck_and_container_hardening_are_explicit() -> None:
     assert api["read_only"] is True
     assert api["security_opt"] == ["no-new-privileges:true"]
     assert api["cap_drop"] == ["ALL"]
-    assert api["tmpfs"] == ["/tmp:rw,noexec,nosuid,size=16m"]
+    assert api["tmpfs"] == [
+        "/run/afos-secrets:rw,noexec,nosuid,size=64k,mode=0700",
+        "/tmp:rw,noexec,nosuid,size=16m",
+    ]
     assert services["migrations"]["restart"] == "no"
     assert services["migrations"]["read_only"] is True
     assert "profiles" not in api
@@ -134,7 +140,10 @@ def test_registry_bootstrap_is_one_shot_isolated_and_writes_only_registry_volume
     assert bootstrap["read_only"] is True
     assert bootstrap["security_opt"] == ["no-new-privileges:true"]
     assert bootstrap["cap_drop"] == ["ALL"]
-    assert bootstrap["tmpfs"] == ["/tmp:rw,noexec,nosuid,size=16m"]
+    assert bootstrap["tmpfs"] == [
+        "/run/afos-secrets:rw,noexec,nosuid,size=64k,mode=0700",
+        "/tmp:rw,noexec,nosuid,size=16m",
+    ]
     mounts = bootstrap["volumes"]
     assert len(mounts) == 4
     assert mounts[0].endswith(":/srv/afos/bootstrap/approval:ro")
@@ -185,7 +194,7 @@ def test_runtime_image_is_python_313_non_root_and_has_no_dev_extra() -> None:
     assert "wget" not in dockerfile
     assert (REPOSITORY_ROOT / ".dockerignore").is_file()
     build = _compose()["services"]["api"]["build"]
-    assert build == {"context": "..", "dockerfile": "infra/Dockerfile"}
+    assert build == {"context": ".", "dockerfile": "infra/Dockerfile"}
 
 
 def test_runtime_lock_contains_no_development_dependencies() -> None:
