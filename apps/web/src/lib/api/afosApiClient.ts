@@ -1,3 +1,4 @@
+import type { ConversationRead, MessageRead, TurnRead, TurnList, Page } from "@/lib/types/api/conversations.types";
 import type {
   LoginRequest,
   LoginResponse,
@@ -134,6 +135,14 @@ function listPath(path: string, cursor?: string) {
 }
 
 export const afosApi = {
+  conversations: {
+    create: (o: string, w: string, key: string, projectId?: string) => post<ConversationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations`, { idempotency_key: key, ...(projectId ? { project_id: projectId } : {}) }),
+    list: (o: string, w: string, p: string, cursor?: string) => request<Page<ConversationRead>>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/conversations${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+    messages: (o: string, w: string, c: string, cursor?: string) => request<Page<MessageRead>>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+    turns: (o: string, w: string, c: string, cursor?: string) => request<TurnList>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+    send: (o: string, w: string, c: string, key: string, content: string) => post<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns`, { idempotency_key: key, content }),
+    generate: (o: string, w: string, c: string, t: string, key: string) => request<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns/${t}/attempts`, { method: "POST", body: JSON.stringify({ idempotency_key: key }), signal: AbortSignal.timeout(70000) }),
+  },
   health: () => request<HealthResponse>("/health"),
   auth: {
     register: (payload: RegistrationRequest) =>

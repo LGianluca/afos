@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   HomeTeam,
   PremiumBackground,
@@ -20,13 +21,8 @@ export default function Home() {
           <br />
           {copy.homePage.ledeDetail}
         </p>
-        <div role="status">
-          <p>Conversazioni non disponibili: il backend non espone ancora questa funzionalità.</p>
-          <p>
-            Valutazione governed non disponibile: sarà attivata solo dopo un endpoint
-            tenant-scoped che costruisca ed esegua server-side lo snapshot autoritativo.
-          </p>
-        </div>
+        <Link href="/conversations/new">Nuova conversazione</Link>
+        <p>Conversazioni salvate nel progetto. Le risposte generali non costituiscono una valutazione di ammissibilità.</p>
       </section>
       <HomeTeam />
       <p className={styles.attribution}>{APP_CONFIG.attribution}</p>

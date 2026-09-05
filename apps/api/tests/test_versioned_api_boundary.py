@@ -99,6 +99,21 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "saveUserMessageV1",
         ),
         (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns",
+            "GET",
+            "listConversationTurnsV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns",
+            "POST",
+            "createConversationTurnV1",
+        ),
+        (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns/{turn_id}/attempts",
+            "POST",
+            "generateConversationTurnV1",
+        ),
+        (
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
             "GET",
             "listWorkspaceMembersV1",
@@ -233,6 +248,8 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         second, sort_keys=True, separators=(",", ":")
     )
     assert set(first["paths"]) == {
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns",
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns/{turn_id}/attempts",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/messages",
@@ -272,11 +289,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 30
-    assert len(schema["components"]["schemas"]) == 124
-    assert len(canonical) == 229401
+    assert len(schema["paths"]) == 32
+    assert len(schema["components"]["schemas"]) == 127
+    assert len(canonical) == 244473
     assert hashlib.sha256(canonical).hexdigest() == (
-        "bc6fe3bc13411d86bfd90ba17b157229b691b75be97a6bfc492cf8c585d0f861"
+        "0c8cfc8c7204044e4211ebb4e4fee3a846ad706942fa233269e894ddd98bcf67"
     )
 
 

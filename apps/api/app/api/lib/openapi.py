@@ -5,7 +5,11 @@ from fastapi.openapi.utils import get_openapi
 from pydantic.json_schema import models_json_schema
 
 from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
-from app.api.v1.schemas.conversations import CreateConversationRequest, SaveUserMessageRequest
+from app.api.v1.schemas.conversations import (
+    AttemptRequest,
+    CreateConversationRequest,
+    SaveUserMessageRequest,
+)
 from app.api.v1.schemas.governed_evaluation import GovernedEvaluationRequest
 from app.api.v1.schemas.intake import (
     CreateDossierRequest,
@@ -47,6 +51,7 @@ def build_openapi_schema(application: FastAPI) -> dict[str, object]:
             (CreateProjectRequest, "validation"),
             (CreateConversationRequest, "validation"),
             (SaveUserMessageRequest, "validation"),
+            (AttemptRequest, "validation"),
             (UpdateProjectRequest, "validation"),
             (CreateDossierRequest, "validation"),
             (UpdateDossierRequest, "validation"),

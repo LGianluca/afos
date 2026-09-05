@@ -1,3 +1,4 @@
+import type { ConversationRead, MessageRead, TurnList, Page } from "@/lib/types/api/conversations.types";
 import { cookies } from "next/headers";
 import { AfosHttpError } from "@/lib/api/afosApiClient";
 import { getAfosApiBaseUrl } from "@/lib/data/serverAfosConfig";
@@ -36,6 +37,12 @@ function listPath(path: string, cursor?: string) {
 }
 
 export const serverAfosApi = {
+  conversations: {
+    read: (o: string, w: string, c: string) => request<ConversationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}`),
+    list: (o: string, w: string, p: string, cursor?: string) => request<Page<ConversationRead>>(listPath(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/conversations`, cursor)),
+    messages: (o: string, w: string, c: string) => request<Page<MessageRead>>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/messages`),
+    turns: (o: string, w: string, c: string) => request<TurnList>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns`),
+  },
   auth: { me: () => request<UserRead>("/v1/auth/me") },
   tenancy: {
     listOrganizations: (cursor?: string) =>

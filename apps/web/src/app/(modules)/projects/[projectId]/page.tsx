@@ -1,3 +1,4 @@
+import { ConversationList } from "@/lib/components/conversationWorkspace/conversationWorkspace";
 import { toProjectView } from "@/lib/adapters/projects.adapter";
 import { ProjectDetail } from "@/lib/components/projectDetail/projectDetail";
 import { serverAfosApi } from "@/lib/data/serverAfosApi";
@@ -17,11 +18,15 @@ export default async function ProjectPage({
     tenant.workspace.workspace_id,
     projectId,
   );
+  const conversations = await serverAfosApi.conversations.list(tenant.organization.organization_id, tenant.workspace.workspace_id, projectId);
   return (
+    <>
     <ProjectDetail
       organizationId={tenant.organization.organization_id}
       workspaceId={tenant.workspace.workspace_id}
       project={toProjectView(project)}
     />
+    <ConversationList organizationId={tenant.organization.organization_id} workspaceId={tenant.workspace.workspace_id} projectId={projectId} initial={conversations} />
+    </>
   );
 }

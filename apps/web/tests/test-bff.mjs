@@ -416,6 +416,9 @@ try {
     ["GET", conversationItem, undefined],
     ["GET", `${conversationItem}/messages?cursor=${ids.document}&limit=2`, undefined],
     ["POST", `${conversationItem}/messages`, { idempotency_key: ids.document, content: "test message" }],
+    ["POST", `${conversationItem}/turns`, { idempotency_key: ids.document, content: "test turn" }],
+    ["GET", `${conversationItem}/turns?limit=2`, undefined],
+    ["POST", `${conversationItem}/turns/${ids.document}/attempts`, { idempotency_key: ids.document }],
   ]) {
     const before = calls.length;
     response = await fetch(`${origin}/api/afos${path}`, {
@@ -442,6 +445,9 @@ try {
   for (const [method, path, status] of [
     ["DELETE", conversationItem, 404], ["PATCH", conversationItem, 404],
     ["GET", `${conversationBase}/conversations`, 404],
+    ["GET", `${conversationItem}/turns?limit=101`, 400],
+    ["POST", `${conversationItem}/turns/${ids.document}/attempts`, 400],
+    ["POST", `${conversationItem}/assistant`, 404],
     ["GET", `${conversationItem}/messages?limit=101`, 400],
     ["GET", `${conversationItem}/messages?cursor=bad`, 400],
     ["GET", `${conversationItem}/messages?role=assistant`, 400],

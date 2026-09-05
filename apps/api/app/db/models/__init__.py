@@ -1,6 +1,11 @@
 """Canonical registry for every SQLAlchemy persistence model."""
 
-from app.db.models.conversations import Conversation, ConversationMessage
+from app.db.models.conversations import (
+    Conversation,
+    ConversationMessage,
+    ConversationTurn,
+    ConversationTurnAttempt,
+)
 from app.db.models.document import Document, DocumentStatus
 from app.db.models.dossier import Dossier, DossierStatus
 from app.db.models.password_credential import PasswordCredential
@@ -17,6 +22,8 @@ from app.db.models.user_session import UserSession
 __all__ = [
     "Conversation",
     "ConversationMessage",
+    "ConversationTurn",
+    "ConversationTurnAttempt",
     "Document",
     "DocumentStatus",
     "Dossier",

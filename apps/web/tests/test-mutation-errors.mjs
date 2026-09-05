@@ -12,6 +12,9 @@ const ids = {
 };
 
 const operations = [
+  ["conversation.create", "POST", () => afosApi.conversations.create(ids.organization, ids.workspace, ids.document)],
+  ["conversation.send", "POST", () => afosApi.conversations.send(ids.organization, ids.workspace, ids.document, ids.document, "test")],
+  ["conversation.generate", "POST", () => afosApi.conversations.generate(ids.organization, ids.workspace, ids.document, ids.document, ids.document)],
   ["project.create", "POST", () => afosApi.projects.create(ids.organization, ids.workspace, { display_name: "Progetto" })],
   ["project.update", "PATCH", () => afosApi.projects.update(ids.organization, ids.workspace, ids.project, { display_name: "Aggiornato" })],
   ["project.archive", "DELETE", () => afosApi.projects.archive(ids.organization, ids.workspace, ids.project)],

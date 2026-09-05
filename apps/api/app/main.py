@@ -69,6 +69,7 @@ def create_app(
     intake_service_factory: Callable[[object], object] | None = None,
     governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
     deployment_environ: Mapping[str, str] | None = None,
+    llm_environ: Mapping[str, str] | None = None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -190,8 +191,25 @@ def create_app(
                             conversation_service = conversation_service_factory(session_factory)
                         except Exception:
                             conversation_service = None
+                    orchestrator = None
+                    if conversation_service is not None:
+                        from app.api.lib.llm_config import llm_settings_from_env
+                        from app.services.conversation_orchestrator import ConversationOrchestrator
+
+                        llm_environment = os.environ if llm_environ is None else llm_environ
+                        llm_settings = llm_settings_from_env(llm_environment)
+                        provider = None
+                        if llm_settings is not None:
+                            from app.adapters.openai_llm import OpenAILLMProvider
+
+                            provider = OpenAILLMProvider(
+                                llm_environment["OPENAI_API_KEY"], llm_settings
+                            )
+                        orchestrator = ConversationOrchestrator(
+                            conversation_service, provider, llm_settings
+                        )
                     conversation_runtime = ApplicationConversationRuntime(
-                        service, conversation_service
+                        service, conversation_service, orchestrator
                     )
                     intake_service = None
                     if service is not None and callable(session_factory):

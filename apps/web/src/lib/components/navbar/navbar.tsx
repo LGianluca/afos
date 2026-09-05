@@ -58,7 +58,7 @@ export function Navbar({ onNavigate, projects }: NavbarProps) {
     {
       id: "conversations",
       label: copy.navigation.conversations,
-      children: <li role="status">{copy.navigation.conversationsUnavailable}</li>,
+      children: <li><Link href="/conversations/new" onClick={onNavigate}>Nuova conversazione</Link></li>,
     },
   ];
 

@@ -32,9 +32,9 @@ class MessageRead(ApplicationModel):
     message_id: UUID
     conversation_id: UUID
     sequence: int = Field(ge=1)
-    role: Literal["user"] = "user"
+    role: Literal["user", "assistant", "tool"] = "user"
     content: str = Field(min_length=1, max_length=8000)
-    created_by_user_id: UUID
+    created_by_user_id: UUID | None
     created_at: datetime
 
 
@@ -46,3 +46,38 @@ class ConversationList(ApplicationModel):
 class MessageList(ApplicationModel):
     items: tuple[MessageRead, ...]
     next_cursor: UUID | None = None
+
+
+class AttemptRequest(ApplicationModel):
+    idempotency_key: UUID
+
+
+class TurnRead(ApplicationModel):
+    turn_id: UUID
+    conversation_id: UUID
+    input_message_id: UUID
+    input_sequence: int
+    status: Literal["PENDING", "RUNNING", "SUCCEEDED", "FAILED"]
+    created_at: datetime
+    updated_at: datetime
+    deadline_at: datetime
+    attempt_count: int
+    error_code: (
+        Literal[
+            "expired",
+            "unavailable",
+            "timeout",
+            "rate_limited",
+            "provider_error",
+            "invalid_output",
+            "incomplete_output",
+            "context_limit",
+        ]
+        | None
+    ) = None
+
+
+class TurnList(ApplicationModel):
+    items: tuple[TurnRead, ...]
+    next_cursor: UUID | None = None
+    generation_available: bool
