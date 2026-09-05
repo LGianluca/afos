@@ -22,6 +22,9 @@ function route(pattern: string, method: string, allowsListQuery = false): RouteR
 }
 
 const allowedRoutes: readonly RouteRule[] = [
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/turns`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/turns`, "GET", true),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/turns/${UUID_SEGMENT}/attempts`, "POST"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations`, "POST"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/projects/${UUID_SEGMENT}/conversations`, "GET", true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}`, "GET"),
@@ -417,8 +420,8 @@ async function proxy(request: NextRequest, path: string[]) {
       if (hasDuplicateJsonKeys(text)) throw new Error();
       payload = JSON.parse(text);
       if (!payload || Array.isArray(payload) || typeof payload !== "object") throw new Error();
-      const isMessage = route.endsWith("/messages");
-      const allowed = isMessage ? ["idempotency_key", "content"] : ["idempotency_key", "project_id"];
+      const isMessage = route.endsWith("/messages") || route.endsWith("/turns");
+      const allowed = isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
       const uuid = new RegExp(`^${UUID_SEGMENT}$`);
       if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
           typeof payload.idempotency_key !== "string" || !uuid.test(payload.idempotency_key)) throw new Error();
@@ -440,6 +443,7 @@ async function proxy(request: NextRequest, path: string[]) {
       headers,
       body: bodyResult.body,
       cache: "no-store",
+      signal: AbortSignal.timeout(route.endsWith("/attempts") ? 65000 : 15000),
     });
   } catch {
     return errorResponse(

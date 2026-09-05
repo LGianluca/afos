@@ -1,4 +1,16 @@
 export const it = {
+  conversation: {
+    title: "Conversazione AFOS",
+    create: "Nuova conversazione",
+    creating: "Creazione in corso…",
+    retryCreate: "Riprova creazione",
+    send: "Invia messaggio",
+    retrySend: "Riprova invio",
+    retryResponse: "Riprova risposta",
+    startResponse: "Avvia risposta",
+    refresh: "Aggiorna cronologia e stato",
+    notice: "Assistenza generale. Le risposte non sono valutazioni di ammissibilità: il Rule Engine non è ancora collegato al dialogo.",
+  },
   navigation: {
     ariaLabel: "Navigazione principale",
     projects: "I miei progetti",

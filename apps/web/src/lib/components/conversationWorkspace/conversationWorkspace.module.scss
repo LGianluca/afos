@@ -1,0 +1,18 @@
+.workspace, .list { width: min(100%, 860px); margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
+.workspace { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.workspace header p, .empty { color: #5b626c; line-height: 1.6; }
+.workspace h1 { margin: 16px 0; }
+.history { display: flex; flex-direction: column; gap: 18px; min-height: 200px; }
+.history article { border: 1px solid #e3e5ea; border-radius: 16px; padding: 18px 22px; max-width: 92%; }
+.history article p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; margin: 8px 0 0; }
+.user { background: #edf1fc; align-self: flex-end; }
+.assistant { background: #fff; align-self: flex-start; }
+.composer { display: flex; flex-direction: column; gap: 10px; }
+.composer textarea { resize: vertical; width: 100%; border: 1px solid #858b99; border-radius: 12px; padding: 14px; font: inherit; box-sizing: border-box; }
+.workspace button, .actions button, .list button { border: 1px solid #3347a1; border-radius: 9px; background: #3347a1; color: white; padding: 12px 20px; cursor: pointer; font: inherit; }
+.workspace button:disabled, .actions button:disabled, .list button:disabled { opacity: .55; cursor: default; }
+.workspace .refresh { background: transparent; color: #3347a1; align-self: flex-start; }
+.actions { margin: 16px 0; }
+.list ul { padding: 0; list-style: none; }
+.list li { padding: 14px 0; border-bottom: 1px solid #e3e5ea; }
+@media (max-width: 600px) { .history article { max-width: 100%; } .workspace { padding: 16px; } }

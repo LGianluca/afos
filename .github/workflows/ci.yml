@@ -27,6 +27,14 @@ jobs:
       - run: npm run build
       - run: npm run test:bff
       - run: npm run test:mutations
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:conversations
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conversation-ui
+          path: artifacts/conversation-ui
+          if-no-files-found: warn
 
   api:
     runs-on: ubuntu-latest

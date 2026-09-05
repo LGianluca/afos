@@ -1,0 +1,16 @@
+# Optional overlay for the conversation slice; only the API receives credentials/egress.
+# Include explicitly after infra/compose.yaml. No deployment is performed by this PR.
+services:
+  api:
+    environment:
+      AFOS_LLM_PROVIDER: openai
+      AFOS_LLM_MODEL: ${AFOS_LLM_MODEL:?AFOS_LLM_MODEL is required}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?OPENAI_API_KEY is required}
+      AFOS_LLM_TIMEOUT_SECONDS: ${AFOS_LLM_TIMEOUT_SECONDS:-45}
+      AFOS_LLM_MAX_OUTPUT_TOKENS: ${AFOS_LLM_MAX_OUTPUT_TOKENS:-1500}
+      AFOS_LLM_CONTEXT_MESSAGES: ${AFOS_LLM_CONTEXT_MESSAGES:-40}
+      AFOS_LLM_CONTEXT_CHARACTERS: ${AFOS_LLM_CONTEXT_CHARACTERS:-24000}
+    networks: [afos-backend, afos-persistence, afos-llm-egress]
+
+networks:
+  afos-llm-egress: {}

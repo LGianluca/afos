@@ -19,6 +19,14 @@
   request_body {
     max_size 10MB
   }
+  @conversationGeneration path /api/afos/v1/organizations/*/workspaces/*/conversations/*/turns/*/attempts
+  reverse_proxy @conversationGeneration web:3000 {
+    transport http {
+      read_timeout 75s
+      write_timeout 30s
+      dial_timeout 5s
+    }
+  }
   reverse_proxy web:3000 {
     transport http {
       read_timeout 30s
