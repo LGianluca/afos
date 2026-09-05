@@ -443,7 +443,7 @@ async function proxy(request: NextRequest, path: string[]) {
       headers,
       body: bodyResult.body,
       cache: "no-store",
-      signal: AbortSignal.timeout(route.endsWith("/attempts") ? 65000 : 15000),
+      signal: route.endsWith("/attempts") ? AbortSignal.timeout(65000) : undefined,
     });
   } catch {
     return errorResponse(
