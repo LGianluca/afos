@@ -211,6 +211,40 @@ def test_access_revalidated_after_network(setup, change):
         assert list(session.scalars(select(ConversationMessage.role))) == ["user"]
 
 
+@pytest.mark.parametrize("operation", ["create", "claim", "finalize"])
+def test_session_expiry_while_waiting_for_conversation_lock(setup, monkeypatch, operation):
+    factory, service, scope, _, _ = setup
+    turn = service.create_turn(*scope, uuid4(), "synthetic")
+    _, attempt, _ = service.claim(*scope, turn.turn_id, uuid4(), SETTINGS)
+    now = datetime.now(UTC)
+    clock = [now]
+    with factory() as session:
+        session.execute(
+            update(UserSession)
+            .where(UserSession.session_id == scope[0].session_id)
+            .values(expires_at=now + timedelta(seconds=5))
+        )
+        session.commit()
+    original = service._read_conversation
+
+    def delayed_read(*args, **kwargs):
+        record = original(*args, **kwargs)
+        clock[0] = now + timedelta(seconds=10)
+        return record
+
+    monkeypatch.setattr(service, "_clock", lambda: clock[0])
+    monkeypatch.setattr(service, "_read_conversation", delayed_read)
+    with pytest.raises(AuthenticationRequiredError):
+        if operation == "create":
+            service.create_turn(*scope, uuid4(), "blocked")
+        elif operation == "claim":
+            service.claim(*scope, turn.turn_id, uuid4(), SETTINGS)
+        else:
+            service.finalize(*scope, attempt, LLMResult("blocked", "test"), None)
+    with factory() as session:
+        assert list(session.scalars(select(ConversationMessage.role))) == ["user"]
+
+
 def test_tenant_scope_and_context_limits(setup):
     _, service, scope, _, actors = setup
     for i in range(5):

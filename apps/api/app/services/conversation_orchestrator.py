@@ -103,6 +103,7 @@ class ConversationTurnService(ConversationService):
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, now, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
             now = self._now()
+            self._require_principal(tx, actor, now, lock=True)
             self._recover(tx, conversation_id, now)
             previous = tx.sent_message(conversation_id, actor.user_id, idempotency_key)
             if previous is not None:
@@ -179,6 +180,7 @@ class ConversationTurnService(ConversationService):
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, now, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
             now = self._now()
+            self._require_principal(tx, actor, now, lock=True)
             self._recover(tx, conversation_id, now)
             turn = tx.turn(conversation_id, turn_id)
             if turn is None:
@@ -275,6 +277,7 @@ class ConversationTurnService(ConversationService):
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, now, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
             now = self._now()
+            self._require_principal(tx, actor, now, lock=True)
             self._recover(tx, conversation_id, now)
             turn = tx.turn(conversation_id, attempt.turn_id)
             current = tx.current_attempt(attempt.turn_id)
