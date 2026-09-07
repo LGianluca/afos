@@ -130,3 +130,19 @@ Nuovo controllo browser: da `apps/web`, dopo build e installazione Chromium per
 Playwright, `npm run test:conversations`. Usa backend sintetico e salva schermate
 in `artifacts/conversation-ui`. Eseguirlo dopo BFF/build, senza concorrere su `.next`.
 Le dipendenze browser sono solo dev; il gate web CI conserva anche queste schermate.
+
+## Opportunity Research v0
+
+Gli stessi domini coprono ricerca, fonti e persistenza: `conversations identity projects
+runtime boundaries`. Le nuove fixture sintetiche versionate sono in
+`evaluation/opportunity-research/v0`. I test SDK usano HTTP simulato; nessuna chiamata
+LLM/discovery/fonte esterna nella suite. Il processo PDF viene verificato anche con
+limiti reali di memoria. PostgreSQL verifica ricerca senza registry, report atomico,
+accessi, revoca/scadenza, riapertura e retry. Playwright include profilo incompleto,
+report parziale, citazioni e riapertura senza generazione.
+
+Per Windows, se il Python sandbox e quello autorizzato usano utenti diversi,
+assegnare a PYTEST_ADDOPTS una `--basetemp` dedicata sotto artifacts del worktree;
+non riutilizzare directory temporanee di proprietà di un altro utente.
+Il [runbook ricerca](../runbooks/opportunity-research-development-smoke.md) è il gate
+live separato. Nessuna full suite locale duplicata; CI completa sull'HEAD candidato.

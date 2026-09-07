@@ -24,7 +24,8 @@ def boundary():
     auth.resolve_current_principal.return_value = SimpleNamespace(
         user=SimpleNamespace(user_id=user), session_id=session
     )
-    orchestrator = SimpleNamespace(provider=None, generate=AsyncMock(return_value=turn))
+    orchestrator = SimpleNamespace(provider=None, research_runner=None,
+                                   generate=AsyncMock(return_value=turn))
     app = FastAPI()
     app.include_router(
         create_conversation_router(

@@ -241,7 +241,9 @@ class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
             .order_by(ConversationMessage.sequence.desc())
             .limit(limit)
         )
-        return tuple(LLMMessage(row.role, row.content) for row in reversed(tuple(rows)))
+        return tuple(
+            LLMMessage(row.role, row.content, str(row.message_id)) for row in reversed(tuple(rows))
+        )
 
     def latest_sequence(self, conversation_id):
         row = self._scalar(

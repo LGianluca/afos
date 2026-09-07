@@ -194,6 +194,7 @@ def create_app(
                     orchestrator = None
                     if conversation_service is not None:
                         from app.api.lib.llm_config import llm_settings_from_env
+                        from app.api.lib.research_config import research_from_env
                         from app.services.conversation_orchestrator import ConversationOrchestrator
 
                         llm_environment = os.environ if llm_environ is None else llm_environ
@@ -205,8 +206,10 @@ def create_app(
                             provider = OpenAILLMProvider(
                                 llm_environment["OPENAI_API_KEY"], llm_settings
                             )
+                        research_runner, research_settings = research_from_env(llm_environment)
                         orchestrator = ConversationOrchestrator(
-                            conversation_service, provider, llm_settings
+                            conversation_service, provider, llm_settings,
+                            research_runner, research_settings,
                         )
                     conversation_runtime = ApplicationConversationRuntime(
                         service, conversation_service, orchestrator
@@ -368,7 +371,10 @@ def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
     governed_registry_path = _configured_registry_path(
         source, GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE
     )
-    if registry_path is None and governed_registry_path is None:
+    profile = source.get("AFOS_RUNTIME_PROFILE", "governed")
+    if profile not in {"governed", "research"}:
+        raise RegistryAdapterError(RegistryAdapterErrorCode.CONFIGURATION_MISSING)
+    if registry_path is None and governed_registry_path is None and profile != "research":
         raise RegistryAdapterError(RegistryAdapterErrorCode.CONFIGURATION_MISSING)
     try:
         registry = None if registry_path is None else load_release_registry_json_file(registry_path)
@@ -395,6 +401,7 @@ def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
         governed_registry=governed_registry,
         database_environ=environ,
         deployment_environ=environ,
+        llm_environ=environ,
     )
 
 

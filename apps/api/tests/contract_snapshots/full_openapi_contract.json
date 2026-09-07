@@ -340,6 +340,59 @@
         "title": "ChangeOrganizationRoleRequest",
         "type": "object"
       },
+      "Claim": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "maxItems": 4,
+            "title": "Evidence",
+            "type": "array"
+          },
+          "field": {
+            "enum": [
+              "measure",
+              "authority",
+              "territory",
+              "dates",
+              "beneficiaries",
+              "investment",
+              "support",
+              "amounts",
+              "conditions",
+              "relevance",
+              "temporal_status"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "nature": {
+            "enum": [
+              "SOURCE_FACT",
+              "INFERENCE",
+              "UNVERIFIED"
+            ],
+            "title": "Nature",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "text",
+          "nature",
+          "evidence"
+        ],
+        "title": "Claim",
+        "type": "object"
+      },
       "ConversationList": {
         "additionalProperties": false,
         "properties": {
@@ -488,6 +541,37 @@
           "display_name"
         ],
         "title": "CreateProjectRequest",
+        "type": "object"
+      },
+      "CreateTurnRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "intent": {
+            "default": "conversation",
+            "enum": [
+              "conversation",
+              "opportunity_research"
+            ],
+            "title": "Intent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "content"
+        ],
+        "title": "CreateTurnRequest",
         "type": "object"
       },
       "CreateWorkspaceRequest": {
@@ -1008,6 +1092,32 @@
           "evaluation_id"
         ],
         "title": "EvaluationContext",
+        "type": "object"
+      },
+      "Evidence": {
+        "additionalProperties": false,
+        "properties": {
+          "anchor": {
+            "title": "Anchor",
+            "type": "string"
+          },
+          "quote": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Quote",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "anchor",
+          "quote"
+        ],
+        "title": "Evidence",
         "type": "object"
       },
       "EvidenceInventoryItem": {
@@ -2050,6 +2160,48 @@
         "title": "Operator",
         "type": "string"
       },
+      "Opportunity": {
+        "additionalProperties": false,
+        "properties": {
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            },
+            "maxItems": 14,
+            "minItems": 1,
+            "title": "Claims",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "maxLength": 1600,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Questions",
+            "type": "array"
+          },
+          "temporal_status": {
+            "enum": [
+              "OPEN",
+              "OFFICIALLY_ANNOUNCED",
+              "CLOSED",
+              "UNKNOWN",
+              "CONFLICT"
+            ],
+            "title": "Temporal Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claims",
+          "temporal_status",
+          "questions"
+        ],
+        "title": "Opportunity",
+        "type": "object"
+      },
       "OrganizationList": {
         "additionalProperties": false,
         "properties": {
@@ -2190,6 +2342,29 @@
         ],
         "title": "OrganizationRoleValue",
         "type": "string"
+      },
+      "Passage": {
+        "additionalProperties": false,
+        "properties": {
+          "anchor": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Anchor",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 12000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anchor",
+          "text"
+        ],
+        "title": "Passage",
+        "type": "object"
       },
       "PreEligibilityApiRequest": {
         "additionalProperties": false,
@@ -3271,6 +3446,74 @@
         "title": "PreEligibilityEvaluationV1",
         "type": "object"
       },
+      "Profile": {
+        "additionalProperties": false,
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileFact"
+            },
+            "maxItems": 12,
+            "title": "Facts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "facts"
+        ],
+        "title": "Profile",
+        "type": "object"
+      },
+      "ProfileFact": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "enum": [
+              "territory",
+              "activity",
+              "size",
+              "investment",
+              "amount",
+              "timing"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "nature": {
+            "enum": [
+              "USER_DECLARED",
+              "INFERRED"
+            ],
+            "title": "Nature",
+            "type": "string"
+          },
+          "quote": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Quote",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "nature",
+          "message_id",
+          "quote"
+        ],
+        "title": "ProfileFact",
+        "type": "object"
+      },
       "ProjectApiError": {
         "additionalProperties": false,
         "properties": {
@@ -3716,6 +3959,101 @@
           "operational_classification"
         ],
         "title": "RequirementFinding",
+        "type": "object"
+      },
+      "ResearchReport": {
+        "additionalProperties": false,
+        "properties": {
+          "finished_at": {
+            "format": "date-time",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "maxItems": 30,
+            "title": "Hits",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "maxLength": 1600,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 15,
+            "title": "Limitations",
+            "type": "array"
+          },
+          "missing_information": {
+            "items": {
+              "maxLength": 1600,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "notice": {
+            "default": "Ricerca assistita: non certifica la pre-ammissibilit\u00e0 n\u00e9 la completezza delle opportunit\u00e0.",
+            "title": "Notice",
+            "type": "string"
+          },
+          "opportunities": {
+            "items": {
+              "$ref": "#/components/schemas/Opportunity"
+            },
+            "maxItems": 3,
+            "title": "Opportunities",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "profile_hash": {
+            "title": "Profile Hash",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "afos.opportunity-research/v0",
+            "default": "afos.opportunity-research/v0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "maxItems": 5,
+            "title": "Sources",
+            "type": "array"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NEEDS_INFORMATION",
+              "COMPLETED",
+              "PARTIAL"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "profile",
+          "profile_hash",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "ResearchReport",
         "type": "object"
       },
       "RuleEvaluationStage": {
@@ -4585,12 +4923,161 @@
         "title": "SaveUserMessageRequest",
         "type": "object"
       },
+      "SearchHit": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "rank": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "snippet": {
+            "default": "",
+            "maxLength": 1600,
+            "title": "Snippet",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "query",
+          "rank"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
       "Severity": {
         "enum": [
           "HARD"
         ],
         "title": "Severity",
         "type": "string"
+      },
+      "Source": {
+        "additionalProperties": false,
+        "properties": {
+          "acquired_at": {
+            "format": "date-time",
+            "title": "Acquired At",
+            "type": "string"
+          },
+          "byte_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Byte Sha256"
+          },
+          "extractor": {
+            "default": "stdlib-html-v1/pypdf-6.17.0",
+            "title": "Extractor",
+            "type": "string"
+          },
+          "final_url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Final Url",
+            "type": "string"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          },
+          "limitation": {
+            "default": "",
+            "maxLength": 1600,
+            "title": "Limitation",
+            "type": "string"
+          },
+          "mime": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Mime",
+            "type": "string"
+          },
+          "official_basis": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Official Basis",
+            "type": "string"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "maxItems": 20,
+            "title": "Passages",
+            "type": "array"
+          },
+          "requested_url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Requested Url",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "READ",
+              "PARTIAL",
+              "INACCESSIBLE",
+              "UNSUPPORTED",
+              "ERROR"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "requested_url",
+          "final_url",
+          "title",
+          "acquired_at",
+          "status"
+        ],
+        "title": "Source",
+        "type": "object"
       },
       "SourceType": {
         "enum": [
@@ -4687,6 +5174,11 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "research_available": {
+            "default": false,
+            "title": "Research Available",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4747,6 +5239,20 @@
           "input_sequence": {
             "title": "Input Sequence",
             "type": "integer"
+          },
+          "intent": {
+            "default": "conversation",
+            "enum": [
+              "conversation",
+              "opportunity_research"
+            ],
+            "title": "Intent",
+            "type": "string"
+          },
+          "report_available": {
+            "default": false,
+            "title": "Report Available",
+            "type": "boolean"
           },
           "status": {
             "enum": [
@@ -9603,7 +10109,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveUserMessageRequest"
+                "$ref": "#/components/schemas/CreateTurnRequest"
               }
             }
           },
@@ -10191,6 +10697,315 @@
           }
         },
         "summary": "Attempt",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns/{turn_id}/report": {
+      "get": {
+        "operationId": "readOpportunityResearchV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchReport"
+                }
+              }
+            },
+            "description": "Persisted research report; no external calls",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report",
         "tags": [
           "conversations"
         ]

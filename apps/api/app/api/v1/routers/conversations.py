@@ -25,6 +25,7 @@ from app.api.v1.schemas.conversations import (
     ConversationList,
     ConversationRead,
     CreateConversationRequest,
+    CreateTurnRequest,
     MessageList,
     MessageRead,
     SaveUserMessageRequest,
@@ -33,6 +34,7 @@ from app.api.v1.schemas.conversations import (
 )
 from app.services.authentication import AuthenticationService
 from app.services.conversation_orchestrator import ConversationOrchestrator, ConversationTurnService
+from app.services.opportunity_research import ResearchReport
 
 
 class ConversationHttpRuntime(Protocol):
@@ -214,7 +216,7 @@ def create_conversation_router(
         status_code=201,
         response_model=TurnRead,
         responses=_responses("User message and turn persisted", created=True),
-        openapi_extra=_request_body("SaveUserMessageRequest"),
+        openapi_extra=_request_body("CreateTurnRequest"),
     )
     async def create_turn(
         organization_id: str,
@@ -226,7 +228,7 @@ def create_conversation_router(
         try:
             service, actor = await run_in_threadpool(_actor, runtime_provider(request), request)
             _reject_query_parameters(request)
-            payload = await _payload(request, SaveUserMessageRequest)
+            payload = await _payload(request, CreateTurnRequest)
             result = await run_in_threadpool(
                 service.create_turn,
                 actor,
@@ -235,6 +237,7 @@ def create_conversation_router(
                 _uuid(conversation_id),
                 payload.idempotency_key,
                 payload.content,
+                payload.intent,
             )
         except Exception as error:
             return _error(error)
@@ -275,7 +278,37 @@ def create_conversation_router(
             items=tuple(_public(r, TurnRead) for r in page.items),
             next_cursor=page.next_cursor,
             generation_available=bool(orchestrator and orchestrator.provider),
+            research_available=bool(orchestrator and orchestrator.research_runner),
         )
+
+    @router.get(
+        "/conversations/{conversation_id}/turns/{turn_id}/report",
+        operation_id="readOpportunityResearchV1",
+        response_model=ResearchReport,
+        responses=_responses("Persisted research report; no external calls"),
+    )
+    def report(
+        organization_id: str,
+        workspace_id: str,
+        conversation_id: str,
+        turn_id: str,
+        request: Request,
+        response: Response,
+    ):
+        try:
+            service, actor = _actor(runtime_provider(request), request)
+            _reject_query_parameters(request)
+            result = service.get_report(
+                actor,
+                _uuid(organization_id),
+                _uuid(workspace_id),
+                _uuid(conversation_id),
+                _uuid(turn_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
 
     @router.post(
         "/conversations/{conversation_id}/turns/{turn_id}/attempts",
