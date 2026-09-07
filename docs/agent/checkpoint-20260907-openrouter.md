@@ -91,3 +91,8 @@ Proposta 5 POST/1 Exa/3 fonti/zero retry, USD 0.10 come budget da concordare,
 stima esemplificativa USD 0.01447; nessun tetto monetario aggregato garantito da AFOS.
 Tutti i comandi, login e richiesta sintetica nel runbook unico aggiornato.
 Nessuna inferenza, discovery, merge, deploy o azione sulla PR #70 eseguita.
+
+Arresto/ripartenza reali dello stack preparatorio verificati: corretto il confronto
+fra separatori Windows nel controllo di ownership del processo web. Il run sul
+candidato intermedio 41e9809 è stato annullato perché superato da questa correzione;
+la CI finale deve verificare il nuovo HEAD riportato nella PR.

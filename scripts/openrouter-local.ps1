@@ -26,7 +26,8 @@ function Stop-Owned([string]$Kind) {
     $processInfo = Get-CimInstance Win32_Process -Filter "ProcessId=$processId"
     if ($processInfo) {
         $expected = if ($Kind -eq 'api') { 'openrouter_local_api.py' } else { 'next/dist/bin/next' }
-        if (-not $processInfo.CommandLine.Contains($repo) -or -not $processInfo.CommandLine.Contains($expected)) {
+        $normalizedCommand = $processInfo.CommandLine.Replace('\','/')
+        if (-not $normalizedCommand.Contains($repo.Replace('\','/')) -or -not $normalizedCommand.Contains($expected)) {
             throw 'PID no longer belongs to this worktree; inspect before stopping.'
         }
         # Python/Next may spawn a worker; stop only descendants of the verified owner.
