@@ -6,13 +6,20 @@ from app.services.llm_provider import GenerationSettings
 
 
 def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | None:
-    if environ.get("AFOS_LLM_PROVIDER", "").strip() != "openai":
+    provider = environ.get("AFOS_LLM_PROVIDER", "").strip()
+    if provider not in {"openai", "openrouter"}:
         return None
-    if not environ.get("OPENAI_API_KEY", "").strip():
+    key_name = "OPENROUTER_API_KEY" if provider == "openrouter" else "OPENAI_API_KEY"
+    if not environ.get(key_name, "").strip():
         return None
     try:
+        model = environ.get("AFOS_LLM_MODEL", "").strip()
+        if provider == "openrouter":
+            from app.adapters.openrouter import validate_model
+
+            validate_model(model)
         return GenerationSettings(
-            model=environ.get("AFOS_LLM_MODEL", "").strip(),
+            model=model,
             timeout_seconds=int(environ.get("AFOS_LLM_TIMEOUT_SECONDS", "45")),
             max_output_tokens=int(environ.get("AFOS_LLM_MAX_OUTPUT_TOKENS", "1500")),
             context_messages=int(environ.get("AFOS_LLM_CONTEXT_MESSAGES", "40")),
@@ -20,3 +27,15 @@ def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | No
         )
     except (ValueError, TypeError):
         return None
+
+
+def llm_provider_from_env(environ: Mapping[str, str], settings: GenerationSettings | None):
+    if settings is None:
+        return None
+    if environ.get("AFOS_LLM_PROVIDER", "").strip() == "openrouter":
+        from app.adapters.openrouter import OpenRouterLLMProvider
+
+        return OpenRouterLLMProvider(environ["OPENROUTER_API_KEY"].strip(), settings)
+    from app.adapters.openai_llm import OpenAILLMProvider
+
+    return OpenAILLMProvider(environ["OPENAI_API_KEY"], settings)

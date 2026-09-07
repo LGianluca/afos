@@ -29,12 +29,14 @@ class LLMResult:
     output_tokens: int | None = None
     research_report: dict | None = None
     research_audit: dict | None = None
+    provider_audit: dict | None = None
 
 
 class ProviderFailure(Exception):
-    def __init__(self, code: str, request_id: str | None = None):
+    def __init__(self, code: str, request_id: str | None = None, *, audit: dict | None = None):
         self.code = code
         self.request_id = request_id
+        self.audit = audit
         super().__init__("generation failed")
 
 

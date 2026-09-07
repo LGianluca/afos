@@ -211,8 +211,20 @@ class ResearchRunner:
         self.provider, self.reader, self.limits = provider, reader, limits
 
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
-        started = datetime.now(UTC)
         audit: list[dict] = []
+        try:
+            return await self._generate(messages, audit)
+        except ProviderFailure as error:
+            if error.audit:
+                audit.append(error.audit)
+            raise ProviderFailure(error.code, error.request_id, audit={"calls": audit}) from None
+        except TimeoutError:
+            raise ProviderFailure("timeout", audit={"calls": audit}) from None
+        except (ValueError, TypeError):
+            raise ProviderFailure("invalid_output", audit={"calls": audit}) from None
+
+    async def _generate(self, messages: tuple[LLMMessage, ...], audit: list[dict]) -> LLMResult:
+        started = datetime.now(UTC)
         sources: list[Source] = []
         hits: list[SearchHit] = []
         opportunities: list[Opportunity] = []
@@ -285,8 +297,11 @@ class ResearchRunner:
                 except (TimeoutError, ProviderFailure) as error:
                     if not any(s.passages for s in sources):
                         raise ProviderFailure(
-                            "timeout" if isinstance(error, TimeoutError) else error.code
+                            "timeout" if isinstance(error, TimeoutError) else error.code,
+                            audit=error.audit if isinstance(error, ProviderFailure) else None,
                         ) from None
+                    if isinstance(error, ProviderFailure) and error.audit:
+                        audit.append(error.audit)
                     status = "PARTIAL"
                     limitations.append(
                         "Confronto non completato: sono disponibili solo le fonti acquisite."
@@ -328,6 +343,7 @@ class ResearchRunner:
         return LLMResult(
             content,
             self.provider.model,
+            provider_audit={"calls": audit},
             research_report=json.loads(report.model_dump_json()),
             research_audit={
                 "prompt_version": PROMPT,

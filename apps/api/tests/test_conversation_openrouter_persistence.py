@@ -1,0 +1,237 @@
+"""Real PostgreSQL and HTTP-simulated provider across the existing authorized boundary."""
+
+import asyncio
+import os
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest.mock import AsyncMock
+from uuid import UUID, uuid4
+
+import pytest
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import DBAPIError, IntegrityError
+from test_conversation_generation import setup  # noqa: F401
+from test_conversation_openrouter import completion, reply, wire  # noqa: F401
+from test_conversation_persistence import database  # noqa: F401
+from test_conversation_research import MESSAGE, comparison, profile, source
+
+from alembic import command
+from app.adapters.openrouter import INITIAL_MODEL, OpenRouterLLMProvider
+from app.api.lib.runtime_state import CONVERSATION_RUNTIME_STATE_KEY
+from app.core.security import session_token_digest
+from app.db.models.conversations import ConversationMessage, ConversationTurnAttempt
+from app.db.models.user_session import UserSession
+from app.main import create_configured_app
+from app.services.authentication import AuthenticationRequiredError
+from app.services.conversation_orchestrator import ConversationOrchestrator
+from app.services.llm_provider import GenerationSettings
+from app.services.projects import ProjectConflictError, ProjectNotFoundError
+
+
+def test_configured_app_chat_clarification_research_reload_and_private_audit(setup, wire):  # noqa: F811
+    factory, service, scope, _, actors = setup
+    calls, replies = wire
+    token = "synthetic-openrouter-login-session-000000000000000000"
+    with factory() as session:
+        session.execute(
+            update(UserSession)
+            .where(UserSession.session_id == scope[0].session_id)
+            .values(token_digest=session_token_digest(token))
+        )
+        session.commit()
+    app = create_configured_app(
+        {
+            "AFOS_RUNTIME_PROFILE": "research",
+            "AFOS_DATABASE_URL": os.environ["AFOS_TEST_DATABASE_URL"],
+            "AFOS_SESSION_COOKIE_SECURE": "false",
+            "AFOS_LLM_PROVIDER": "openrouter",
+            "AFOS_LLM_MODEL": INITIAL_MODEL,
+            "AFOS_RESEARCH_PROVIDER": "openrouter",
+            "AFOS_RESEARCH_MODEL": INITIAL_MODEL,
+            "OPENROUTER_API_KEY": "synthetic-openrouter-key",
+            "AFOS_OPENROUTER_WEB_SEARCH": "exa",
+            "AFOS_RESEARCH_TOOL_CALLS": "1",
+        }
+    )
+
+    def response_without_transaction(data):
+        def respond(request):
+            with factory() as session:
+                assert (
+                    session.scalar(
+                        text(
+                            "SELECT count(*) FROM pg_stat_activity "
+                            "WHERE datname=current_database() "
+                            "AND pid<>pg_backend_pid() AND xact_start IS NOT NULL"
+                        )
+                    )
+                    == 0
+                )
+            return reply(data)
+
+        return respond
+
+    with TestClient(app) as http:
+        assert http.get("/ready").status_code == 200
+        assert http.post("/v1/pre-eligibility/dossiers", json={}).status_code == 503
+        assert http.post("/v2/pre-eligibility/dossiers", json={}).status_code == 503
+        http.cookies.set("afos_session", token)
+        path = f"/v1/organizations/{scope[1]}/workspaces/{scope[2]}/conversations/{scope[3]}"
+
+        def turn(content, intent):
+            response = http.post(
+                path + "/turns",
+                json={
+                    "content": content,
+                    "intent": intent,
+                    "idempotency_key": str(uuid4()),
+                },
+            )
+            assert response.status_code == 201
+            return response.json()["turn_id"]
+
+        def generate(tid):
+            response = http.post(
+                path + f"/turns/{tid}/attempts", json={"idempotency_key": str(uuid4())}
+            )
+            assert response.status_code == 200
+            assert response.json()["status"] == "SUCCEEDED"
+            assert "provider_audit" not in response.json()
+            return response
+
+        chat = turn("Quali dati servono per una ricerca?", "conversation")
+        replies.append(response_without_transaction(completion(usage=False)))
+        generate(chat)
+        missing = turn("Cerco bandi", "opportunity_research")
+        replies.append(response_without_transaction(completion('{"facts":[]}')))
+        generate(missing)
+        assert http.get(path + f"/turns/{missing}/report").json()["status"] == "NEEDS_INFORMATION"
+        research = turn(MESSAGE.content, "opportunity_research")
+        message_id = str(service.list_messages(*scope).items[-1].message_id)
+        p = profile().model_copy(
+            update={
+                "facts": [f.model_copy(update={"message_id": message_id}) for f in profile().facts],
+            }
+        )
+        annotations = [
+            {
+                "type": "url_citation",
+                "url_citation": {
+                    "url": source().requested_url,
+                    "content": "Not evidence until the reader acquires it",
+                },
+            }
+        ]
+        replies.extend(
+            [
+                response_without_transaction(completion(p.model_dump_json())),
+                response_without_transaction(
+                    completion("piste", searches=1, annotations=annotations)
+                ),
+                response_without_transaction(completion(comparison().model_dump_json())),
+            ]
+        )
+        runtime = getattr(app.state, CONVERSATION_RUNTIME_STATE_KEY)
+        runtime.orchestrator.research_runner.reader = AsyncMock()
+        runtime.orchestrator.research_runner.reader.read.return_value = source()
+        generate(research)
+        report = http.get(path + f"/turns/{research}/report")
+        assert report.status_code == 200 and report.json()["sources"][0]["status"] == "READ"
+        assert report.headers["cache-control"] == "no-store"
+        assert http.get(path + f"/turns/{research}/report").json() == report.json()
+        generate(research)  # Replay SUCCEEDED: no sixth provider request.
+        assert len(calls) == 5 and not replies
+        assert len(service.list_messages(*scope).items) == 6
+        with pytest.raises(ProjectNotFoundError):
+            service.get_report(actors[3], *scope[1:], UUID(research))
+        http.cookies.clear()
+        assert http.get(path + f"/turns/{research}/report").status_code == 401
+    with factory() as session:
+        audits = list(
+            session.scalars(
+                select(ConversationTurnAttempt.provider_audit).order_by(
+                    ConversationTurnAttempt.created_at
+                )
+            )
+        )
+        assert audits[0]["requested_model"] == INITIAL_MODEL
+        assert (
+            audits[0]["cost_usd"] is None and audits[0]["upstream_provider"] == "SyntheticEndpoint"
+        )
+        assert len(audits[-1]["calls"]) == 3
+        assert audits[-1]["calls"][1]["web_search_requests"] == 1
+
+
+def test_invalid_output_persists_usage_and_retry_does_not_duplicate_message(setup, wire):  # noqa: F811
+    factory, service, scope, _, _ = setup
+    calls, replies = wire
+    settings = GenerationSettings(INITIAL_MODEL)
+    provider = OpenRouterLLMProvider("synthetic-openrouter-key", settings)
+    orchestrator = ConversationOrchestrator(service, provider, settings)
+    turn = service.create_turn(*scope, uuid4(), "Domanda sintetica")
+    data = completion()
+    data["choices"][0]["finish_reason"] = "length"
+    replies.append(reply(data))
+    key = uuid4()
+    failed = asyncio.run(orchestrator.generate(*scope, turn.turn_id, key))
+    assert failed.status == "FAILED" and failed.error_code == "incomplete_output"
+    with factory() as session:
+        audit = session.scalar(select(ConversationTurnAttempt.provider_audit))
+        assert audit["output_tokens"] == 3 and audit["cost_usd"] == "0.000000"
+    asyncio.run(orchestrator.generate(*scope, turn.turn_id, key))
+    assert len(calls) == 1
+    replies.append(reply(completion()))
+    assert asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4())).status == "SUCCEEDED"
+    assert len(calls) == 2 and len(service.list_messages(*scope).items) == 2
+
+
+@pytest.mark.parametrize("change", ["revocation", "expiry"])
+def test_openrouter_late_result_cannot_publish(setup, wire, change):  # noqa: F811
+    factory, service, scope, _, _ = setup
+    _, replies = wire
+    settings = GenerationSettings(INITIAL_MODEL)
+    provider = OpenRouterLLMProvider("synthetic-openrouter-key", settings)
+    turn = service.create_turn(*scope, uuid4(), "Domanda sintetica")
+    _, attempt, context = service.claim(*scope, turn.turn_id, uuid4(), settings)
+    replies.append(reply(completion()))
+    result = asyncio.run(provider.generate(context))
+    if change == "revocation":
+        with factory() as session:
+            session.execute(
+                update(UserSession)
+                .where(UserSession.session_id == scope[0].session_id)
+                .values(revoked_at=datetime.now(UTC))
+            )
+            session.commit()
+    else:
+        service._clock = lambda: attempt.deadline_at + timedelta(seconds=1)
+    with pytest.raises(
+        AuthenticationRequiredError if change == "revocation" else ProjectConflictError
+    ):
+        service.finalize(*scope, attempt, result, None)
+    with factory() as session:
+        assert session.scalar(select(ConversationTurnAttempt.provider_audit)) is None
+        assert list(session.scalars(select(ConversationMessage.role))) == ["user"]
+
+
+def test_provider_audit_migration_preserves_legacy_and_refuses_loss(setup):  # noqa: F811
+    factory, service, scope, _, _ = setup
+    turn = service.create_turn(*scope, uuid4(), "legacy")
+    _, attempt, _ = service.claim(*scope, turn.turn_id, uuid4(), GenerationSettings("legacy-model"))
+    config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
+    command.downgrade(config, "20260907_0010")
+    command.upgrade(config, "head")
+    with factory() as session:
+        row = session.get(ConversationTurnAttempt, attempt.attempt_id)
+        assert row.model == "legacy-model" and row.provider_audit is None
+    for invalid in [["not an object"], {"data": "x" * 66000}]:
+        with factory() as session, pytest.raises(IntegrityError):
+            session.execute(update(ConversationTurnAttempt).values(provider_audit=invalid))
+            session.commit()
+    with factory() as session:
+        session.execute(update(ConversationTurnAttempt).values(provider_audit={"cost_usd": None}))
+        session.commit()
+    with pytest.raises(DBAPIError, match="Cannot discard provider audit"):
+        command.downgrade(config, "20260907_0010")

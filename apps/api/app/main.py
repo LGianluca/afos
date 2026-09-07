@@ -193,19 +193,16 @@ def create_app(
                             conversation_service = None
                     orchestrator = None
                     if conversation_service is not None:
-                        from app.api.lib.llm_config import llm_settings_from_env
+                        from app.api.lib.llm_config import (
+                            llm_provider_from_env,
+                            llm_settings_from_env,
+                        )
                         from app.api.lib.research_config import research_from_env
                         from app.services.conversation_orchestrator import ConversationOrchestrator
 
                         llm_environment = os.environ if llm_environ is None else llm_environ
                         llm_settings = llm_settings_from_env(llm_environment)
-                        provider = None
-                        if llm_settings is not None:
-                            from app.adapters.openai_llm import OpenAILLMProvider
-
-                            provider = OpenAILLMProvider(
-                                llm_environment["OPENAI_API_KEY"], llm_settings
-                            )
+                        provider = llm_provider_from_env(llm_environment, llm_settings)
                         research_runner, research_settings = research_from_env(llm_environment)
                         orchestrator = ConversationOrchestrator(
                             conversation_service, provider, llm_settings,

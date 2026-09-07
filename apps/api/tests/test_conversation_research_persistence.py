@@ -242,7 +242,7 @@ def test_research_migration_preserves_legacy_turn_and_refuses_lossy_downgrade(se
     turn = service.create_turn(*scope, key, "legacy conversation")
     config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
     command.downgrade(config, "20260905_0009")
-    command.upgrade(config, "20260907_0010")
+    command.upgrade(config, "head")
     assert service.create_turn(*scope, key, "legacy conversation") == turn
     with factory() as session:
         stored = session.get(ConversationTurn, turn.turn_id)

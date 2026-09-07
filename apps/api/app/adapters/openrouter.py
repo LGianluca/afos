@@ -1,0 +1,265 @@
+"""OpenRouter Chat Completions transport. One HTTP request, no routing or SDK retries."""
+
+import asyncio
+import json
+import logging
+import re
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+from time import monotonic
+
+import httpx2
+
+from app.adapters.openai_llm import safe_identifier
+from app.services.conversations import ConversationService
+from app.services.llm_provider import (
+    INSTRUCTIONS,
+    GenerationSettings,
+    LLMMessage,
+    LLMResult,
+    ProviderFailure,
+)
+from app.services.projects import ProjectValidationError
+
+logger = logging.getLogger(__name__)
+INITIAL_MODEL = "deepseek/deepseek-v4-flash:free"
+ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
+MAX_RESPONSE_BYTES = 1_000_000
+
+
+def validate_model(model: str) -> str:
+    # Explicit free model only: no :online, auto router, fallback list or paid variant.
+    if not re.fullmatch(r"[a-z0-9_-]+/[a-z0-9._-]+:free", model) or len(model) > 200:
+        raise ValueError("invalid free model")
+    return model
+
+
+def count(value: object) -> int | None:
+    return value if type(value) is int and 0 <= value <= 2_147_483_647 else None
+
+
+def cost(value: object) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = Decimal(str(value))
+        return str(number) if number.is_finite() and 0 <= number <= Decimal("1000000") else None
+    except (InvalidOperation, ValueError):
+        return None
+
+
+class OpenRouterClient:
+    def __init__(self, api_key: str, model: str, timeout: int = 45):
+        self._key = api_key
+        self.model = validate_model(model)
+        if type(timeout) is not int or not 1 <= timeout <= 45:
+            raise ValueError("invalid timeout")
+        self.timeout = timeout
+
+    async def complete(
+        self,
+        messages: list[dict],
+        *,
+        max_tokens: int,
+        phase: str,
+        response_format: dict | None = None,
+        searches: int = 0,
+        results: int = 3,
+    ):
+        started = monotonic()
+        meta = {
+            "provider": "openrouter",
+            "requested_model": self.model,
+            "model": None,
+            "upstream_provider": None,
+            "request_id": None,
+            "at": datetime.now(UTC).isoformat(),
+            "phase": phase,
+            "duration_ms": None,
+            "input_tokens": None,
+            "output_tokens": None,
+            "reasoning_tokens": None,
+            "cost_usd": None,
+            "web_search_requests": None,
+            "max_output_tokens": max_tokens,
+            "transport_status": "FAILED",
+            "http_requests": 1,
+        }
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "max_tokens": max_tokens,
+            "provider": {
+                "allow_fallbacks": False,
+                "require_parameters": True,
+                "max_price": {"prompt": 0, "completion": 0, "request": 0},
+            },
+            "plugins": [
+                {"id": "web", "enabled": False},
+                {"id": "response-healing", "enabled": False},
+                {"id": "file-parser", "enabled": False},
+            ],
+        }
+        if response_format is not None:
+            body["response_format"] = response_format
+        if searches:
+            if not 1 <= searches <= 3 or not 1 <= results <= 25:
+                raise ProviderFailure("unavailable")
+            body.update(
+                tools=[
+                    {
+                        "type": "openrouter:web_search",
+                        "parameters": {
+                            "engine": "exa",
+                            "mode": "auto",
+                            "max_uses": searches,
+                            "max_results": results,
+                            "max_total_results": results,
+                            "max_characters": 1600,
+                        },
+                    }
+                ],
+                tool_choice="required",
+                max_tool_calls=searches,
+            )
+        # No tools/tool_choice for ordinary inference: do not require native tool support.
+        try:
+            async with asyncio.timeout(self.timeout):
+                async with httpx2.AsyncClient(
+                    timeout=self.timeout,
+                    follow_redirects=False,
+                    trust_env=False,
+                ) as client:
+                    async with client.stream(
+                        "POST",
+                        ENDPOINT,
+                        json=body,
+                        headers={
+                            "Authorization": f"Bearer {self._key}",
+                            "Accept": "application/json",
+                            "Accept-Encoding": "identity",
+                        },
+                    ) as response:
+                        meta["request_id"] = safe_identifier(response.headers.get("x-request-id"))
+                        meta["http_status"] = response.status_code
+                        if response.status_code != 200:
+                            codes = {
+                                400: "unavailable",
+                                401: "unavailable",
+                                402: "unavailable",
+                                403: "unavailable",
+                                404: "unavailable",
+                                422: "unavailable",
+                                408: "timeout",
+                                429: "rate_limited",
+                                502: "provider_error",
+                                503: "unavailable",
+                                504: "timeout",
+                            }
+                            raise ProviderFailure(codes.get(response.status_code, "provider_error"))
+                        data = bytearray()
+                        async for chunk in response.aiter_bytes():
+                            data.extend(chunk)
+                            if len(data) > MAX_RESPONSE_BYTES:
+                                raise ProviderFailure("invalid_output")
+            parsed = json.loads(data, parse_float=Decimal)
+            if not isinstance(parsed, dict):
+                raise ProviderFailure("invalid_output")
+            usage = parsed.get("usage")
+            usage = usage if isinstance(usage, dict) else {}
+            details = usage.get("completion_tokens_details") or {}
+            tools = usage.get("server_tool_use") or {}
+            meta.update(
+                model=safe_identifier(parsed.get("model")),
+                upstream_provider=safe_identifier(parsed.get("provider")),
+                request_id=meta["request_id"] or safe_identifier(parsed.get("id")),
+                input_tokens=count(usage.get("prompt_tokens", usage.get("input_tokens"))),
+                output_tokens=count(usage.get("completion_tokens", usage.get("output_tokens"))),
+                cost_usd=cost(usage.get("cost")),
+                reasoning_tokens=count(details.get("reasoning_tokens"))
+                if isinstance(details, dict)
+                else None,
+                web_search_requests=count(tools.get("web_search_requests"))
+                if isinstance(tools, dict)
+                else None,
+            )
+            if parsed.get("error"):
+                code = parsed["error"].get("code") if isinstance(parsed["error"], dict) else None
+                raise ProviderFailure("rate_limited" if code == 429 else "provider_error")
+            # Routers can report the canonical model without the pricing variant.
+            if meta["model"] not in {self.model, self.model.removesuffix(":free")}:
+                raise ProviderFailure("invalid_output")
+            choices = parsed.get("choices")
+            if not isinstance(choices, list) or len(choices) != 1:
+                raise ProviderFailure("invalid_output")
+            choice = choices[0]
+            if choice.get("finish_reason") != "stop":
+                raise ProviderFailure("incomplete_output")
+            message = choice.get("message")
+            if (
+                not isinstance(message, dict)
+                or message.get("role") != "assistant"
+                or message.get("refusal")
+                or message.get("tool_calls")
+                or message.get("function_call")
+            ):
+                raise ProviderFailure("invalid_output")
+            content = message.get("content")
+            if not isinstance(content, str) or not content.strip() or "\x00" in content:
+                raise ProviderFailure("invalid_output")
+            content.encode("utf-8")
+            # Tool counts absent in ordinary inference are unknown, not assumed zero.
+            if not searches and (meta["web_search_requests"] or 0) > 0:
+                raise ProviderFailure("invalid_output")
+            if searches and not (
+                meta["web_search_requests"] is not None
+                and 1 <= meta["web_search_requests"] <= searches
+            ):
+                raise ProviderFailure("incomplete_output")
+            if not searches and meta["cost_usd"] is not None and Decimal(meta["cost_usd"]) > 0:
+                raise ProviderFailure("invalid_output")
+            meta["transport_status"] = "SUCCEEDED"
+            return message, meta
+        except (TimeoutError, httpx2.TimeoutException):
+            meta["error_code"] = "timeout"
+            raise ProviderFailure("timeout", meta["request_id"], audit=meta) from None
+        except ProviderFailure as error:
+            meta["error_code"] = error.code
+            raise ProviderFailure(error.code, meta["request_id"], audit=meta) from None
+        except (ValueError, TypeError, KeyError, AttributeError):
+            meta["error_code"] = "invalid_output"
+            raise ProviderFailure("invalid_output", meta["request_id"], audit=meta) from None
+        except httpx2.HTTPError:
+            meta["error_code"] = "provider_error"
+            raise ProviderFailure("provider_error", meta["request_id"], audit=meta) from None
+        finally:
+            meta["duration_ms"] = max(0, int((monotonic() - started) * 1000))
+            # Only bounded allowlisted metadata: never body, reasoning, headers or error text.
+            logger.info("openrouter_call %s", json.dumps(meta))
+
+
+class OpenRouterLLMProvider:
+    def __init__(self, api_key: str, settings: GenerationSettings):
+        self.settings = settings
+        self.client = OpenRouterClient(api_key, settings.model, settings.timeout_seconds)
+
+    async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
+        message, meta = await self.client.complete(
+            [{"role": "system", "content": INSTRUCTIONS}]
+            + [{"role": m.role, "content": m.content} for m in messages],
+            max_tokens=self.settings.max_output_tokens,
+            phase="conversation",
+        )
+        try:
+            ConversationService._validate_content(message["content"])
+        except ProjectValidationError:
+            raise ProviderFailure("invalid_output", meta["request_id"], audit=meta) from None
+        return LLMResult(
+            message["content"],
+            meta["model"],
+            meta["request_id"],
+            meta["input_tokens"],
+            meta["output_tokens"],
+            provider_audit=meta,
+        )

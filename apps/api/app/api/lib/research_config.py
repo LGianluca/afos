@@ -20,10 +20,12 @@ OFFICIAL_DOMAINS = {
 
 
 def research_from_env(environ: Mapping[str, str]):
-    if environ.get("AFOS_RESEARCH_PROVIDER", "").strip() != "openai":
+    provider = environ.get("AFOS_RESEARCH_PROVIDER", "").strip()
+    if provider not in {"openai", "openrouter"}:
         return None, None
+    key_name = "OPENROUTER_API_KEY" if provider == "openrouter" else "OPENAI_API_KEY"
     key, model = (
-        environ.get("OPENAI_API_KEY", "").strip(),
+        environ.get(key_name, "").strip(),
         environ.get("AFOS_RESEARCH_MODEL", "").strip(),
     )
     if not key or not model:
@@ -54,15 +56,29 @@ def research_from_env(environ: Mapping[str, str]):
         from app.adapters.openai_research import OpenAIResearchProvider
         from app.adapters.research_sources import IsolatedSourceReader
 
-        return ResearchRunner(
-            OpenAIResearchProvider(
-                key,
-                model,
-                timeout=limits.timeout_seconds,
+        if provider == "openrouter":
+            from app.adapters.openrouter import OpenRouterClient
+            from app.adapters.openrouter_research import (
+                OpenRouterResearchProvider,
+                OpenRouterWebDiscovery,
+            )
+
+            # Paid web tools are not enabled by possession of an inference key.
+            if environ.get("AFOS_OPENROUTER_WEB_SEARCH", "disabled") != "exa":
+                return None, None
+            client = OpenRouterClient(key, model, limits.timeout_seconds)
+            research_provider = OpenRouterResearchProvider(
+                client,
+                OpenRouterWebDiscovery(client, True, tuple(OFFICIAL_DOMAINS | domains)),
+                environ.get("AFOS_OPENROUTER_STRUCTURED_OUTPUT", "json_object"),
+            )
+        else:
+            research_provider = OpenAIResearchProvider(
+                key, model, timeout=limits.timeout_seconds,
                 official_domains=tuple(OFFICIAL_DOMAINS | domains),
-            ),
-            IsolatedSourceReader(OFFICIAL_DOMAINS | domains),
-            limits,
+            )
+        return ResearchRunner(
+            research_provider, IsolatedSourceReader(OFFICIAL_DOMAINS | domains), limits,
         ), settings
     except (ValueError, TypeError):
         return None, None

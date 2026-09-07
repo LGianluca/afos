@@ -33,6 +33,17 @@ logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 
 
+def _validated_provider_audit(audit: dict | None) -> dict | None:
+    if audit is not None:
+        try:
+            validate_jsonb_text(audit)
+            if not isinstance(audit, dict) or len(json.dumps(audit).encode()) > 60000:
+                raise ValueError("audit limit")
+        except (ValueError, TypeError):
+            raise ProviderFailure("invalid_output") from None
+    return audit
+
+
 def _validated_research_result(result: LLMResult) -> ResearchReport:
     try:
         report = ResearchReport.model_validate(result.research_report)
@@ -91,6 +102,7 @@ class AttemptRecord:
     input_tokens: int | None = None
     output_tokens: int | None = None
     duration_ms: int | None = None
+    provider_audit: dict | None = None
 
 
 class TurnTransaction(ConversationTransaction, Protocol):
@@ -341,6 +353,9 @@ class ConversationTurnService(ConversationService):
                     current,
                     status=status,
                     error_code=code,
+                    provider_audit=_validated_provider_audit(
+                        result.provider_audit if result else failure.audit
+                    ),
                     resolved_model=result.model if result else None,
                     provider_request_id=result.request_id if result else failure.request_id,
                     input_tokens=result.input_tokens if result else None,
@@ -417,6 +432,7 @@ class ConversationOrchestrator:
                 )
                 result = await runner.generate(context)
             self.service._validate_content(result.content)
+            _validated_provider_audit(result.provider_audit)
             if turn.intent == "opportunity_research":
                 _validated_research_result(result)
         except ProviderFailure as error:
@@ -426,6 +442,10 @@ class ConversationOrchestrator:
         except Exception:
             failure = ProviderFailure("provider_error")
         if failure is not None:
+            try:
+                _validated_provider_audit(failure.audit)
+            except ProviderFailure:
+                failure = ProviderFailure("invalid_output")
             result = None
         final_status = "NOT_PUBLISHED"
         try:
