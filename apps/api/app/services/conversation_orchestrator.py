@@ -298,7 +298,7 @@ class ConversationTurnService(ConversationService):
                 len(context),
                 sum(len(m.content) for m in context),
                 6000 if turn.intent == "opportunity_research" else settings.max_output_tokens,
-                settings.timeout_seconds,
+                settings.orchestration_seconds,
             )
             tx.put_attempt(attempt)
             turn = replace(
@@ -427,11 +427,14 @@ class ConversationOrchestrator:
         )
         result, failure = None, None
         try:
-            async with asyncio.timeout(attempt.timeout_seconds):
+            async with asyncio.timeout(attempt.timeout_seconds) as deadline:
                 runner = (
                     self.research_runner if turn.intent == "opportunity_research" else self.provider
                 )
                 result = await runner.generate(context)
+            if deadline.expired():
+                # A provider must not publish a late result by swallowing cancellation.
+                raise TimeoutError
             self.service._validate_content(result.content)
             _validated_provider_audit(result.provider_audit)
             if turn.intent == "opportunity_research":

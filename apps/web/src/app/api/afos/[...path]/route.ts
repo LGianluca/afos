@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { attemptTimeoutMs } from "@/lib/api/attemptTimeout";
 import {
   AfosServerConfigurationError,
   getAfosApiBaseUrl,
@@ -445,7 +446,9 @@ async function proxy(request: NextRequest, path: string[]) {
       headers,
       body: bodyResult.body,
       cache: "no-store",
-      signal: route.endsWith("/attempts") ? AbortSignal.timeout(65000) : undefined,
+      signal: route.endsWith("/attempts")
+        ? AbortSignal.timeout(attemptTimeoutMs(process.env.AFOS_BFF_ATTEMPT_TIMEOUT_SECONDS))
+        : undefined,
     });
   } catch {
     return errorResponse(

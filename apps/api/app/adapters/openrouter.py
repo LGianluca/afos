@@ -177,7 +177,7 @@ class OpenRouterClient:
         self._key = api_key
         self.model = validate_model(model)
         self.endpoint = validate_endpoint(endpoint)
-        if type(timeout) is not int or not 1 <= timeout <= 45:
+        if type(timeout) is not int or not 1 <= timeout <= 100:
             raise ValueError("invalid timeout")
         self.timeout = timeout
         self.budget = budget

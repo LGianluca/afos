@@ -153,6 +153,67 @@ def test_external_cancellation_remains_cancellation_with_bounded_audit(wire):
     asyncio.run(run())
 
 
+def test_chat_timeouts_are_separate_from_research_and_defaults():
+    from app.adapters.openrouter import PAID_MODEL
+
+    env = {
+        "AFOS_LLM_PROVIDER": "openrouter", "AFOS_LLM_MODEL": PAID_MODEL,
+        "AFOS_RESEARCH_PROVIDER": "openrouter", "AFOS_RESEARCH_MODEL": PAID_MODEL,
+        "AFOS_OPENROUTER_WEB_SEARCH": "exa", "OPENROUTER_API_KEY": "synthetic",
+        "AFOS_LLM_TIMEOUT_SECONDS": "100",
+        "AFOS_LLM_ORCHESTRATION_TIMEOUT_SECONDS": "110",
+        "AFOS_LLM_ATTEMPT_DEADLINE_SECONDS": "125",
+    }
+    settings = llm_settings_from_env(env)
+    chat = llm_provider_from_env(env, settings)
+    research, research_settings = research_from_env(env)
+    assert chat.client.timeout == 100
+    assert settings.orchestration_seconds == 110 and settings.deadline_seconds == 125
+    assert settings.max_output_tokens == 1500
+    assert research.provider.client.timeout == research_settings.orchestration_seconds == 45
+    assert research_settings.deadline_seconds == 55
+    default = GenerationSettings(PAID_MODEL)
+    assert default.timeout_seconds == default.orchestration_seconds == 45
+    assert default.deadline_seconds == 55
+    for key, value in [
+        ("AFOS_LLM_TIMEOUT_SECONDS", "101"),
+        ("AFOS_LLM_ORCHESTRATION_TIMEOUT_SECONDS", "99"),
+        ("AFOS_LLM_ATTEMPT_DEADLINE_SECONDS", "110"),
+        ("AFOS_LLM_ATTEMPT_DEADLINE_SECONDS", "126"),
+    ]:
+        assert llm_settings_from_env({**env, key: value}) is None
+
+
+def test_orchestrator_rejects_result_after_provider_swallows_deadline():
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from uuid import uuid4
+
+    from app.services.conversation_orchestrator import ConversationOrchestrator
+    from app.services.llm_provider import LLMResult
+
+    class LateProvider:
+        async def generate(self, messages):
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                return LLMResult("late response", INITIAL_MODEL)
+
+    service = Mock()
+    attempt = SimpleNamespace(
+        attempt_id=uuid4(), model=INITIAL_MODEL, timeout_seconds=0.01,
+        created_at=datetime.now(UTC),
+    )
+    service.claim.return_value = (SimpleNamespace(intent="conversation"), attempt, ())
+    service.finalize.return_value = SimpleNamespace(status="FAILED")
+    service._now.side_effect = lambda: datetime.now(UTC)
+    runner = ConversationOrchestrator(service, LateProvider(), GenerationSettings(INITIAL_MODEL))
+    asyncio.run(runner.generate(*[uuid4() for _ in range(6)]))
+    assert service.finalize.call_args.args[-2] is None
+    assert service.finalize.call_args.args[-1].code == "timeout"
+
+
 def reply(data, status=200):
     return httpx2.Response(
         status,

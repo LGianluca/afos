@@ -134,7 +134,11 @@ def test_concurrent_turn_and_claim_server_guards(setup):
     assert sum(c[1] is not None for c in claims) == 1
 
 
-def test_expiry_crash_recovery_and_late_result_rejected(setup):
+@pytest.mark.parametrize("settings", [SETTINGS, GenerationSettings(
+    "test-model", timeout_seconds=100, orchestration_timeout_seconds=110,
+    attempt_deadline_seconds=125,
+)])
+def test_expiry_crash_recovery_and_late_result_rejected(setup, settings):
     factory, service, scope, _, _ = setup
     turn = service.create_turn(*scope, uuid4(), "saved before crash")
     # Crash before claim: the user message survives and GET recovers the turn.
@@ -144,7 +148,9 @@ def test_expiry_crash_recovery_and_late_result_rejected(setup):
         )
         session.commit()
     assert service.list_turns(*scope).items[0].error_code == "expired"
-    _, first, _ = service.claim(*scope, turn.turn_id, uuid4(), SETTINGS)
+    _, first, _ = service.claim(*scope, turn.turn_id, uuid4(), settings)
+    assert first.timeout_seconds == settings.orchestration_seconds
+    assert (first.deadline_at - first.created_at).total_seconds() == settings.deadline_seconds
     # Crash after provider result but before finalization.
     with factory() as session:
         session.execute(
@@ -152,7 +158,7 @@ def test_expiry_crash_recovery_and_late_result_rejected(setup):
         )
         session.commit()
     assert service.list_turns(*scope).items[0].status == "FAILED"
-    _, second, _ = service.claim(*scope, turn.turn_id, uuid4(), SETTINGS)
+    _, second, _ = service.claim(*scope, turn.turn_id, uuid4(), settings)
     assert first.claim_token != second.claim_token
     with pytest.raises(ProjectConflictError):
         service.finalize(*scope, first, LLMResult("late", "test"), None)

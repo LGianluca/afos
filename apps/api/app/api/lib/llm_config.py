@@ -25,6 +25,14 @@ def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | No
             max_output_tokens=int(environ.get("AFOS_LLM_MAX_OUTPUT_TOKENS", "1500")),
             context_messages=int(environ.get("AFOS_LLM_CONTEXT_MESSAGES", "40")),
             context_characters=int(environ.get("AFOS_LLM_CONTEXT_CHARACTERS", "24000")),
+            orchestration_timeout_seconds=(
+                int(environ["AFOS_LLM_ORCHESTRATION_TIMEOUT_SECONDS"])
+                if "AFOS_LLM_ORCHESTRATION_TIMEOUT_SECONDS" in environ else None
+            ),
+            attempt_deadline_seconds=(
+                int(environ["AFOS_LLM_ATTEMPT_DEADLINE_SECONDS"])
+                if "AFOS_LLM_ATTEMPT_DEADLINE_SECONDS" in environ else None
+            ),
         )
     except (ValueError, TypeError):
         return None

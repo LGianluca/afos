@@ -32,7 +32,7 @@ from app.services.llm_provider import (
             "AFOS_LLM_PROVIDER": "openai",
             "AFOS_LLM_MODEL": "test",
             "OPENAI_API_KEY": "test",
-            "AFOS_LLM_TIMEOUT_SECONDS": "46",
+            "AFOS_LLM_TIMEOUT_SECONDS": "101",
         },
     ],
 )

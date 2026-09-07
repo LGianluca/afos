@@ -60,16 +60,26 @@ class GenerationSettings:
     max_output_tokens: int = 1500
     context_messages: int = 40
     context_characters: int = 24000
+    orchestration_timeout_seconds: int | None = None
+    attempt_deadline_seconds: int | None = None
+
+    @property
+    def orchestration_seconds(self) -> int:
+        return self.orchestration_timeout_seconds or self.timeout_seconds
 
     @property
     def deadline_seconds(self) -> int:
-        return self.timeout_seconds + 10
+        return self.attempt_deadline_seconds or self.orchestration_seconds + 10
 
     def __post_init__(self):
         if (
             not self.model.strip()
             or len(self.model) > 200
-            or not 1 <= self.timeout_seconds <= 45
+            or not 1 <= self.timeout_seconds <= 100
+            or (self.orchestration_timeout_seconds is not None and not
+                self.timeout_seconds <= self.orchestration_timeout_seconds <= 110)
+            or (self.attempt_deadline_seconds is not None and not
+                self.orchestration_seconds < self.attempt_deadline_seconds <= 125)
             or not 16 <= self.max_output_tokens <= 2000
             or not 1 <= self.context_messages <= 100
             or not 8000 <= self.context_characters <= 64000
