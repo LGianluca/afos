@@ -16,6 +16,7 @@ from app.services.llm_provider import (
     LLMMessage,
     LLMProvider,
     LLMResult,
+    ProviderCancelled,
     ProviderFailure,
     bounded_context,
 )
@@ -437,8 +438,16 @@ class ConversationOrchestrator:
                 _validated_research_result(result)
         except ProviderFailure as error:
             failure = error
-        except TimeoutError:
-            failure = ProviderFailure("timeout")
+        except TimeoutError as error:
+            # asyncio.timeout retains its cancellation as the cause. Preserve the
+            # adapter's bounded metadata without suppressing unrelated cancellation.
+            audit = (
+                {**error.__cause__.audit, "error_code": "timeout"}
+                if isinstance(error.__cause__, ProviderCancelled) else None
+            )
+            failure = ProviderFailure(
+                "timeout", audit.get("request_id") if audit else None, audit=audit,
+            )
         except Exception:
             failure = ProviderFailure("provider_error")
         if failure is not None:

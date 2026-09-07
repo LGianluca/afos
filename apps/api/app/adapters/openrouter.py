@@ -18,6 +18,7 @@ from app.services.llm_provider import (
     GenerationSettings,
     LLMMessage,
     LLMResult,
+    ProviderCancelled,
     ProviderFailure,
 )
 from app.services.projects import ProjectValidationError
@@ -197,6 +198,9 @@ class OpenRouterClient:
         meta = {
             "provider": "openrouter",
             "requested_model": self.model,
+            "requested_endpoint": self.endpoint if self.model == PAID_MODEL else None,
+            "response_bytes": 0,
+            "response_complete": False,
             "model": None,
             "upstream_provider": None,
             "request_id": None,
@@ -300,8 +304,10 @@ class OpenRouterClient:
                         data = bytearray()
                         async for chunk in response.aiter_bytes():
                             data.extend(chunk)
+                            meta["response_bytes"] = len(data)
                             if len(data) > MAX_RESPONSE_BYTES:
                                 raise ProviderFailure("invalid_output")
+                        meta["response_complete"] = True
             parsed = json.loads(data, parse_float=Decimal)
             if not isinstance(parsed, dict):
                 raise ProviderFailure("invalid_output")
@@ -371,6 +377,9 @@ class OpenRouterClient:
                 raise ProviderFailure("invalid_output")
             meta["transport_status"] = "SUCCEEDED"
             return message, meta
+        except asyncio.CancelledError:
+            meta["error_code"] = "cancelled"
+            raise ProviderCancelled(meta) from None
         except (TimeoutError, httpx2.TimeoutException):
             # Even the outer deadline must not erase a non-200 status already received.
             status = meta.get("http_status", 200)

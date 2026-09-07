@@ -77,6 +77,82 @@ def client():
     return OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL)
 
 
+def test_outer_timeout_preserves_partial_http_audit_at_finalization(wire):
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from uuid import uuid4
+
+    from app.adapters.openrouter import PAID_MODEL, OpenRouterCallBudget
+    from app.services.conversation_orchestrator import ConversationOrchestrator
+
+    class PartialBody(httpx2.AsyncByteStream):
+        closed = False
+
+        async def __aiter__(self):
+            yield b'{"choices":'
+            await asyncio.Event().wait()
+
+        async def aclose(self):
+            self.closed = True
+
+    calls, replies = wire
+    stream = PartialBody()
+    replies.append(httpx2.Response(200, stream=stream, headers={"x-request-id": "req_partial"}))
+    budget = OpenRouterCallBudget(3, 1)
+    settings = GenerationSettings(PAID_MODEL)
+    provider = OpenRouterLLMProvider("synthetic-openrouter-key", settings, budget=budget)
+    attempt = SimpleNamespace(
+        attempt_id=uuid4(), model=PAID_MODEL, timeout_seconds=0.05,
+        created_at=datetime.now(UTC),
+    )
+    service = Mock()
+    service.claim.return_value = (SimpleNamespace(intent="conversation"), attempt, ())
+    service.finalize.return_value = SimpleNamespace(status="FAILED")
+    service._now.side_effect = lambda: datetime.now(UTC)
+    runner = ConversationOrchestrator(service, provider, settings)
+    result = asyncio.run(runner.generate(*[uuid4() for _ in range(6)]))
+    assert result.status == "FAILED" and len(calls) == 1 and stream.closed
+    failure = service.finalize.call_args.args[-1]
+    assert service.finalize.call_args.args[-2] is None
+    assert failure.code == "timeout" and failure.request_id == "req_partial"
+    assert failure.audit["http_status"] == 200
+    assert failure.audit["requested_endpoint"] == "deepinfra/fp8"
+    assert failure.audit["response_bytes"] == 11
+    assert failure.audit["response_complete"] is False
+    assert failure.audit["error_code"] == "timeout"
+    assert failure.audit["duration_ms"] >= 0
+    assert (budget.requests, budget.searches) == (2, 1)
+    assert "choices" not in json.dumps(failure.audit)
+
+
+def test_external_cancellation_remains_cancellation_with_bounded_audit(wire):
+    from app.services.llm_provider import ProviderCancelled
+
+    async def run():
+        entered = asyncio.Event()
+
+        class WaitingBody(httpx2.AsyncByteStream):
+            async def __aiter__(self):
+                entered.set()
+                await asyncio.Event().wait()
+                yield b"never"
+
+        calls, replies = wire
+        replies.append(httpx2.Response(200, stream=WaitingBody()))
+        task = asyncio.create_task(client().complete([], max_tokens=1500, phase="conversation"))
+        await entered.wait()
+        task.cancel()
+        with pytest.raises(ProviderCancelled) as caught:
+            await task
+        assert task.cancelled() and len(calls) == 1
+        assert caught.value.audit["http_status"] == 200
+        assert caught.value.audit["response_bytes"] == 0
+        assert caught.value.audit["response_complete"] is False
+
+    asyncio.run(run())
+
+
 def reply(data, status=200):
     return httpx2.Response(
         status,

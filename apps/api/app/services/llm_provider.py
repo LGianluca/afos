@@ -1,5 +1,6 @@
 """Small, text-only generation port; no authority to evaluate or invoke tools."""
 
+import asyncio
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -38,6 +39,14 @@ class ProviderFailure(Exception):
         self.request_id = request_id
         self.audit = audit
         super().__init__("generation failed")
+
+
+class ProviderCancelled(asyncio.CancelledError):
+    """Carry bounded diagnostics through cancellation without swallowing it."""
+
+    def __init__(self, audit: dict):
+        self.audit = audit
+        super().__init__("generation cancelled")
 
 
 class LLMProvider(Protocol):
