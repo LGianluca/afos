@@ -1,0 +1,84 @@
+"""Explicit local launcher. Default startup never forwards an inference key."""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATABASE = "postgresql+psycopg://afos_openrouter_dev@127.0.0.1:55439/afos_openrouter_dev"
+MODEL = "deepseek/deepseek-v4-flash"
+
+
+def configuration(path: Path, live: bool = False) -> dict[str, str]:
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or any(not isinstance(v, str) for v in data.values()):
+        raise ValueError("Invalid local configuration")
+    if data.get("AFOS_DATABASE_URL") != DATABASE:
+        raise ValueError("Only the isolated smoke database is allowed")
+    for key in ("AFOS_LLM_MODEL", "AFOS_RESEARCH_MODEL"):
+        if data.get(key) != MODEL:
+            raise ValueError("Only the approved DeepSeek 0423 model is allowed")
+    required = {
+        "AFOS_ENV": "local", "AFOS_RUNTIME_PROFILE": "research",
+        "AFOS_LLM_PROVIDER": "openrouter", "AFOS_RESEARCH_PROVIDER": "openrouter",
+        "AFOS_RESEARCH_TOOL_CALLS": "1", "AFOS_RESEARCH_RESULTS": "3",
+        "AFOS_RESEARCH_SOURCES": "3",
+        "AFOS_OPENROUTER_SMOKE_BUDGET": "5-posts-1-search",
+    }
+    if any(data.get(k) != v for k, v in required.items()):
+        raise ValueError("Unexpected smoke configuration")
+    key_present = bool(data.get("OPENROUTER_API_KEY", "").strip())
+    if live and not key_present:
+        raise ValueError("OpenRouter key absent")
+    if not live:
+        data.pop("OPENROUTER_API_KEY", None)
+    data["AFOS_OPENROUTER_WEB_SEARCH"] = "exa" if live else "disabled"
+    return data
+
+
+def claim_smoke(marker: Path) -> None:
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    with marker.open("x", encoding="utf-8") as output:
+        output.write("Live smoke claimed; do not reset without a new budget agreement.\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["api", "migrate", "bootstrap"])
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--enable-live", action="store_true")
+    args = parser.parse_args()
+    if args.enable_live and args.action != "api":
+        parser.error("--enable-live only applies to api")
+    try:
+        data = configuration(args.config, args.enable_live)
+        if args.enable_live:
+            claim_smoke(ROOT / "artifacts/openrouter-smoke/live-started")
+    except (OSError, ValueError):
+        raise SystemExit(
+            "Local configuration invalid, key absent, or smoke already claimed"
+        ) from None
+    for name in list(os.environ):
+        if name.startswith("AFOS_") or name in {"OPENAI_API_KEY", "OPENROUTER_API_KEY"}:
+            del os.environ[name]
+    os.environ.update(data)
+    sys.path.insert(0, str(ROOT / "apps/api"))
+    os.chdir(ROOT / "apps/api")
+    if args.action == "api":
+        import uvicorn
+        from app.main import create_configured_app
+        uvicorn.run(
+            create_configured_app(data), host="127.0.0.1", port=8000,
+            log_config=str(ROOT / "infra/config/openrouter-logging.json"),
+        )
+    elif args.action == "migrate":
+        from app.cli.migrate import main as migrate
+        raise SystemExit(migrate())
+    else:
+        from app.cli.bootstrap_tenant import main as bootstrap
+        raise SystemExit(bootstrap())
+
+
+if __name__ == "__main__":
+    main()

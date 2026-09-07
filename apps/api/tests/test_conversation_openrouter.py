@@ -354,7 +354,7 @@ def test_configuration_preserves_openai_and_dedicated_key_explicit_free_model():
     for modified in [
         {**base, "OPENROUTER_API_KEY": "", "OPENAI_API_KEY": "must-not-use"},
         {**base, "AFOS_LLM_MODEL": ""},
-        {**base, "AFOS_LLM_MODEL": INITIAL_MODEL.removesuffix(":free")},
+        {**base, "AFOS_LLM_MODEL": "deepseek/unapproved-paid-model"},
         {**base, "AFOS_LLM_MODEL": INITIAL_MODEL + ":online"},
     ]:
         assert llm_settings_from_env(modified) is None
@@ -376,3 +376,71 @@ def test_configuration_preserves_openai_and_dedicated_key_explicit_free_model():
             "AFOS_OPENROUTER_STRUCTURED_OUTPUT": "auto",
         }
     ) == (None, None)
+
+
+def test_paid_model_uses_exact_endpoint_paid_cost_no_reasoning_and_output_cap(wire):
+    from app.adapters.openrouter import PAID_MODEL
+    calls, replies = wire
+    data = completion()
+    data["usage"]["cost"] = "0.000003"
+    replies.append(reply(data))
+    _, meta = asyncio.run(
+        OpenRouterClient("synthetic-openrouter-key", PAID_MODEL).complete(
+            [], max_tokens=6000, phase="comparison",
+        )
+    )
+    assert calls[0]["model"] == PAID_MODEL
+    assert calls[0]["provider"]["only"] == ["deepinfra/fp8"]
+    assert calls[0]["provider"]["allow_fallbacks"] is False
+    assert calls[0]["provider"]["max_price"] == {"prompt": 1, "completion": 1, "request": 0}
+    assert calls[0]["reasoning"] == {"enabled": False, "exclude": True}
+    assert calls[0]["max_tokens"] == 4000
+    assert meta["cost_usd"] == "0.000003"
+    assert meta["input_bytes"] > 0
+
+
+def test_input_limit_includes_schema_and_multibyte_text_before_http(wire):
+    calls, _ = wire
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(client().complete(
+            [{"role": "user", "content": "界" * 34000}], max_tokens=1000, phase="profile",
+        ))
+    assert caught.value.code == "context_limit" and not calls
+
+
+def test_shared_smoke_budget_reserves_failures_and_concurrent_calls(wire):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.adapters.openrouter import OpenRouterCallBudget
+    budget = OpenRouterCallBudget(1, 1)
+    def reserve():
+        try:
+            budget.consume(1)
+            return True
+        except ProviderFailure:
+            return False
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(lambda _: reserve(), range(2))) == [False, True]
+    assert (budget.requests, budget.searches) == (0, 0)
+    calls, replies = wire
+    shared = OpenRouterCallBudget(1, 0)
+    a = client()
+    b = client()
+    a.budget = b.budget = shared
+    replies.append(reply({}, 429))
+    for c in (a, b):
+        with pytest.raises(ProviderFailure):
+            asyncio.run(c.complete([], max_tokens=1000, phase="conversation"))
+    assert len(calls) == 1
+
+
+def test_paid_aliases_and_other_versions_are_not_selected():
+    from app.adapters.openrouter import PAID_MODEL, validate_model
+    assert validate_model(PAID_MODEL) == PAID_MODEL
+    for model in [
+        "~deepseek/deepseek-v4-flash-latest",
+        "deepseek/deepseek-v4-flash-0731",
+        PAID_MODEL + ":online",
+    ]:
+        with pytest.raises(ValueError):
+            validate_model(model)

@@ -202,8 +202,21 @@ def create_app(
 
                         llm_environment = os.environ if llm_environ is None else llm_environ
                         llm_settings = llm_settings_from_env(llm_environment)
-                        provider = llm_provider_from_env(llm_environment, llm_settings)
-                        research_runner, research_settings = research_from_env(llm_environment)
+                        from app.adapters.openrouter import smoke_budget_from_env
+
+                        openrouter_budget = (
+                            smoke_budget_from_env(llm_environment)
+                            if "openrouter" in {
+                                llm_environment.get("AFOS_LLM_PROVIDER", "").strip(),
+                                llm_environment.get("AFOS_RESEARCH_PROVIDER", "").strip(),
+                            } else None
+                        )
+                        provider = llm_provider_from_env(
+                            llm_environment, llm_settings, openrouter_budget=openrouter_budget,
+                        )
+                        research_runner, research_settings = research_from_env(
+                            llm_environment, openrouter_budget=openrouter_budget,
+                        )
                         orchestrator = ConversationOrchestrator(
                             conversation_service, provider, llm_settings,
                             research_runner, research_settings,

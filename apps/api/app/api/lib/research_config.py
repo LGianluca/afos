@@ -19,7 +19,7 @@ OFFICIAL_DOMAINS = {
 }
 
 
-def research_from_env(environ: Mapping[str, str]):
+def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
     provider = environ.get("AFOS_RESEARCH_PROVIDER", "").strip()
     if provider not in {"openai", "openrouter"}:
         return None, None
@@ -66,7 +66,7 @@ def research_from_env(environ: Mapping[str, str]):
             # Paid web tools are not enabled by possession of an inference key.
             if environ.get("AFOS_OPENROUTER_WEB_SEARCH", "disabled") != "exa":
                 return None, None
-            client = OpenRouterClient(key, model, limits.timeout_seconds)
+            client = OpenRouterClient(key, model, limits.timeout_seconds, budget=openrouter_budget)
             research_provider = OpenRouterResearchProvider(
                 client,
                 OpenRouterWebDiscovery(client, True, tuple(OFFICIAL_DOMAINS | domains)),

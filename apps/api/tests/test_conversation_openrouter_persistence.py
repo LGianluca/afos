@@ -18,7 +18,7 @@ from test_conversation_persistence import database  # noqa: F401
 from test_conversation_research import MESSAGE, comparison, profile, source
 
 from alembic import command
-from app.adapters.openrouter import INITIAL_MODEL, OpenRouterLLMProvider
+from app.adapters.openrouter import INITIAL_MODEL, PAID_MODEL, OpenRouterLLMProvider
 from app.api.lib.runtime_state import CONVERSATION_RUNTIME_STATE_KEY
 from app.core.security import session_token_digest
 from app.db.models.conversations import ConversationMessage, ConversationTurnAttempt
@@ -30,7 +30,10 @@ from app.services.llm_provider import GenerationSettings
 from app.services.projects import ProjectConflictError, ProjectNotFoundError
 
 
-def test_configured_app_chat_clarification_research_reload_and_private_audit(setup, wire):  # noqa: F811
+@pytest.mark.parametrize("selected_model", [INITIAL_MODEL, PAID_MODEL])
+def test_configured_app_chat_clarification_research_reload_and_private_audit(  # noqa: F811
+    setup, wire, selected_model,  # noqa: F811
+):
     factory, service, scope, _, actors = setup
     calls, replies = wire
     token = "synthetic-openrouter-login-session-000000000000000000"
@@ -47,12 +50,14 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(set
             "AFOS_DATABASE_URL": os.environ["AFOS_TEST_DATABASE_URL"],
             "AFOS_SESSION_COOKIE_SECURE": "false",
             "AFOS_LLM_PROVIDER": "openrouter",
-            "AFOS_LLM_MODEL": INITIAL_MODEL,
+            "AFOS_LLM_MODEL": selected_model,
             "AFOS_RESEARCH_PROVIDER": "openrouter",
-            "AFOS_RESEARCH_MODEL": INITIAL_MODEL,
+            "AFOS_RESEARCH_MODEL": selected_model,
             "OPENROUTER_API_KEY": "synthetic-openrouter-key",
             "AFOS_OPENROUTER_WEB_SEARCH": "exa",
             "AFOS_RESEARCH_TOOL_CALLS": "1",
+            "AFOS_OPENROUTER_SMOKE_BUDGET": "5-posts-1-search",
+            "AFOS_OPENROUTER_STRUCTURED_OUTPUT": "json_schema",
         }
     )
 
@@ -146,6 +151,13 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(set
         assert len(service.list_messages(*scope).items) == 6
         with pytest.raises(ProjectNotFoundError):
             service.get_report(actors[3], *scope[1:], UUID(research))
+        extra = turn("Oltre il budget", "conversation")
+        denied = http.post(
+            path + f"/turns/{extra}/attempts", json={"idempotency_key": str(uuid4())},
+        )
+        assert denied.status_code == 200 and denied.json()["status"] == "FAILED"
+        assert denied.json()["error_code"] == "unavailable"
+        assert len(calls) == 5
         http.cookies.clear()
         assert http.get(path + f"/turns/{research}/report").status_code == 401
     with factory() as session:
@@ -156,12 +168,12 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(set
                 )
             )
         )
-        assert audits[0]["requested_model"] == INITIAL_MODEL
+        assert audits[0]["requested_model"] == selected_model
         assert (
             audits[0]["cost_usd"] is None and audits[0]["upstream_provider"] == "SyntheticEndpoint"
         )
-        assert len(audits[-1]["calls"]) == 3
-        assert audits[-1]["calls"][1]["web_search_requests"] == 1
+        assert len(audits[-2]["calls"]) == 3
+        assert audits[-2]["calls"][1]["web_search_requests"] == 1
 
 
 def test_invalid_output_persists_usage_and_retry_does_not_duplicate_message(setup, wire):  # noqa: F811

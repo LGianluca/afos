@@ -6,6 +6,7 @@ import logging
 import re
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from threading import Lock
 from time import monotonic
 
 import httpx2
@@ -23,12 +24,17 @@ from app.services.projects import ProjectValidationError
 
 logger = logging.getLogger(__name__)
 INITIAL_MODEL = "deepseek/deepseek-v4-flash:free"
+PAID_MODEL = "deepseek/deepseek-v4-flash"
+PAID_ENDPOINT = "deepinfra/fp8"
+MAX_INPUT_BYTES = 100_000
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 MAX_RESPONSE_BYTES = 1_000_000
 
 
 def validate_model(model: str) -> str:
-    # Explicit free model only: no :online, auto router, fallback list or paid variant.
+    # Preserve free configuration; only this explicitly authorized paid model is admitted.
+    if model == PAID_MODEL:
+        return model
     if not re.fullmatch(r"[a-z0-9_-]+/[a-z0-9._-]+:free", model) or len(model) > 200:
         raise ValueError("invalid free model")
     return model
@@ -48,13 +54,48 @@ def cost(value: object) -> str | None:
         return None
 
 
+class OpenRouterCallBudget:
+    """Optional single-process smoke ceiling, shared by chat and research clients."""
+
+    def __init__(self, requests: int, searches: int):
+        if not 1 <= requests <= 5 or not 0 <= searches <= 1:
+            raise ValueError("invalid smoke budget")
+        self.requests, self.searches = requests, searches
+        self._lock = Lock()
+
+    def consume(self, searches: int) -> None:
+        with self._lock:
+            if self.requests < 1 or searches > self.searches:
+                raise ProviderFailure("unavailable")
+            # Reserve before HTTP, including failures/timeouts; never refund or retry.
+            self.requests -= 1
+            self.searches -= searches
+
+
+def smoke_budget_from_env(environ):
+    value = environ.get("AFOS_OPENROUTER_SMOKE_BUDGET", "")
+    if not value:
+        return None
+    if value != "5-posts-1-search":
+        raise ValueError("invalid smoke budget")
+    return OpenRouterCallBudget(5, 1)
+
+
 class OpenRouterClient:
-    def __init__(self, api_key: str, model: str, timeout: int = 45):
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        timeout: int = 45,
+        *,
+        budget: OpenRouterCallBudget | None = None,
+    ):
         self._key = api_key
         self.model = validate_model(model)
         if type(timeout) is not int or not 1 <= timeout <= 45:
             raise ValueError("invalid timeout")
         self.timeout = timeout
+        self.budget = budget
 
     async def complete(
         self,
@@ -66,6 +107,8 @@ class OpenRouterClient:
         searches: int = 0,
         results: int = 3,
     ):
+        if self.model == PAID_MODEL:
+            max_tokens = min(max_tokens, 4000)
         started = monotonic()
         meta = {
             "provider": "openrouter",
@@ -101,6 +144,13 @@ class OpenRouterClient:
                 {"id": "file-parser", "enabled": False},
             ],
         }
+        if self.model == PAID_MODEL:
+            body["provider"].update(
+                only=[PAID_ENDPOINT],
+                # Integer USD/M ceilings, distinct from the observed endpoint tariff.
+                max_price={"prompt": 1, "completion": 1, "request": 0},
+            )
+            body["reasoning"] = {"enabled": False, "exclude": True}
         if response_format is not None:
             body["response_format"] = response_format
         if searches:
@@ -123,6 +173,14 @@ class OpenRouterClient:
                 tool_choice="required",
                 max_tool_calls=searches,
             )
+        # Bound the complete serialized payload, including trusted schema/tools.
+        payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        input_bytes = len(payload)
+        if input_bytes > MAX_INPUT_BYTES:
+            raise ProviderFailure("context_limit")
+        meta["input_bytes"] = input_bytes
+        if self.budget is not None:
+            self.budget.consume(searches)
         # No tools/tool_choice for ordinary inference: do not require native tool support.
         try:
             async with asyncio.timeout(self.timeout):
@@ -134,10 +192,11 @@ class OpenRouterClient:
                     async with client.stream(
                         "POST",
                         ENDPOINT,
-                        json=body,
+                        content=payload,
                         headers={
                             "Authorization": f"Bearer {self._key}",
                             "Accept": "application/json",
+                            "Content-Type": "application/json",
                             "Accept-Encoding": "identity",
                         },
                     ) as response:
@@ -217,7 +276,12 @@ class OpenRouterClient:
                 and 1 <= meta["web_search_requests"] <= searches
             ):
                 raise ProviderFailure("incomplete_output")
-            if not searches and meta["cost_usd"] is not None and Decimal(meta["cost_usd"]) > 0:
+            if (
+                self.model.endswith(":free")
+                and not searches
+                and meta["cost_usd"] is not None
+                and Decimal(meta["cost_usd"]) > 0
+            ):
                 raise ProviderFailure("invalid_output")
             meta["transport_status"] = "SUCCEEDED"
             return message, meta
@@ -240,9 +304,17 @@ class OpenRouterClient:
 
 
 class OpenRouterLLMProvider:
-    def __init__(self, api_key: str, settings: GenerationSettings):
+    def __init__(
+        self,
+        api_key: str,
+        settings: GenerationSettings,
+        *,
+        budget: OpenRouterCallBudget | None = None,
+    ):
         self.settings = settings
-        self.client = OpenRouterClient(api_key, settings.model, settings.timeout_seconds)
+        self.client = OpenRouterClient(
+            api_key, settings.model, settings.timeout_seconds, budget=budget
+        )
 
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
         message, meta = await self.client.complete(

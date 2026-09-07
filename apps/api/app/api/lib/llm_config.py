@@ -29,13 +29,17 @@ def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | No
         return None
 
 
-def llm_provider_from_env(environ: Mapping[str, str], settings: GenerationSettings | None):
+def llm_provider_from_env(
+    environ: Mapping[str, str], settings: GenerationSettings | None, *, openrouter_budget=None,
+):
     if settings is None:
         return None
     if environ.get("AFOS_LLM_PROVIDER", "").strip() == "openrouter":
         from app.adapters.openrouter import OpenRouterLLMProvider
 
-        return OpenRouterLLMProvider(environ["OPENROUTER_API_KEY"].strip(), settings)
+        return OpenRouterLLMProvider(
+            environ["OPENROUTER_API_KEY"].strip(), settings, budget=openrouter_budget
+        )
     from app.adapters.openai_llm import OpenAILLMProvider
 
     return OpenAILLMProvider(environ["OPENAI_API_KEY"], settings)
