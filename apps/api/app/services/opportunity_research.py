@@ -251,12 +251,24 @@ class ResearchRunner:
             audit.append(meta | {"phase": "profile"})
             require_time()
             user_messages = {m.message_id: m.content for m in messages if m.role == "user"}
-            for fact in profile.facts:
-                if fact.quote not in user_messages.get(fact.message_id, ""):
-                    raise ProviderFailure("invalid_output")
+            for index, fact in enumerate(profile.facts):
+                validation_error = None
+                if fact.message_id not in user_messages:
+                    validation_error = "unknown_user_message"
+                elif fact.quote not in user_messages[fact.message_id]:
+                    validation_error = "quote_not_literal"
                 # Declared values must be literal, not a model's normalized guess.
-                if fact.nature == "USER_DECLARED" and fact.value not in fact.quote:
-                    raise ProviderFailure("invalid_output")
+                elif fact.nature == "USER_DECLARED" and fact.value not in fact.quote:
+                    validation_error = "declared_value_not_literal"
+                if validation_error:
+                    # Only fixed codes, bounded schema field and index; no fact text/quote.
+                    audit[-1].update(
+                        validation_stage="profile_provenance",
+                        validation_error_code=validation_error,
+                        validation_field=fact.field,
+                        validation_fact_index=index,
+                    )
+                    raise ProviderFailure("invalid_output", meta.get("request_id"))
             declared: dict[str, set[str]] = {}
             for fact in profile.facts:
                 if fact.nature == "USER_DECLARED":

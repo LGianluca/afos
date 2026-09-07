@@ -212,6 +212,34 @@ def test_profile_cannot_invent_user_confirmation():
     r.provider.discover.assert_not_awaited()
 
 
+@pytest.mark.parametrize("mutation,reason", [
+    ({"message_id": "untrusted-secret-id"}, "unknown_user_message"),
+    ({"quote": "untrusted-secret-quote"}, "quote_not_literal"),
+    ({"value": "untrusted-secret-value"}, "declared_value_not_literal"),
+])
+def test_profile_provenance_failure_keeps_only_bounded_diagnostics(mutation, reason):
+    r = runner()
+    r.provider.profile.return_value = (
+        Profile(facts=[profile().facts[0].model_copy(update=mutation)]),
+        {"request_id": "synthetic-profile-id", "transport_status": "SUCCEEDED"},
+    )
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(r.generate((MESSAGE,)))
+    failure = caught.value
+    assert failure.code == "invalid_output" and failure.request_id == "synthetic-profile-id"
+    assert failure.audit == {"calls": [{
+        "request_id": "synthetic-profile-id", "transport_status": "SUCCEEDED",
+        "phase": "profile", "validation_stage": "profile_provenance",
+        "validation_error_code": reason, "validation_field": "territory",
+        "validation_fact_index": 0,
+    }]}
+    assert "untrusted-secret" not in json.dumps(failure.audit)
+    r.provider.profile.assert_awaited_once()
+    r.provider.discover.assert_not_awaited()
+    r.reader.read.assert_not_awaited()
+    r.provider.compare.assert_not_awaited()
+
+
 def test_conflicting_user_values_require_clarification():
     r = runner()
     p = profile()

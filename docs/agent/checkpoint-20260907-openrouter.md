@@ -1,5 +1,14 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Primo smoke ricerca fallito — aggiornamento delle 21:34 Europe/Rome
+
+Chat riuscita conservata. Primo Cerca bandi: un solo POST profilo HTTP 200,
+schema valido ma provenienza non conforme; FAILED/invalid_output prima di
+discovery, nessuna ricerca Exa. **Residuo attuale 2 POST / 1 Exa** dopo il grant
+esplicito +2 e il consumo del profilo. Nessun reset o modifica runtime durante
+la diagnosi. [Evidenze per fase, correzione diagnostica e recupero](openrouter-first-research-failure.md).
+Le proposte di budget precedenti sotto sono storiche, non autorizzazioni nuove.
+
 ## Primo smoke chat live riuscito — aggiornamento delle 21:08 Europe/Rome
 
 Questo aggiornamento supera le indicazioni storiche di stato/budget riportate
