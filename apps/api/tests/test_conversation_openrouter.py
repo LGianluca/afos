@@ -381,25 +381,89 @@ def test_configuration_preserves_openai_and_dedicated_key_explicit_free_model():
     ) == (None, None)
 
 
-def test_paid_model_uses_exact_endpoint_paid_cost_no_reasoning_and_output_cap(wire):
+@pytest.mark.parametrize("endpoint", [None, "synthetic/fp8"])
+def test_paid_model_uses_exact_endpoint_paid_cost_no_reasoning_and_output_cap(wire, endpoint):
     from app.adapters.openrouter import PAID_MODEL
     calls, replies = wire
     data = completion()
     data["usage"]["cost"] = "0.000003"
     replies.append(reply(data))
     _, meta = asyncio.run(
-        OpenRouterClient("synthetic-openrouter-key", PAID_MODEL).complete(
+        OpenRouterClient(
+            "synthetic-openrouter-key", PAID_MODEL,
+            **({"endpoint": endpoint} if endpoint else {}),
+        ).complete(
             [], max_tokens=6000, phase="comparison",
         )
     )
     assert calls[0]["model"] == PAID_MODEL
-    assert calls[0]["provider"]["only"] == ["deepinfra/fp8"]
+    assert calls[0]["provider"]["only"] == [endpoint or "deepinfra/fp8"]
     assert calls[0]["provider"]["allow_fallbacks"] is False
     assert calls[0]["provider"]["max_price"] == {"prompt": 1, "completion": 1, "request": 0}
     assert calls[0]["reasoning"] == {"enabled": False, "exclude": True}
     assert calls[0]["max_tokens"] == 4000
     assert meta["cost_usd"] == "0.000003"
     assert meta["input_bytes"] > 0
+
+
+@pytest.mark.parametrize("endpoint", [None, "synthetic/fp8"])
+def test_endpoint_config_reaches_chat_research_and_discovery(wire, endpoint):
+    from app.adapters.openrouter import PAID_MODEL, OpenRouterCallBudget
+
+    env = {
+        "AFOS_LLM_PROVIDER": "openrouter", "AFOS_LLM_MODEL": PAID_MODEL,
+        "AFOS_RESEARCH_PROVIDER": "openrouter", "AFOS_RESEARCH_MODEL": PAID_MODEL,
+        "AFOS_OPENROUTER_WEB_SEARCH": "exa",
+        "OPENROUTER_API_KEY": "synthetic-openrouter-key",
+    }
+    if endpoint is not None:
+        env["AFOS_OPENROUTER_ENDPOINT"] = endpoint
+    budget = OpenRouterCallBudget(3, 1)
+    settings = llm_settings_from_env(env)
+    chat = llm_provider_from_env(env, settings, openrouter_budget=budget)
+    research, _ = research_from_env(env, openrouter_budget=budget)
+    calls, replies = wire
+    for client in (chat.client, research.provider.client, research.provider.discovery.client):
+        assert client.endpoint == (endpoint or "deepinfra/fp8")
+        assert client.budget is budget and client.timeout == 45 and client.model == PAID_MODEL
+        replies.append(reply(completion()))
+        asyncio.run(client.complete([], max_tokens=1500, phase="conversation"))
+    assert len(calls) == 3
+    assert all(call["provider"] == {
+        "only": [endpoint or "deepinfra/fp8"], "allow_fallbacks": False,
+        "require_parameters": True, "max_price": {"prompt": 1, "completion": 1, "request": 0},
+    } for call in calls)
+    assert settings.max_output_tokens == 1500
+    assert (budget.requests, budget.searches) == (0, 1)
+
+
+@pytest.mark.parametrize("endpoint", ["", "a,b", "https://example.com", "a b", "a\nb", "a" * 101])
+def test_invalid_endpoint_disables_openrouter_configuration(endpoint):
+    from app.adapters.openrouter import PAID_MODEL
+
+    env = {
+        "AFOS_LLM_PROVIDER": "openrouter", "AFOS_LLM_MODEL": PAID_MODEL,
+        "AFOS_RESEARCH_PROVIDER": "openrouter", "AFOS_RESEARCH_MODEL": PAID_MODEL,
+        "AFOS_OPENROUTER_WEB_SEARCH": "exa", "AFOS_OPENROUTER_ENDPOINT": endpoint,
+        "OPENROUTER_API_KEY": "synthetic-openrouter-key",
+    }
+    assert llm_settings_from_env(env) is None
+    assert research_from_env(env) == (None, None)
+
+
+def test_endpoint_does_not_change_free_routing_or_openai_configuration(wire):
+    calls, replies = wire
+    replies.append(reply(completion()))
+    asyncio.run(OpenRouterClient(
+        "synthetic-openrouter-key", INITIAL_MODEL, endpoint="synthetic/fp8",
+    ).complete([], max_tokens=1500, phase="conversation"))
+    assert "only" not in calls[0]["provider"]
+    assert calls[0]["provider"]["max_price"] == {"prompt": 0, "completion": 0, "request": 0}
+    env = {
+        "AFOS_LLM_PROVIDER": "openai", "AFOS_LLM_MODEL": "gpt-4.1-mini",
+        "OPENAI_API_KEY": "synthetic", "AFOS_OPENROUTER_ENDPOINT": "invalid url",
+    }
+    assert llm_settings_from_env(env) is not None
 
 
 def test_input_limit_includes_schema_and_multibyte_text_before_http(wire):

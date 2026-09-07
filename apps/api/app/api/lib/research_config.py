@@ -57,7 +57,7 @@ def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
         from app.adapters.research_sources import IsolatedSourceReader
 
         if provider == "openrouter":
-            from app.adapters.openrouter import OpenRouterClient
+            from app.adapters.openrouter import PAID_ENDPOINT, OpenRouterClient
             from app.adapters.openrouter_research import (
                 OpenRouterResearchProvider,
                 OpenRouterWebDiscovery,
@@ -66,7 +66,10 @@ def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
             # Paid web tools are not enabled by possession of an inference key.
             if environ.get("AFOS_OPENROUTER_WEB_SEARCH", "disabled") != "exa":
                 return None, None
-            client = OpenRouterClient(key, model, limits.timeout_seconds, budget=openrouter_budget)
+            client = OpenRouterClient(
+                key, model, limits.timeout_seconds, budget=openrouter_budget,
+                endpoint=environ.get("AFOS_OPENROUTER_ENDPOINT", PAID_ENDPOINT),
+            )
             research_provider = OpenRouterResearchProvider(
                 client,
                 OpenRouterWebDiscovery(client, True, tuple(OFFICIAL_DOMAINS | domains)),

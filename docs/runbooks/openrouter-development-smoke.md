@@ -2,7 +2,8 @@
 
 Aggiornamento autorizzato: DeepSeek V4 Flash **0423 a pagamento**, senza cambiare
 versione o usare altri modelli. Il primo POST live ha restituito HTTP 429 in 504 ms:
-turno fallito e messaggio conservato, nessuna discovery eseguita. Restano 4 POST
+turno fallito e messaggio conservato, nessuna discovery eseguita. Anche il secondo
+tentativo manuale ha restituito 429 (500 ms, DeepInfra). Restano 3 POST
 e 1 ricerca; non azzerare contatori o marker e non ripetere la preparazione live.
 La [diagnosi del tentativo esistente](../agent/openrouter-first-attempt-diagnosis.md)
 riporta credito, routing, correzione diagnostica/UI e condizioni per un singolo
@@ -18,14 +19,32 @@ sotto sono documentazione del setup, non una procedura per ripartire da zero.
 Non usare -0731, vision, latest o :online.
 [Fotografia completa](../../evaluation/openrouter/v0/paid-catalog-observation.json).
 
-Endpoint scelto `deepinfra/fp8`: USD **0.09/M input**, **0.18/M output**,
+Endpoint predefinito `deepinfra/fp8`: USD **0.09/M input**, **0.18/M output**,
 cache read 0.018/M (non assunto nella stima). Context 1048576, max completion 65536.
 Metadata dichiarano max_tokens, tools, tool_choice required, response_format,
 structured_outputs e reasoning. Reasoning non obbligatorio; non è dichiarato
 supports_max_tokens separato. AFOS richiede enabled=false ed exclude=true.
 Supporto dichiarato nel catalogo, da confermare sul reale endpoint nello smoke.
 
-`provider.only` fissa DeepInfra, allow_fallbacks=false, require_parameters=true.
+`AFOS_OPENROUTER_ENDPOINT` seleziona server-side un singolo tag di routing per il
+modello pagato, condiviso da chat, ricerca e discovery. Default `deepinfra/fp8`;
+valori vuoti, URL o liste sono invalidi e disabilitano la capacità. Il tag deve
+essere verificato nel catalogo: la validazione locale controlla solo la sintassi.
+Il routing dei modelli gratuiti resta invariato. `provider.only` contiene soltanto
+il tag configurato, allow_fallbacks=false, require_parameters=true.
+
+Per lo smoke locale è autorizzata la sola configurazione `streamlake/fp8`.
+GET catalogo del 2026-09-07 18:34:31 UTC: HTTP 200, endpoint status 0, nome
+`StreamLake | deepseek/deepseek-v4-flash-20260423`, contesto 1024000 e completion
+384000; supporta reasoning, max_tokens, tools, response_format e structured_outputs.
+Prezzi USD/M: input 0.088606, output 0.177212, cache read 0.0177212.
+Sono disponibilità/capacità dichiarate, non una verifica con inferenza.
+Nessun cambio di modello, timeout, cap token o fallback. Prima di ogni riavvio
+conservare il registro persistente delle prenotazioni: il residuo attuale è
+3 POST e 1 ricerca, non il budget iniziale indicato nell'esempio di setup.
+Il riavvio deve riusare quel registro con lock esclusivo e fallire se manca;
+non eseguire il launcher iniziale per recuperare un turno già esistente.
+
 Modello esplicito configurabile; nessuna sostituzione automatica.
 Il guard free precedente resta per i modelli :free; il modello pagato esatto è
 autorizzato separatamente nel connettore. I cap tariffari della richiesta pagata

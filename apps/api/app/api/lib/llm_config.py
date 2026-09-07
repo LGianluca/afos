@@ -15,9 +15,10 @@ def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | No
     try:
         model = environ.get("AFOS_LLM_MODEL", "").strip()
         if provider == "openrouter":
-            from app.adapters.openrouter import validate_model
+            from app.adapters.openrouter import PAID_ENDPOINT, validate_endpoint, validate_model
 
             validate_model(model)
+            validate_endpoint(environ.get("AFOS_OPENROUTER_ENDPOINT", PAID_ENDPOINT))
         return GenerationSettings(
             model=model,
             timeout_seconds=int(environ.get("AFOS_LLM_TIMEOUT_SECONDS", "45")),
@@ -35,10 +36,11 @@ def llm_provider_from_env(
     if settings is None:
         return None
     if environ.get("AFOS_LLM_PROVIDER", "").strip() == "openrouter":
-        from app.adapters.openrouter import OpenRouterLLMProvider
+        from app.adapters.openrouter import PAID_ENDPOINT, OpenRouterLLMProvider
 
         return OpenRouterLLMProvider(
-            environ["OPENROUTER_API_KEY"].strip(), settings, budget=openrouter_budget
+            environ["OPENROUTER_API_KEY"].strip(), settings, budget=openrouter_budget,
+            endpoint=environ.get("AFOS_OPENROUTER_ENDPOINT", PAID_ENDPOINT),
         )
     from app.adapters.openai_llm import OpenAILLMProvider
 

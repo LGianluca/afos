@@ -113,6 +113,15 @@ def validate_model(model: str) -> str:
     return model
 
 
+def validate_endpoint(endpoint: str) -> str:
+    # A single catalog routing tag, never a URL or a list of fallback providers.
+    if len(endpoint) > 100 or not re.fullmatch(
+        r"[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)?", endpoint
+    ):
+        raise ValueError("invalid OpenRouter endpoint")
+    return endpoint
+
+
 def count(value: object) -> int | None:
     return value if type(value) is int and 0 <= value <= 2_147_483_647 else None
 
@@ -162,9 +171,11 @@ class OpenRouterClient:
         timeout: int = 45,
         *,
         budget: OpenRouterCallBudget | None = None,
+        endpoint: str = PAID_ENDPOINT,
     ):
         self._key = api_key
         self.model = validate_model(model)
+        self.endpoint = validate_endpoint(endpoint)
         if type(timeout) is not int or not 1 <= timeout <= 45:
             raise ValueError("invalid timeout")
         self.timeout = timeout
@@ -219,7 +230,7 @@ class OpenRouterClient:
         }
         if self.model == PAID_MODEL:
             body["provider"].update(
-                only=[PAID_ENDPOINT],
+                only=[self.endpoint],
                 # Integer USD/M ceilings, distinct from the observed endpoint tariff.
                 max_price={"prompt": 1, "completion": 1, "request": 0},
             )
@@ -387,10 +398,11 @@ class OpenRouterLLMProvider:
         settings: GenerationSettings,
         *,
         budget: OpenRouterCallBudget | None = None,
+        endpoint: str = PAID_ENDPOINT,
     ):
         self.settings = settings
         self.client = OpenRouterClient(
-            api_key, settings.model, settings.timeout_seconds, budget=budget
+            api_key, settings.model, settings.timeout_seconds, budget=budget, endpoint=endpoint
         )
 
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
