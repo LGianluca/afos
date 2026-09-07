@@ -1,6 +1,90 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
-## Worktree e base
+## Primo smoke chat live riuscito — aggiornamento delle 21:08 Europe/Rome
+
+Questo aggiornamento supera le indicazioni storiche di stato/budget riportate
+nelle sezioni successive. Verifica in sola lettura: nessuna inferenza, retry,
+ricerca, riavvio o suite eseguita per registrare il checkpoint.
+
+- Versione live `0a5278732c7d84ece308698faf8464c90947c7f3`.
+- Conversazione `2f08b627-5647-428f-b7bc-d4d1a2347d8a`.
+- Nuovo turno `66e301db-5d39-4822-a498-7aa854205c5e`: SUCCEEDED, un tentativo,
+  nessun errore. Tentativo `f8d27d22-df58-4bef-8361-05e6367a4bcc`.
+- Claim 2026-09-07 19:08:10.129182 UTC, finalizzazione 19:08:30.182936 UTC;
+  durata tentativo 20053 ms, connettore 20037 ms, BFF circa 20,1 s, HTTP 200.
+- Risposta assistant `14a5a1a4-ecd5-4d06-8330-743dae4772e2`, sequenza 3,
+  collegata allo stesso turno/tentativo, persistita una sola volta (632 caratteri).
+  Totale conversazione: 2 messaggi user e 1 assistant. Visibilità UI confermata
+  dall'operatore; contenuto non copiato nel checkpoint.
+- Audit e log concordano: endpoint richiesto `streamlake/fp8`, upstream
+  StreamLake, modello `deepseek/deepseek-v4-flash` 0423, response_complete=true,
+  1520 byte risposta; validazione completata prima della persistenza.
+- Usage: 215 token input, 180 output, 0 reasoning. Costo registrato
+  **USD 0,00005094845**. Request ID `gen-1788808090-zbkmlDwFQyhD2YGCyZKA`.
+- Dopo il POST riuscito i log BFF registrano un GET della pagina conversazione
+  e un GET dei turni, senza altri POST attempts. Una sola chiamata provider
+  nei nuovi log, una sola nuova prenotazione nel ledger: reload senza inferenza
+  nell'intervallo osservato. Nessun turno PENDING/RUNNING alla verifica.
+- Turno precedente esaurito e tre tentativi falliti conservati. Registro
+  originale: 4 POST disponibili alla prima ripresa meno 3 prenotazioni;
+  **residuo effettivo 1 POST e 1 ricerca**, nessun reset.
+
+## Prossimo smoke Cerca bandi: preparazione, non autorizzazione all'esecuzione
+
+Il percorso completo nel codice richiede **3 POST OpenRouter e 1 ricerca Exa**:
+
+1. Estrazione profilo: 1 POST, nessuna ricerca.
+2. Discovery: 1 POST con il tool Exa, al massimo 1 uso nel profilo smoke.
+3. Lettura fino a 3 fonti tramite reader isolato: richieste HTTP alle fonti,
+   nessun POST OpenRouter e nessuna ulteriore ricerca Exa.
+4. Confronto/report: 1 POST, nessuna ricerca.
+
+Il confronto richiede fonti leggibili. Se mancano territorio, attività o
+investimento univoci dichiarati dall'utente, il flusso termina dopo il primo
+POST con NEEDS_INFORMATION: non è uno smoke di tutte le fasi. Gli errori
+possono interrompere prima; il budget non viene rimborsato e non ci sono retry
+automatici. Il tool può effettuare query interne non osservabili: il limite
+locale riguarda l'uso Exa dichiarato, non un numero verificato di query interne.
+
+**Budget attuale insufficiente: proposta +2 POST, +0 ricerche**, portando il
+residuo da 1/1 a 3/1 per un unico percorso completo senza retry. La concessione
+va registrata esplicitamente e il meccanismo locale di ledger va adattato per
+conservare le prenotazioni storiche: non cancellare o reinizializzare il file.
+Con il solo POST rimasto si consumerebbe il profilo senza poter fare discovery.
+
+Timeout ricerca ancora invariati: connettore 45 s per chiamata, runner 45 s
+**totali** per profilo + discovery + letture + confronto, orchestratore 45 s,
+deadline 55 s; reader 8 s per fonte in sequenza (massimo 24 s per 3 fonti).
+Il ramo discovery/letture/confronto riserva 2 s dal totale per concludere.
+BFF/browser attuali 140/150 s non estendono questi limiti backend.
+Tre fasi anche soltanto da 20,037 s richiederebbero circa 60,1 s prima delle
+letture: è un esempio basato sulla chat osservata, non una previsione dei tempi
+di ricerca. Il precedente cancelled a circa 45 s rafforza il rischio; il
+profilo ricerca può produrre JSON più lungo (cap pagato 4000 token per fase).
+
+Proposta temporale da approvare prima dello smoke completo, non applicata:
+100 s per POST, 330 s runner ricerca (3×100 + 3×8 + 6 di margine), 340 s
+orchestratore ricerca, 355 s deadline, BFF 370 s e browser 380 s sul percorso
+ricerca. Conservare i tempi chat e il reader a 8 s. Non garantisce completion
+entro il cap: i tempi di ricerca non sono misurati e 4000 token potrebbero
+richiedere più di 100 s. È un limite operativo proposto, non una stima certa.
+
+Non basta impostare AFOS_RESEARCH_TIMEOUT_SECONDS: ResearchLimits rifiuta valori
+oltre 45 e research_config riusa lo stesso valore per client e runner; i limiti
+massimi di orchestratore/deadline e BFF sono oggi 110/125/140. Occorre una
+modifica mirata che separi i budget ricerca e mantenga invariati quelli chat,
+con regressioni offline prima di applicarla. Verificare anche la conservazione
+dell'audit attraverso i timeout interni del ResearchRunner, senza ricostruire
+audit storici. Nessuna di queste modifiche è stata applicata qui.
+
+## Difetto UI registrato per intervento successivo
+
+Gli asterischi `**` del Markdown assistant sono mostrati letteralmente (segnalato
+dall'operatore). `conversationWorkspace.tsx` rende attualmente `<p>{m.content}</p>`
+come testo. Da trattare con una correzione circoscritta del rendering Markdown
+sicuro/accessibile; nessuna modifica UI, dipendenza o redesign in questo checkpoint.
+
+## Worktree e base (storico)
 
 Worktree `C:\Users\lammi\Desktop\Projects\YepaResearch\afos-openrouter-provider-v0`,
 branch `feat/openrouter-provider-v0`, da origin/main aggiornato:
