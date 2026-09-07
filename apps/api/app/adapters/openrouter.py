@@ -6,12 +6,12 @@ import logging
 import re
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from email.utils import format_datetime, parsedate_to_datetime
 from threading import Lock
 from time import monotonic
 
 import httpx2
 
-from app.adapters.openai_llm import safe_identifier
 from app.services.conversations import ConversationService
 from app.services.llm_provider import (
     INSTRUCTIONS,
@@ -29,6 +29,79 @@ PAID_ENDPOINT = "deepinfra/fp8"
 MAX_INPUT_BYTES = 100_000
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 MAX_RESPONSE_BYTES = 1_000_000
+MAX_ERROR_BYTES = 16_384
+
+
+def diagnostic_identifier(value: object, secret: str, *, provider: bool = False) -> str | None:
+    """Reject unbounded/free text, control characters and credential-shaped identifiers."""
+    pattern = r"[A-Za-z0-9][A-Za-z0-9 ./_-]{0,79}" if provider else r"[A-Za-z0-9_.:/-]{1,200}"
+    if not isinstance(value, str) or not re.fullmatch(pattern, value):
+        return None
+    if (secret and secret in value) or re.search(r"(?i)bearer|sk-", value):
+        return None
+    return value
+
+
+def retry_after(value: str | None) -> str | None:
+    """Keep only bounded delta-seconds or a canonical HTTP date, never raw headers."""
+    if value is None or len(value) > 64:
+        return None
+    if re.fullmatch(r"[0-9]{1,10}", value):
+        return str(int(value)) if int(value) <= 2_147_483_647 else None
+    if not re.fullmatch(r"[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9:]{8} GMT", value):
+        return None
+    try:
+        return format_datetime(parsedate_to_datetime(value), usegmt=True)
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def error_metadata(parsed: object, secret: str) -> dict:
+    """Positive field/type allowlist. Messages, raw upstream errors and headers are ignored."""
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("error"), dict):
+        return {}
+    error = parsed["error"]
+    metadata = error.get("metadata")
+    metadata = metadata if isinstance(metadata, dict) else {}
+    result = {}
+    # Numeric protocol codes only: arbitrary provider strings may contain private content.
+    for target, value in (("provider_error_code", error.get("code")),
+                          ("upstream_error_code", metadata.get("provider_code"))):
+        if type(value) is int and 100 <= value <= 599:
+            result[target] = value
+    provider = diagnostic_identifier(metadata.get("provider_name"), secret, provider=True)
+    request_id = diagnostic_identifier(
+        error.get("request_id") or metadata.get("request_id") or parsed.get("id"), secret,
+    )
+    if provider:
+        result["upstream_provider"] = provider
+    if request_id:
+        result["request_id"] = request_id
+    return result
+
+
+async def read_error_metadata(response: httpx2.Response, secret: str) -> dict:
+    """Best effort, bounded by bytes and time; diagnostic failure cannot replace HTTP status."""
+    if response.headers.get("content-encoding", "identity").lower() != "identity":
+        return {}
+    try:
+        async with asyncio.timeout(0.5):
+            data = bytearray()
+            async for chunk in response.aiter_bytes():
+                if len(data) + len(chunk) > MAX_ERROR_BYTES:
+                    return {}
+                data.extend(chunk)
+            return error_metadata(json.loads(data), secret)
+    except (TimeoutError, httpx2.HTTPError, ValueError, RecursionError):
+        return {}
+
+
+def http_failure_code(status: int) -> str:
+    return {
+        400: "unavailable", 401: "unavailable", 402: "unavailable", 403: "unavailable",
+        404: "unavailable", 422: "unavailable", 408: "timeout", 429: "rate_limited",
+        502: "provider_error", 503: "unavailable", 504: "timeout",
+    }.get(status, "provider_error")
 
 
 def validate_model(model: str) -> str:
@@ -200,23 +273,19 @@ class OpenRouterClient:
                             "Accept-Encoding": "identity",
                         },
                     ) as response:
-                        meta["request_id"] = safe_identifier(response.headers.get("x-request-id"))
+                        meta["request_id"] = diagnostic_identifier(
+                            response.headers.get("x-request-id"), self._key,
+                        )
                         meta["http_status"] = response.status_code
+                        hint = retry_after(response.headers.get("retry-after"))
+                        if hint is not None:
+                            meta["retry_after"] = hint
                         if response.status_code != 200:
-                            codes = {
-                                400: "unavailable",
-                                401: "unavailable",
-                                402: "unavailable",
-                                403: "unavailable",
-                                404: "unavailable",
-                                422: "unavailable",
-                                408: "timeout",
-                                429: "rate_limited",
-                                502: "provider_error",
-                                503: "unavailable",
-                                504: "timeout",
-                            }
-                            raise ProviderFailure(codes.get(response.status_code, "provider_error"))
+                            diagnostic = await read_error_metadata(response, self._key)
+                            if meta["request_id"]:
+                                diagnostic.pop("request_id", None)
+                            meta.update(diagnostic)
+                            raise ProviderFailure(http_failure_code(response.status_code))
                         data = bytearray()
                         async for chunk in response.aiter_bytes():
                             data.extend(chunk)
@@ -230,9 +299,11 @@ class OpenRouterClient:
             details = usage.get("completion_tokens_details") or {}
             tools = usage.get("server_tool_use") or {}
             meta.update(
-                model=safe_identifier(parsed.get("model")),
-                upstream_provider=safe_identifier(parsed.get("provider")),
-                request_id=meta["request_id"] or safe_identifier(parsed.get("id")),
+                model=diagnostic_identifier(parsed.get("model"), self._key),
+                upstream_provider=diagnostic_identifier(
+                    parsed.get("provider"), self._key, provider=True,
+                ),
+                request_id=meta["request_id"] or diagnostic_identifier(parsed.get("id"), self._key),
                 input_tokens=count(usage.get("prompt_tokens", usage.get("input_tokens"))),
                 output_tokens=count(usage.get("completion_tokens", usage.get("output_tokens"))),
                 cost_usd=cost(usage.get("cost")),
@@ -244,6 +315,10 @@ class OpenRouterClient:
                 else None,
             )
             if parsed.get("error"):
+                diagnostic = error_metadata(parsed, self._key)
+                if meta["request_id"]:
+                    diagnostic.pop("request_id", None)
+                meta.update(diagnostic)
                 code = parsed["error"].get("code") if isinstance(parsed["error"], dict) else None
                 raise ProviderFailure("rate_limited" if code == 429 else "provider_error")
             # Routers can report the canonical model without the pricing variant.
@@ -286,8 +361,10 @@ class OpenRouterClient:
             meta["transport_status"] = "SUCCEEDED"
             return message, meta
         except (TimeoutError, httpx2.TimeoutException):
-            meta["error_code"] = "timeout"
-            raise ProviderFailure("timeout", meta["request_id"], audit=meta) from None
+            # Even the outer deadline must not erase a non-200 status already received.
+            status = meta.get("http_status", 200)
+            meta["error_code"] = http_failure_code(status) if status != 200 else "timeout"
+            raise ProviderFailure(meta["error_code"], meta["request_id"], audit=meta) from None
         except ProviderFailure as error:
             meta["error_code"] = error.code
             raise ProviderFailure(error.code, meta["request_id"], audit=meta) from None

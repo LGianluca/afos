@@ -1,8 +1,13 @@
 # OpenRouter: un solo smoke locale Windows/PowerShell
 
 Aggiornamento autorizzato: DeepSeek V4 Flash **0423 a pagamento**, senza cambiare
-versione o usare altri modelli. Preparazione locale verificata; nessuna inferenza
-o discovery eseguita. L'avvio live attende chiave e conferma separata del budget.
+versione o usare altri modelli. Il primo POST live ha restituito HTTP 429 in 504 ms:
+turno fallito e messaggio conservato, nessuna discovery eseguita. Restano 4 POST
+e 1 ricerca; non azzerare contatori o marker e non ripetere la preparazione live.
+La [diagnosi del tentativo esistente](../agent/openrouter-first-attempt-diagnosis.md)
+riporta credito, routing, correzione diagnostica/UI e condizioni per un singolo
+retry manuale, che richiede autorizzazione separata. I comandi di avvio iniziale
+sotto sono documentazione del setup, non una procedura per ripartire da zero.
 
 ## Modello e prezzi verificati
 

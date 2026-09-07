@@ -102,7 +102,7 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(  #
                 path + f"/turns/{tid}/attempts", json={"idempotency_key": str(uuid4())}
             )
             assert response.status_code == 200
-            assert response.json()["status"] == "SUCCEEDED"
+            assert response.json()["status"] == "SUCCEEDED", response.json()["error_code"]
             assert "provider_audit" not in response.json()
             return response
 
@@ -247,3 +247,38 @@ def test_provider_audit_migration_preserves_legacy_and_refuses_loss(setup):  # n
         session.commit()
     with pytest.raises(DBAPIError, match="Cannot discard provider audit"):
         command.downgrade(config, "20260907_0010")
+
+
+def test_429_diagnostics_persist_without_duplicate_message_or_budget_refund(setup, wire):  # noqa: F811
+    from app.adapters.openrouter import OpenRouterCallBudget
+    factory, service, scope, _, _ = setup
+    calls, replies = wire
+    budget = OpenRouterCallBudget(5, 1)
+    settings = GenerationSettings(PAID_MODEL)
+    provider = OpenRouterLLMProvider("synthetic-openrouter-key", settings, budget=budget)
+    orchestrator = ConversationOrchestrator(service, provider, settings)
+    message_key, attempt_key = uuid4(), uuid4()
+    turn = service.create_turn(*scope, message_key, "Domanda sintetica")
+    response = reply({"error": {"code": 429, "message": "private error", "metadata": {
+        "provider_name": "DeepInfra", "provider_code": 429, "raw": "private raw"}}}, 429)
+    response.headers["retry-after"] = "60"
+    replies.append(response)
+    failed = asyncio.run(orchestrator.generate(*scope, turn.turn_id, attempt_key))
+    assert failed.status == "FAILED" and failed.error_code == "rate_limited"
+    assert failed.turn_id == turn.turn_id and failed.input_message_id == turn.input_message_id
+    assert failed.attempt_count == 1
+    with factory() as session:
+        row = session.scalar(select(ConversationTurnAttempt))
+        assert row.provider_audit["retry_after"] == "60"
+        assert row.provider_audit["http_status"] == 429
+        assert row.provider_audit["provider_error_code"] == 429
+        assert row.provider_audit["upstream_provider"] == "DeepInfra"
+        assert row.provider_request_id == "req_123"
+        assert "private" not in str(row.provider_audit)
+    assert service.create_turn(*scope, message_key, "Domanda sintetica").turn_id == turn.turn_id
+    assert asyncio.run(orchestrator.generate(*scope, turn.turn_id, attempt_key)) == failed
+    assert service.list_turns(*scope).items[0] == failed
+    with pytest.raises(ProjectConflictError):
+        asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    assert len(calls) == 1 and len(service.list_messages(*scope).items) == 1
+    assert (budget.requests, budget.searches) == (4, 1)

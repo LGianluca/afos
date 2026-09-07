@@ -65,11 +65,29 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const [draft, setDraft] = useState("");
   const [intent, setIntent] = useState<"conversation" | "opportunity_research">(initialTurns.items[0]?.intent ?? "conversation");
   const [phase, setPhase] = useState<"idle" | "sending" | "generating">("idle");
+  const [cooldownNow, setCooldownNow] = useState<number | null>(null);
   const [error, setError] = useState<MutationErrorState | null>(null);
   const busy = useRef(false);
   const pending = useRef<{ key: string; content: string; intent: typeof intent } | null>(null);
   const latest = turns.items[0];
   const active = latest?.status === "RUNNING" || latest?.status === "PENDING";
+  const rateLimited = latest?.status === "FAILED" && latest.error_code === "rate_limited";
+  const cooldownEnd = rateLimited ? Date.parse(latest.updated_at) + 30000 : 0;
+  const cooldownRemaining = rateLimited
+    ? cooldownNow === null || !Number.isFinite(cooldownEnd)
+      ? null : Math.max(0, Math.ceil((cooldownEnd - cooldownNow) / 1000))
+    : 0;
+
+  useEffect(() => {
+    if (!rateLimited) return;
+    // Local clock only: the cooldown never starts a network request or a retry.
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setCooldownNow(now);
+      if (now >= cooldownEnd) clearInterval(timer);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [rateLimited, cooldownEnd]);
 
   async function refresh() {
     const [m, t] = await Promise.all([afosApi.conversations.messages(...scope), afosApi.conversations.turns(...scope)]);
@@ -110,7 +128,7 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   }
 
   async function retry() {
-    if (!latest || busy.current) return;
+    if (!latest || busy.current || cooldownRemaining !== 0) return;
     busy.current = true; setError(null);
     try { await generate(latest); }
     catch (e) { setError(toMutationErrorState(e)); await refresh().catch(() => {}); }
@@ -148,14 +166,21 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
       {(phase === "generating" || latest?.status === "RUNNING") && latest?.intent === "opportunity_research" && <p>Ricerca in corso: profilo, discovery e lettura delle fonti. Il report sarà salvato qui.</p>}
       {intent === "opportunity_research" && !turns.research_available && <p>Ricerca esterna non disponibile. Non è possibile fornire una ricerca aggiornata; i report salvati restano consultabili.</p>}
       {phase === "sending" && "Invio del messaggio…"}
-      {(phase === "generating" || latest?.status === "RUNNING") && "Messaggio salvato. Risposta in corso…"}
+      {(phase === "generating" || latest?.status === "RUNNING") && "Messaggio salvato. Generazione in corso…"}
       {phase === "idle" && latest?.status === "PENDING" && "Messaggio salvato. Avvia la risposta per continuare."}
-      {phase === "idle" && latest?.status === "FAILED" && "Il messaggio è salvato, ma la risposta non è stata completata."}
+      {phase === "idle" && latest?.status === "FAILED" && <p>
+        {rateLimited ? "Generazione fallita per una limitazione del provider." : "Generazione fallita."}
+        {" Il messaggio è conservato. Non ci sarà un nuovo tentativo automatico."}
+      </p>}
       {intent === "conversation" && !turns.generation_available && <p>La generazione è temporaneamente indisponibile. La cronologia resta accessibile.</p>}
-      {latest?.error_code === "rate_limited" && <p>Attendi almeno 30 secondi prima di riprovare.</p>}
+      {phase === "idle" && rateLimited && canRetry && <p>
+        {cooldownRemaining === null ? "Verifica del cooldown locale…"
+          : cooldownRemaining > 0 ? `Retry manuale disponibile tra ${cooldownRemaining} secondi (cooldown locale). Attendere non avvia una risposta.`
+          : "Cooldown locale terminato: puoi riprovare manualmente sullo stesso messaggio. La disponibilità del provider non è garantita."}
+      </p>}
       {latest?.attempt_count === 3 && latest.status === "FAILED" && <p>Tentativi esauriti. Puoi scrivere un nuovo messaggio.</p>}
     </div>
-    {canRetry && <button disabled={phase !== "idle" || !retryAvailable} onClick={() => void retry()}>
+    {canRetry && <button disabled={phase !== "idle" || !retryAvailable || cooldownRemaining !== 0} onClick={() => void retry()}>
       {latest.status === "PENDING" ? copy.conversation.startResponse : copy.conversation.retryResponse}
     </button>}
     <MutationAlert error={error} />

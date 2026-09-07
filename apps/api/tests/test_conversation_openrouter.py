@@ -47,6 +47,9 @@ def completion(content="Risposta sintetica", *, searches=None, annotations=None,
 
 @pytest.fixture
 def wire(monkeypatch):
+    # Resolve the SDK's lazy HTTP subclasses before replacing the shared httpx2 client.
+    from openai import AsyncOpenAI  # noqa: F401
+
     calls = []
     replies = []
     original = httpx2.AsyncClient
@@ -444,3 +447,87 @@ def test_paid_aliases_and_other_versions_are_not_selected():
     ]:
         with pytest.raises(ValueError):
             validate_model(model)
+
+
+@pytest.mark.parametrize("status", [429, 503, 200])
+def test_error_diagnostic_allowlist_request_id_precedence_and_retry_after(wire, caplog, status):
+    calls, replies = wire
+    caplog.set_level("INFO", logger="app.adapters.openrouter")
+    data = {"id": "body_id", "error": {"code": 429, "message": "private prompt",
+        "metadata": {"provider_name": "DeepInfra", "provider_code": 429,
+            "request_id": "upstream_id", "raw": "private secret",
+            "headers": {"Authorization": "Bearer synthetic-openrouter-key"}}}}
+    response = reply(data, status)
+    response.headers["retry-after"] = "60"
+    response.headers["set-cookie"] = "private cookie"
+    replies.append(response)
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(client().complete([], max_tokens=500, phase="conversation"))
+    audit = caught.value.audit
+    assert audit["http_status"] == status
+    assert audit["provider_error_code"] == audit["upstream_error_code"] == 429
+    assert audit["upstream_provider"] == "DeepInfra"
+    assert audit["request_id"] == caught.value.request_id == "req_123"
+    assert audit["retry_after"] == "60"
+    assert len(json.dumps(audit)) < 2000
+    assert not any(x in json.dumps(audit) + caplog.text for x in [
+        "private", "Authorization", "set-cookie", "synthetic-openrouter-key"])
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("mode", ["malformed", "oversized", "nested", "compressed",
+                                 "unsafe", "missing_header", "read_error", "slow"])
+def test_error_body_is_optional_bounded_and_cannot_mask_429(wire, mode):
+    calls, replies = wire
+    data = {"error": {"code": 429, "metadata": {"request_id": "body_request"}}}
+    response = reply(data, 429)
+    if mode == "malformed":
+        response = httpx2.Response(429, content=b"not json")
+    elif mode == "oversized":
+        response = httpx2.Response(429, content=b"x" * 16385)
+    elif mode == "nested":
+        response = httpx2.Response(429, content=b"[" * 1200 + b"]" * 1200)
+    elif mode == "compressed":
+        response.headers["content-encoding"] = "gzip"
+    elif mode == "unsafe":
+        response = reply({"error": {"code": "private prompt", "metadata": {
+            "provider_name": "synthetic-openrouter-key", "request_id": "sk-secret",
+            "provider_code": True}}}, 429)
+        response.headers["x-request-id"] = "synthetic-openrouter-key"
+        response.headers["retry-after"] = "private secret"
+    elif mode == "missing_header":
+        del response.headers["x-request-id"]
+    elif mode in {"read_error", "slow"}:
+        class Stream(httpx2.AsyncByteStream):
+            async def __aiter__(self):
+                if mode == "slow":
+                    await asyncio.sleep(5)
+                raise httpx2.ReadError("private error")
+                yield b""  # pragma: no cover
+        response = httpx2.Response(429, stream=Stream())
+    replies.append(response)
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(client().complete([], max_tokens=500, phase="conversation"))
+    assert caught.value.code == "rate_limited"
+    audit = caught.value.audit
+    assert audit["http_status"] == 429 and audit["duration_ms"] < 2000
+    if mode == "missing_header":
+        assert caught.value.request_id == "body_request"
+    if mode == "unsafe":
+        assert audit["request_id"] is None
+        assert not any(
+            k in audit for k in ["provider_error_code", "upstream_error_code", "retry_after"]
+        )
+        assert "synthetic-openrouter-key" not in json.dumps(audit)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("00060", "60"), ("Mon, 07 Sep 2026 18:00:00 GMT", "Mon, 07 Sep 2026 18:00:00 GMT"),
+    (None, None), ("-1", None), ("1.5", None), ("99999999999", None),
+    ("1\r\nAuthorization: secret", None), ("x" * 65, None),
+    ("Mon, 99 Sep 2026 18:00:00 GMT", None),
+])
+def test_retry_after_only_accepts_bounded_standard_values(value, expected):
+    from app.adapters.openrouter import retry_after
+    assert retry_after(value) == expected
