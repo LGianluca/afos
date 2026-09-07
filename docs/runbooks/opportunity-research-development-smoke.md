@@ -110,7 +110,7 @@ Configurazione nativa verificata sui loader e sulle CLI:
 | --- | --- |
 | API e CLI DB | `AFOS_DATABASE_URL_FILE` verso file esterno protetto, oppure URL iniettato in `AFOS_DATABASE_URL`; usare una sola modalità |
 | Migrazione | `AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0010` |
-| Primo bootstrap | `AFOS_BOOTSTRAP_ADMIN_EMAIL=afos-smoke@example.test`, `AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME=Operatore sintetico`, `AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE` esterno, `AFOS_BOOTSTRAP_ORGANIZATION_NAME=Impresa sintetica smoke`, `AFOS_BOOTSTRAP_WORKSPACE_NAME=Ricerca sintetica` |
+| Primo bootstrap | `AFOS_BOOTSTRAP_ADMIN_EMAIL=afos-smoke@example.com`, `AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME=Operatore sintetico`, `AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE` esterno, `AFOS_BOOTSTRAP_ORGANIZATION_NAME=Impresa sintetica smoke`, `AFOS_BOOTSTRAP_WORKSPACE_NAME=Ricerca sintetica` |
 | API locale | `AFOS_ENV=local`, `AFOS_RUNTIME_PROFILE=research`, `AFOS_SESSION_COOKIE_SECURE=false`; entrambe le variabili registry assenti |
 | Chat, dopo accordo | `AFOS_LLM_PROVIDER=openai`, `AFOS_LLM_MODEL` da definire, `OPENAI_API_KEY` iniettata nel solo server |
 | Ricerca, dopo accordo | `AFOS_RESEARCH_PROVIDER=openai`, `AFOS_RESEARCH_MODEL` da definire, stessa chiave server; `AFOS_RESEARCH_TOOL_CALLS=1`, `AFOS_RESEARCH_RESULTS=3`, `AFOS_RESEARCH_SOURCES=3` |
@@ -120,6 +120,8 @@ API 8000/web localhost:3000 sono compatibili con i default locali di allowed ori
 e trusted hosts. Gli altri limiti possono restare assenti: valgono i default finiti,
 incluso timeout complessivo 45 s. Non serve configurare storage o un Rule Pack.
 Il bootstrap serve solo sul database sintetico nuovo e non crea sessioni di login.
+La policy email accetta l'esempio `example.com` senza controllo DNS e rifiuta `.test`;
+verificato offline con `normalize_email`, senza creazione account o invio email.
 
 Iniettare chiave e URL dal gestore di segreti nel terminale API; usare file protetti
 esterni a Git per le variabili che supportano `_FILE`. `OPENAI_API_KEY_FILE` non è

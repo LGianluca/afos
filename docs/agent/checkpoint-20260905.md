@@ -1,4 +1,85 @@
-# Checkpoint AFOS — 2026-09-05
+# Checkpoint aggiornato — revisione e integrazione #73, 2026-09-07
+
+Rilevazione post-merge: 2026-09-07T11:33:03Z (Europe/Rome: 13:33:03).
+Questo aggiornamento supera lo stato operativo della fotografia storica sottostante.
+Opportunity Research v0 è implementata, revisionata e integrata; smoke live pendente.
+
+## Ripresa effettiva
+
+- Worktree conservato: `C:\Users\lammi\Desktop\Projects\YepaResearch\afos-opportunity-research-v0`.
+- Branch conservato: `feat/opportunity-research-v0`, upstream omonimo su origin.
+- [PR #73](https://github.com/LGianluca/afos/pull/73): MERGED con merge commit,
+  il 2026-09-07T11:32:34Z, senza bypass o cancellazione branch.
+- HEAD applicativo verificato: `724b67c71c94d64d3e49cb874deedeb24bc3e5a1`.
+- Merge/main remoto: `e3c626051c85250d1c1ad2d16a9c87b0510c6664`.
+- Primo parent: `269329233f26a60c714e1d1b46acb55f4703e842`; secondo parent:
+  esattamente l'HEAD verificato sopra.
+- Tree approvato e tree integrato identici:
+  `dd779b8b069eb36457885a08c75ec6b349940c62`; confronto Git senza differenze.
+
+Il commit di questo aggiornamento è esclusivamente documentale, successivo al merge,
+sul branch conservato: checkpoint e correzione email dell'esempio smoke. Non cambia
+il codice integrato né fa parte del tree approvato della #73. Recuperarne lo SHA con
+`git log -1 --format=%H -- docs/agent/checkpoint-20260905.md`.
+Pubblicazione sullo stesso upstream, senza nuova PR o ulteriore merge su main.
+Il riferimento locale `main` resta arretrato: non è stato spostato né usato come checkout.
+Gli altri sette worktree restano sui riferimenti della fotografia storica.
+PR #70 non integrata né modificata in questa attività.
+
+## Revisione, correzione e gate
+
+Revisione sostanziale di isolamento e autorizzazione tenant/progetto/conversazione,
+report/fonti, vincoli/migration, DNS/IP fissato/TLS/redirect/limiti HTML-PDF,
+separazione dati esterni e tool, provenienza citazioni, fatti/inferenze/stati temporali,
+profilo senza registry con gate deterministici chiusi, claim/idempotenza/concorrenza,
+timeout/risultati tardivi/retry, UoW separate dalle chiamate esterne, riapertura GET,
+conservazione/cascade e verifiche esistenti. Nessuna assertion indebolita.
+
+Blocco corretto rispetto a `59f3a00`: testo esterno NUL accettato dal report ma
+rifiutato da JSONB al salvataggio poteva lasciare il turno RUNNING. Validazione
+ricorsiva di testo e chiavi report/audit prima della finalizzazione, compreso UTF-8
+non valido. Regresso coperto con PostgreSQL: FAILED senza artefatti e retry esplicito.
+Aggiunta anche verifica upgrade con turno legacy, vincolo report e downgrade non
+distruttivo. 41 test mirati ricerca/generazione e 10 di contratto/HTTP passati;
+Ruff e diff verdi. Database sintetico locale arrestato; nessuna full suite duplicata.
+
+[CI candidata 34114348273](https://github.com/LGianluca/afos/actions/runs/34114348273):
+SUCCESS sull'esatto HEAD `724b67c71c94d64d3e49cb874deedeb24bc3e5a1`.
+API: 3654 passati, 2 skip, zero errori/fallimenti (JUnit 3656 casi), 28m29s.
+Skip: registry autorevole esterno non configurato e ramo senza primitive dir-fd
+non applicabile al runner Linux. Ruff/harness verdi. Web: typecheck, build, BFF,
+mutations e Playwright verdi, 2m00s. Nessuna review bloccante al controllo pre-merge.
+Main risultava non protetta nella Branch API; endpoint rules non disponibile per
+il piano GitHub (403). Merge ordinario con `--match-head-commit`, nessun `--admin`.
+
+[CI automatica push su main 34117155466](https://github.com/LGianluca/afos/actions/runs/34117155466):
+**IN_PROGRESS**, sul merge `e3c626051c85250d1c1ad2d16a9c87b0510c6664`, alla rilevazione
+indicata. È uno stato osservato, non un esito verde. Non rilanciata né attesa con
+polling continuo. Il gate pre-merge verde è quello distinto del candidato sopra.
+
+## Prossimo passo e impedimenti
+
+Seguire il [runbook ricerca aggiornato](../runbooks/opportunity-research-development-smoke.md),
+sezione «Prossimo smoke dopo la revisione #73»: variabili effettive, file esterni,
+bootstrap sintetico, comandi API/web e percorso manuale chat → ricerca → fonti →
+report → reload senza rigenerazione. L'esempio bootstrap usa `afos-smoke@example.com`:
+verificato offline; `.test` è rifiutato dalla policy email.
+
+Budget proposto, ancora da concordare: 5 richieste Responses, 1 web_search,
+3 fonti, zero retry; fino a 12 GET con redirect e 15 MB. Non è un budget monetario
+automaticamente imposto da AFOS. Provider/modelli, accesso account, configurazione
+esterna e tetto monetario saranno definiti nel prossimo passaggio, senza mostrare
+segreti. Nessuna credenziale è stata richiesta, letta o configurata per lo smoke.
+
+Nessun blocco applicativo residuo individuato. Lo smoke live resta da autorizzare
+nei costi ed eseguire: i test offline non provano qualità semantica, accesso live o
+latenza entro 45 s. Citazioni letterali non certificano interpretazione normativa;
+no OCR/JS; archiviazione conserva i dati, nessun TTL o eliminazione backup implementati.
+**Zero chiamate a pagamento, nessun deploy, intervento VPS o nuova funzionalità.**
+
+---
+
+# Fotografia storica — 2026-09-05 (superata dall'aggiornamento sopra)
 
 Rilevazione: 2026-09-05T19:19:31Z (Europe/Rome: 21:19:31).
 Sviluppo fermato per oggi. Opportunity Research non implementata.
