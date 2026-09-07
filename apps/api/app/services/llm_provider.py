@@ -77,9 +77,9 @@ class GenerationSettings:
             or len(self.model) > 200
             or not 1 <= self.timeout_seconds <= 100
             or (self.orchestration_timeout_seconds is not None and not
-                self.timeout_seconds <= self.orchestration_timeout_seconds <= 110)
+                self.timeout_seconds <= self.orchestration_timeout_seconds <= 340)
             or (self.attempt_deadline_seconds is not None and not
-                self.orchestration_seconds < self.attempt_deadline_seconds <= 125)
+                self.orchestration_seconds < self.attempt_deadline_seconds <= 355)
             or not 16 <= self.max_output_tokens <= 2000
             or not 1 <= self.context_messages <= 100
             or not 8000 <= self.context_characters <= 64000

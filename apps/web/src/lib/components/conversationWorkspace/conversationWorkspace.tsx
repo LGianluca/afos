@@ -105,7 +105,7 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
 
   async function generate(turn: TurnRead) {
     setPhase("generating");
-    const result = await afosApi.conversations.generate(...scope, turn.turn_id, crypto.randomUUID());
+    const result = await afosApi.conversations.generate(...scope, turn.turn_id, crypto.randomUUID(), turn.intent);
     setTurns((current) => ({ ...current, items: [result, ...current.items.filter((t) => t.turn_id !== result.turn_id)] }));
     await refresh();
   }

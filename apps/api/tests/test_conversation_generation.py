@@ -134,7 +134,10 @@ def test_concurrent_turn_and_claim_server_guards(setup):
     assert sum(c[1] is not None for c in claims) == 1
 
 
-@pytest.mark.parametrize("settings", [SETTINGS, GenerationSettings(
+@pytest.mark.parametrize("settings", [SETTINGS, pytest.param(GenerationSettings(
+    "test-model", timeout_seconds=100, orchestration_timeout_seconds=340,
+    attempt_deadline_seconds=355,
+), id="research-355"), GenerationSettings(
     "test-model", timeout_seconds=100, orchestration_timeout_seconds=110,
     attempt_deadline_seconds=125,
 )])

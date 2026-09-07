@@ -31,8 +31,9 @@ from app.services.projects import ProjectConflictError, ProjectNotFoundError
 
 
 @pytest.mark.parametrize("selected_model", [INITIAL_MODEL, PAID_MODEL])
+@pytest.mark.parametrize("research_seconds", [45, 330])
 def test_configured_app_chat_clarification_research_reload_and_private_audit(  # noqa: F811
-    setup, wire, selected_model,  # noqa: F811
+    setup, wire, selected_model, research_seconds,  # noqa: F811
 ):
     factory, service, scope, _, actors = setup
     calls, replies = wire
@@ -56,6 +57,14 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(  #
             "OPENROUTER_API_KEY": "synthetic-openrouter-key",
             "AFOS_OPENROUTER_WEB_SEARCH": "exa",
             "AFOS_RESEARCH_TOOL_CALLS": "1",
+            "AFOS_RESEARCH_TIMEOUT_SECONDS": str(research_seconds),
+            "AFOS_RESEARCH_PROVIDER_TIMEOUT_SECONDS": "100" if research_seconds == 330 else "45",
+            "AFOS_RESEARCH_ORCHESTRATION_TIMEOUT_SECONDS": (
+                "340" if research_seconds == 330 else "45"
+            ),
+            "AFOS_RESEARCH_ATTEMPT_DEADLINE_SECONDS": (
+                "355" if research_seconds == 330 else "55"
+            ),
             "AFOS_OPENROUTER_SMOKE_BUDGET": "5-posts-1-search",
             "AFOS_OPENROUTER_STRUCTURED_OUTPUT": "json_schema",
         }

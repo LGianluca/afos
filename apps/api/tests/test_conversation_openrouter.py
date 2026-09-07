@@ -184,6 +184,34 @@ def test_chat_timeouts_are_separate_from_research_and_defaults():
         assert llm_settings_from_env({**env, key: value}) is None
 
 
+def test_full_research_timeouts_do_not_change_chat():
+    from app.adapters.openrouter import PAID_MODEL
+
+    env = {
+        "AFOS_LLM_PROVIDER": "openrouter", "AFOS_LLM_MODEL": PAID_MODEL,
+        "AFOS_RESEARCH_PROVIDER": "openrouter", "AFOS_RESEARCH_MODEL": PAID_MODEL,
+        "OPENROUTER_API_KEY": "synthetic", "AFOS_OPENROUTER_WEB_SEARCH": "exa",
+        "AFOS_LLM_TIMEOUT_SECONDS": "100", "AFOS_LLM_ORCHESTRATION_TIMEOUT_SECONDS": "110",
+        "AFOS_LLM_ATTEMPT_DEADLINE_SECONDS": "125", "AFOS_RESEARCH_TIMEOUT_SECONDS": "330",
+        "AFOS_RESEARCH_PROVIDER_TIMEOUT_SECONDS": "100",
+        "AFOS_RESEARCH_ORCHESTRATION_TIMEOUT_SECONDS": "340",
+        "AFOS_RESEARCH_ATTEMPT_DEADLINE_SECONDS": "355",
+    }
+    research, settings = research_from_env(env)
+    assert research.limits.timeout_seconds == 330
+    assert research.provider.client.timeout == research.provider.discovery.client.timeout == 100
+    assert settings.orchestration_seconds == 340 and settings.deadline_seconds == 355
+    chat = llm_settings_from_env(env)
+    assert (chat.timeout_seconds, chat.orchestration_seconds, chat.deadline_seconds) == (
+        100, 110, 125,
+    )
+    for key, value in [("AFOS_RESEARCH_TIMEOUT_SECONDS", "331"),
+                       ("AFOS_RESEARCH_ORCHESTRATION_TIMEOUT_SECONDS", "329"),
+                       ("AFOS_RESEARCH_ATTEMPT_DEADLINE_SECONDS", "340"),
+                       ("AFOS_RESEARCH_PROVIDER_TIMEOUT_SECONDS", "101")]:
+        assert research_from_env({**env, key: value}) == (None, None)
+
+
 def test_orchestrator_rejects_result_after_provider_swallows_deadline():
     from datetime import UTC, datetime
     from types import SimpleNamespace

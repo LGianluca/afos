@@ -13,7 +13,7 @@ from typing import Annotated, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.services.llm_provider import LLMMessage, LLMResult, ProviderFailure
+from app.services.llm_provider import LLMMessage, LLMResult, ProviderCancelled, ProviderFailure
 
 Text = Annotated[str, Field(min_length=1, max_length=1600)]
 URL = Annotated[str, Field(min_length=1, max_length=2048)]
@@ -177,7 +177,7 @@ class ResearchLimits:
     source_seconds: int = 8
 
     def __post_init__(self):
-        maxima = (45, 3, 30, 5, 5_000_000, 20, 60000, 10)
+        maxima = (330, 3, 30, 5, 5_000_000, 20, 60000, 10)
         if any(
             type(v) is not int or not 1 <= v <= m
             for v, m in zip(self.__dict__.values(), maxima, strict=True)
@@ -218,13 +218,25 @@ class ResearchRunner:
             if error.audit:
                 audit.append(error.audit)
             raise ProviderFailure(error.code, error.request_id, audit={"calls": audit}) from None
-        except TimeoutError:
+        except asyncio.CancelledError as error:
+            if isinstance(error, ProviderCancelled):
+                audit.append(error.audit)
+            raise ProviderCancelled({"calls": audit}) from None
+        except TimeoutError as error:
+            if isinstance(error.__cause__, ProviderCancelled):
+                audit.append(error.__cause__.audit)
             raise ProviderFailure("timeout", audit={"calls": audit}) from None
         except (ValueError, TypeError):
             raise ProviderFailure("invalid_output", audit={"calls": audit}) from None
 
     async def _generate(self, messages: tuple[LLMMessage, ...], audit: list[dict]) -> LLMResult:
         started = datetime.now(UTC)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.limits.timeout_seconds
+
+        def require_time(until=deadline):
+            if loop.time() >= until:
+                raise TimeoutError
         sources: list[Source] = []
         hits: list[SearchHit] = []
         opportunities: list[Opportunity] = []
@@ -234,9 +246,10 @@ class ResearchRunner:
             "Stati e pertinenza sono interpretazioni LLM da verificare sulle evidenze, "
             "non esiti del Rule Engine.",
         ]
-        async with asyncio.timeout(self.limits.timeout_seconds):
+        async with asyncio.timeout_at(deadline):
             profile, meta = await self.provider.profile(messages)
             audit.append(meta | {"phase": "profile"})
+            require_time()
             user_messages = {m.message_id: m.content for m in messages if m.role == "user"}
             for fact in profile.facts:
                 if fact.quote not in user_messages.get(fact.message_id, ""):
@@ -254,21 +267,19 @@ class ResearchRunner:
             if not missing:
                 # Reserve time to persist a useful partial result before the chat deadline.
                 try:
-                    async with asyncio.timeout(
-                        max(
-                            1,
-                            self.limits.timeout_seconds
-                            - (datetime.now(UTC) - started).total_seconds()
-                            - 2,
-                        )
-                    ):
+                    phase_deadline = deadline - 2
+                    require_time(phase_deadline)
+                    async with asyncio.timeout_at(phase_deadline):
                         hits, meta = await self.provider.discover(profile, self.limits)
                         audit.append(meta | {"phase": "discovery"})
+                        require_time(phase_deadline)
                         hits = hits[: self.limits.results]
                         for hit in hits[: self.limits.sources]:
+                            require_time(phase_deadline)
                             source = await self.reader.read(
                                 hit, f"s{len(sources) + 1}", self.limits
                             )
+                            require_time(phase_deadline)
                             remaining = self.limits.text_characters - sum(
                                 len(p.text) for s in sources for p in s.passages
                             )
@@ -291,17 +302,24 @@ class ResearchRunner:
                         if hits and not readable:
                             raise ProviderFailure("incomplete_output")
                         if readable:
+                            require_time(phase_deadline)
                             comparison, meta = await self.provider.compare(profile, sources)
                             audit.append(meta | {"phase": "comparison"})
+                            require_time(phase_deadline)
                             opportunities = comparison.opportunities
                 except (TimeoutError, ProviderFailure) as error:
+                    failure_audit = (
+                        error.audit if isinstance(error, ProviderFailure) else
+                        error.__cause__.audit if isinstance(error.__cause__, ProviderCancelled)
+                        else None
+                    )
                     if not any(s.passages for s in sources):
                         raise ProviderFailure(
                             "timeout" if isinstance(error, TimeoutError) else error.code,
-                            audit=error.audit if isinstance(error, ProviderFailure) else None,
+                            audit=failure_audit,
                         ) from None
-                    if isinstance(error, ProviderFailure) and error.audit:
-                        audit.append(error.audit)
+                    if failure_audit:
+                        audit.append(failure_audit)
                     status = "PARTIAL"
                     limitations.append(
                         "Confronto non completato: sono disponibili solo le fonti acquisite."
@@ -313,6 +331,7 @@ class ResearchRunner:
                         "Nessun risultato nelle fonti consultate: "
                         "non prova l’assenza di opportunità."
                     )
+        require_time()
         report = ResearchReport(
             status=status,
             profile=profile,
@@ -340,6 +359,7 @@ class ResearchRunner:
                 )
             )
         )
+        require_time()
         return LLMResult(
             content,
             self.provider.model,

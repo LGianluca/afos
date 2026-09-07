@@ -53,6 +53,79 @@ def profile():
     )
 
 
+def test_shared_deadline_is_not_renewed_after_profile_and_keeps_cancelled_audit():
+    from app.services.llm_provider import ProviderCancelled
+
+    provider, reader = AsyncMock(), AsyncMock()
+
+    async def extract(messages):
+        await asyncio.sleep(0.6)
+        return profile(), {"request_id": "profile-id"}
+
+    async def discover(*args):
+        try:
+            await asyncio.sleep(0.6)
+        except asyncio.CancelledError:
+            raise ProviderCancelled({"request_id": "discovery-id", "http_status": 200}) from None
+        raise AssertionError("discovery incorrectly received a renewed budget")
+
+    provider.profile.side_effect = extract
+    provider.discover.side_effect = discover
+    runner = ResearchRunner(provider, reader, ResearchLimits(timeout_seconds=3))
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(runner.generate((MESSAGE,)))
+    assert caught.value.code == "timeout"
+    assert [a["request_id"] for a in caught.value.audit["calls"]] == ["profile-id", "discovery-id"]
+    reader.read.assert_not_called()
+    provider.compare.assert_not_called()
+
+
+def test_external_research_cancellation_preserves_previous_and_active_phase_audit():
+    from app.services.llm_provider import ProviderCancelled
+
+    async def run():
+        entered = asyncio.Event()
+        provider, reader = AsyncMock(), AsyncMock()
+        provider.profile.return_value = (profile(), {"request_id": "profile-id"})
+
+        async def discover(*args):
+            entered.set()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                raise ProviderCancelled({"request_id": "active-id", "http_status": 200}) from None
+
+        provider.discover.side_effect = discover
+        runner = ResearchRunner(provider, reader, ResearchLimits())
+        task = asyncio.create_task(runner.generate((MESSAGE,)))
+        await entered.wait()
+        task.cancel()
+        with pytest.raises(ProviderCancelled) as caught:
+            await task
+        assert task.cancelled()
+        assert [a["request_id"] for a in caught.value.audit["calls"]] == ["profile-id", "active-id"]
+        provider.compare.assert_not_called()
+
+    asyncio.run(run())
+
+
+def test_late_profile_cannot_start_discovery_after_swallowing_cancellation():
+    provider, reader = AsyncMock(), AsyncMock()
+
+    async def extract(messages):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            return profile(), {"request_id": "late-profile"}
+
+    provider.profile.side_effect = extract
+    runner = ResearchRunner(provider, reader, ResearchLimits(timeout_seconds=1))
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(runner.generate((MESSAGE,)))
+    assert caught.value.code == "timeout"
+    provider.discover.assert_not_called()
+
+
 def source(index=0, source_id="s1"):
     fixture = FIXTURES["sources"][index]
     assert sha256(fixture["text"].encode()).hexdigest() == fixture["sha256"]

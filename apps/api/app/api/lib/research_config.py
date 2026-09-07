@@ -37,7 +37,20 @@ def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
                 for field, default in ResearchLimits().__dict__.items()
             }
         )
-        settings = GenerationSettings(model=model, timeout_seconds=limits.timeout_seconds)
+        provider_timeout = int(environ.get(
+            "AFOS_RESEARCH_PROVIDER_TIMEOUT_SECONDS", str(min(limits.timeout_seconds, 45)),
+        ))
+        settings = GenerationSettings(
+            model=model, timeout_seconds=provider_timeout,
+            orchestration_timeout_seconds=int(environ.get(
+                "AFOS_RESEARCH_ORCHESTRATION_TIMEOUT_SECONDS", str(limits.timeout_seconds),
+            )),
+            attempt_deadline_seconds=int(environ.get(
+                "AFOS_RESEARCH_ATTEMPT_DEADLINE_SECONDS", str(limits.timeout_seconds + 10),
+            )),
+        )
+        if not provider_timeout <= limits.timeout_seconds <= settings.orchestration_seconds:
+            return None, None
         domains = json.loads(environ.get("AFOS_RESEARCH_OFFICIAL_DOMAINS_JSON", "{}"))
         if (
             not isinstance(domains, dict)
@@ -67,7 +80,7 @@ def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
             if environ.get("AFOS_OPENROUTER_WEB_SEARCH", "disabled") != "exa":
                 return None, None
             client = OpenRouterClient(
-                key, model, limits.timeout_seconds, budget=openrouter_budget,
+                key, model, provider_timeout, budget=openrouter_budget,
                 endpoint=environ.get("AFOS_OPENROUTER_ENDPOINT", PAID_ENDPOINT),
             )
             research_provider = OpenRouterResearchProvider(
@@ -77,7 +90,7 @@ def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
             )
         else:
             research_provider = OpenAIResearchProvider(
-                key, model, timeout=limits.timeout_seconds,
+                key, model, timeout=provider_timeout,
                 official_domains=tuple(OFFICIAL_DOMAINS | domains),
             )
         return ResearchRunner(

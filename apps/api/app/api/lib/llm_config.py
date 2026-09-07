@@ -19,7 +19,7 @@ def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | No
 
             validate_model(model)
             validate_endpoint(environ.get("AFOS_OPENROUTER_ENDPOINT", PAID_ENDPOINT))
-        return GenerationSettings(
+        settings = GenerationSettings(
             model=model,
             timeout_seconds=int(environ.get("AFOS_LLM_TIMEOUT_SECONDS", "45")),
             max_output_tokens=int(environ.get("AFOS_LLM_MAX_OUTPUT_TOKENS", "1500")),
@@ -34,6 +34,9 @@ def llm_settings_from_env(environ: Mapping[str, str]) -> GenerationSettings | No
                 if "AFOS_LLM_ATTEMPT_DEADLINE_SECONDS" in environ else None
             ),
         )
+        if settings.orchestration_seconds > 110 or settings.deadline_seconds > 125:
+            return None
+        return settings
     except (ValueError, TypeError):
         return None
 
