@@ -1,5 +1,14 @@
 # Preparazione autorizzata Cerca bandi
 
+Aggiornamento successivo al primo fallimento: autorizzato un secondo evento
+distinto **+1 POST / +0 Exa**, dal residuo 2/1 a 3/1, per un unico retry manuale
+sul turno ricerca esistente. Conservare il precedente grant +2 e tutte le
+prenotazioni. `grant_one_post` registra il secondo evento una sola volta;
+riavvio e replay non concedono altri POST. Versione da applicare include
+diagnostica 6f99186 e prompt v0.2/fixture 8dd0cdb. Nessun reset del turno.
+Il budget monetario operativo USD 0,10 resta invariato e non garantito da AFOS.
+Il resto di questa procedura descrive la preparazione iniziale dello smoke.
+
 Include il checkpoint documentale ddb7a20. Il primo smoke chat riuscito e i
 precedenti tentativi restano registrati; nessun reset di database o conversazioni.
 
