@@ -14,7 +14,8 @@ Il primo MVP è intenzionalmente circoscritto:
 ## Roadmap operativa
 
 La ricerca documentata delle opportunità è il prossimo valore operativo, anche senza Rule Pack.
-Vedi [roadmap aggiornata](docs/roadmap.md) e [contratto proposto](docs/agent/opportunity-research-v0-report.md).
+Vedi [roadmap aggiornata](docs/roadmap.md), [contratto implementato](docs/architecture/adr-opportunity-research-v0.md)
+e [configurazione/smoke ricerca](docs/runbooks/opportunity-research-development-smoke.md).
 Rule Engine e dossier governato restano sviluppi successivi del percorso conversazionale.
 
 ## Stato

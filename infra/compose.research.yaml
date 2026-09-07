@@ -1,0 +1,37 @@
+# Standalone LOCAL DEVELOPMENT stack. Does not include the governed Compose stack.
+# Requires an already-provisioned, dedicated PostgreSQL database reachable from Docker.
+# Run with --project-directory .; configuration file must remain outside Git.
+name: afos-research-development
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    env_file:
+      - ${AFOS_RESEARCH_ENV_FILE:?External development configuration file is required}
+    environment:
+      AFOS_RUNTIME_PROFILE: research
+    command: ["python", "-m", "uvicorn", "app.main:create_configured_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["127.0.0.1:8010:8000"]
+    init: true
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    mem_limit: 768m
+    cpus: "1.0"
+    pids_limit: 64
+    networks: [research-backend, research-egress]
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/Web.Dockerfile
+    environment:
+      AFOS_API_BASE_URL: http://api:8000
+    ports: ["127.0.0.1:3010:3000"]
+    init: true
+    networks: [research-backend]
+networks:
+  research-backend:
+    internal: true
+  research-egress: {}

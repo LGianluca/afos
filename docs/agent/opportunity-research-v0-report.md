@@ -1,8 +1,52 @@
 # Passaggio alla ricerca documentata delle opportunità v0
 
-Data di revisione: 2026-09-05. Stato: contratto proposto, nessun connettore implementato.
-Questo report raccoglie revisione #72, preparazione smoke e proposta del prossimo blocco.
+Aggiornamento: 2026-09-07. Opportunity Research v0 implementata per revisione sul
+branch `feat/opportunity-research-v0`, a partire dal checkpoint `a2baa16`.
+Il contratto e le decisioni effettive sono nell'[ADR](../architecture/adr-opportunity-research-v0.md);
+configurazione e smoke nel [runbook ricerca](../runbooks/opportunity-research-development-smoke.md).
+Le sezioni dal titolo “Revisione e integrazione #72” in poi conservano la proposta
+storica del 2026-09-05: i dettagli divergenti sono superati dall'ADR implementato.
 La roadmap operativa è in [docs/roadmap.md](../roadmap.md).
+
+## Consegna Opportunity Research v0
+
+Percorso chat completo: scelta ricerca, profilo dai messaggi user con citazioni
+letterali/provenienza, richieste di dati mancanti, discovery Responses sostituibile,
+lettura HTTPS HTML/PDF testuali, confronto con evidenze verificate, report riapribile.
+La ricerca indisponibile non viene sostituita dalla memoria del modello.
+Il report `afos.opportunity-research/v0` è salvato atomicamente con assistant e turno
+SUCCEEDED; replay/reload non generano. Un nuovo invio crea un nuovo turno/report.
+
+Migration `20260907_0010`, intent nel fingerprint, endpoint report tenant-scoped,
+stati NEEDS_INFORMATION/COMPLETED/PARTIAL, fonti non leggibili e conflitti espliciti.
+Il profilo server research permette registry assenti senza cambiare i gate governati.
+Sorgenti in un processo interrompibile, DNS e redirect validati, IP fissato al socket,
+TLS sull'hostname; nessuna credenziale dell'app inoltrata. pypdf 6.17.0 è l'unica
+nuova dipendenza runtime, aggiunta anche al lock container.
+
+Scelte rispetto alla proposta: una sola discovery SDK (massimo tre tool call hosted),
+report JSONB sul turno esistente invece di tabella aggiuntiva; niente documenti originali
+archiviati, solo estratti limitati. Conservazione senza TTL: archiviazione progetto
+mantiene cronologia; nessun endpoint di cancellazione nuovo. Audit massimo 64 KiB,
+report applicativo massimo 128 KiB. Timeout unico 45 s compatibile con claim/BFF.
+
+Verifiche locali: 990 test passati nei domini conversations/runtime/boundaries/identity/projects,
+7 skip per primitive secure dir-fd non disponibili su Windows. Revisione successiva
+di profilo/limiti/migration: 115 test mirati passati su un nuovo database sintetico,
+incluso parsing PDF in processo con limite memoria; ulteriore caso mirato di retry
+dopo ricerca non configurata passato. PostgreSQL locale 17.2; il gate CI
+usa PostgreSQL 16.14. Build/typecheck con Node 22, BFF e mutations passati;
+Playwright sintetico copre chiarimenti, report parziale, citazioni, reload e desktop/mobile.
+La suite API completa è riservata alla CI della PR, senza duplicazione locale.
+Esito CI sull'esatto SHA candidato riportato nella PR e nella consegna finale,
+senza incorporare uno SHA autoreferenziale in questo documento.
+
+Limiti da collaudare: accesso account/modello a web_search e structured outputs,
+qualità semantica delle citazioni e interpretazione temporale, copertura della mappa
+di enti ufficiali e latenza entro 45 s. Nessun OCR/JavaScript, catalogo universale,
+esito deterministico, export o dossier obbligatorio. Contesto limitato: vecchi dati
+fuori dal suffisso possono richiedere nuova conferma.
+**Smoke provider reale non eseguito; nessuna alpha live dichiarata.**
 
 ## Revisione e integrazione #72
 
