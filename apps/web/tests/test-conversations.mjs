@@ -13,6 +13,8 @@ const now = "2026-09-05T12:00:00Z";
 const project = { project_id: id(3), organization_id: id(1), workspace_id: id(2), display_name: "Progetto sintetico", status: "ACTIVE", created_at: now, updated_at: now, created_by_user_id: id(4) };
 const conversation = { ...project, conversation_id: id(5) };
 const messages = [];
+const turnHistory = [];
+const reports = new Map();
 let turn;
 let sends = 0;
 let generations = 0;
@@ -41,13 +43,15 @@ const backend = createServer(async (req, res) => {
   if (path.endsWith("/conversations")) return reply(req.method === "POST" ? conversation : pageOf([conversation]));
   if (path.endsWith(`/conversations/${id(5)}`)) return reply(conversation);
   if (path.endsWith("/messages")) return reply(pageOf(messages));
-  if (path.endsWith("/turns") && req.method === "GET") return reply({ ...pageOf(turn ? [turn] : []), generation_available: true });
+  if (path.endsWith("/report")) return reply(reports.get(path.split("/").at(-2)) ?? {}, reports.has(path.split("/").at(-2)) ? 200 : 404);
+  if (path.endsWith("/turns") && req.method === "GET") return reply({ ...pageOf(turnHistory), generation_available: true, research_available: true });
   if (path.endsWith("/turns") && req.method === "POST") {
     sendKeys.push(payload.idempotency_key);
     if (failSend) { failSend = false; return reply({ message: "synthetic failure" }, 503); }
     sends++;
-    messages.push({ message_id: id(6), conversation_id: id(5), sequence: 1, role: "user", content: payload.content, created_at: now, created_by_user_id: id(4) });
-    turn = { turn_id: id(7), conversation_id: id(5), input_message_id: id(6), input_sequence: 1, status: "PENDING", attempt_count: 0, created_at: now, updated_at: now, deadline_at: "2099-01-01T00:00:00Z", error_code: null };
+    messages.push({ message_id: id(10 * sends + 6), conversation_id: id(5), sequence: messages.length + 1, role: "user", content: payload.content, created_at: now, created_by_user_id: id(4) });
+    turn = { turn_id: id(10 * sends + 7), conversation_id: id(5), input_message_id: id(10 * sends + 6), input_sequence: messages.length, intent: payload.intent ?? "conversation", report_available: false, status: "PENDING", attempt_count: 0, created_at: now, updated_at: now, deadline_at: "2099-01-01T00:00:00Z", error_code: null };
+    turnHistory.unshift(turn);
     return reply(turn, 201);
   }
   if (path.endsWith("/attempts")) {
@@ -57,7 +61,21 @@ const backend = createServer(async (req, res) => {
     turn.attempt_count++;
     turn.status = generations === 1 ? "FAILED" : "SUCCEEDED";
     turn.error_code = generations === 1 ? "timeout" : null;
-    if (generations > 1) messages.push({ message_id: id(8), conversation_id: id(5), sequence: 2, role: "assistant", content: "Risposta sintetica per il test UI. Non è una valutazione di ammissibilità.", created_at: now, created_by_user_id: null });
+    if (turn.intent === "opportunity_research") {
+      const missing = sends === 2;
+      turn.report_available = true;
+      reports.set(turn.turn_id, {
+        schema_version: "afos.opportunity-research/v0", status: missing ? "NEEDS_INFORMATION" : "PARTIAL",
+        profile: { facts: [] }, started_at: now, finished_at: now,
+        missing_information: missing ? ["In quale regione si trova l’investimento?"] : [],
+        opportunities: missing ? [] : [{ temporal_status: "OPEN", questions: ["Verificare dimensione azienda."], claims: [
+          { field: "measure", text: "Voucher sintetico UI", nature: "SOURCE_FACT", evidence: [{ source_id: "s1", anchor: "page:1", quote: "Domande aperte per PMI." }] },
+        ] }],
+        hits: [], sources: missing ? [] : [{ source_id: "s1", title: "Avviso sintetico", status: "PARTIAL", requested_url: "https://authority.example/voucher", final_url: "https://authority.example/voucher", acquired_at: now, official_basis: "Ente sintetico", limitation: "Allegato non acquisito.", passages: [{ anchor: "page:1", text: "Domande aperte per PMI. <script>window.injected=true</script>" }] }],
+        limitations: ["Copertura sintetica limitata."], notice: "Ricerca assistita, non ammissibilità deterministica.",
+      });
+    }
+    if (generations > 1) messages.push({ message_id: id(10 * sends + 8), conversation_id: id(5), sequence: messages.length + 1, role: "assistant", content: turn.intent === "opportunity_research" ? "Report sintetico salvato." : "Risposta sintetica per il test UI. Non è una valutazione di ammissibilità.", created_at: now, created_by_user_id: null });
     return reply(turn);
   }
   reply({}, 404);
@@ -107,6 +125,23 @@ try {
   await page.reload();
   await page.getByText("Risposta sintetica per il test UI.", { exact: false }).waitFor();
   assert.equal(generations, 2, "reload must not generate");
+  await page.getByLabel("Attività", { exact: true }).selectOption("opportunity_research");
+  await page.getByLabel("Messaggio", { exact: true }).fill("Cerco bandi per la mia azienda.");
+  await page.getByRole("button", { name: "Invia messaggio", exact: true }).click();
+  await page.getByText("In quale regione si trova l’investimento?", { exact: true }).waitFor();
+  await page.reload();
+  assert.equal(await page.getByLabel("Attività", { exact: true }).inputValue(), "opportunity_research");
+  await page.getByLabel("Messaggio", { exact: true }).fill("Piemonte, PMI manifatturiera, investimento software.");
+  await page.getByRole("button", { name: "Invia messaggio", exact: true }).click();
+  await page.getByRole("heading", { name: "Voucher sintetico UI", exact: true }).waitFor();
+  assert.equal(generations, 4);
+  await page.reload();
+  await page.getByRole("heading", { name: "Voucher sintetico UI", exact: true }).waitFor();
+  assert.equal(generations, 4, "research reload must not call provider");
+  await page.getByRole("link", { name: "Fonte s1, page:1" }).click();
+  assert.equal(await page.evaluate(() => window.injected), undefined);
+  assert.equal(await page.getByRole("region", { name: "Report ricerca opportunità" }).count(), 2);
+  assert.ok(await page.getByLabel("Attività", { exact: true }).evaluate(el => el.getBoundingClientRect().height >= 44), "select text must not be clipped by global input height");
   const artifacts = new URL("../../../artifacts/conversation-ui/", import.meta.url);
   await mkdir(artifacts, { recursive: true });
   await page.screenshot({ path: new URL("desktop.png", artifacts).pathname.replace(/^\/(\w:)/, "$1"), fullPage: true });
@@ -119,7 +154,7 @@ try {
   await page.getByRole("link", { name: "Progetto e conversazioni", exact: false }).click();
   await page.getByRole("link", { name: "Conversazione del", exact: false }).click();
   await page.getByText("Risposta sintetica per il test UI.", { exact: false }).waitFor();
-  console.log("Conversation UI: creation, send failure, stable retry key, persisted failure, reload, explicit retry, project resume, desktop/mobile passed. Synthetic backend only.");
+  console.log("Conversation UI: creation, retry, research intent, missing profile, persistent partial report, citations, reload without generation, project resume, desktop/mobile passed. Synthetic backend only.");
 } catch (error) { console.error(output); throw error; } finally {
   await browser?.close();
   next?.kill();

@@ -9,6 +9,7 @@ import { MutationAlert } from "@/lib/components/mutationAlert/mutationAlert";
 import type { ConversationRead, MessageRead, Page, TurnList, TurnRead } from "@/lib/types/api/conversations.types";
 import { copy } from "@/lib/i18n";
 import styles from "./conversationWorkspace.module.scss";
+import { ResearchArtifact } from "./researchReport";
 
 type Scope = { organizationId: string; workspaceId: string };
 
@@ -62,10 +63,11 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const [messages, setMessages] = useState(initialMessages);
   const [turns, setTurns] = useState(initialTurns);
   const [draft, setDraft] = useState("");
+  const [intent, setIntent] = useState<"conversation" | "opportunity_research">(initialTurns.items[0]?.intent ?? "conversation");
   const [phase, setPhase] = useState<"idle" | "sending" | "generating">("idle");
   const [error, setError] = useState<MutationErrorState | null>(null);
   const busy = useRef(false);
-  const pending = useRef<{ key: string; content: string } | null>(null);
+  const pending = useRef<{ key: string; content: string; intent: typeof intent } | null>(null);
   const latest = turns.items[0];
   const active = latest?.status === "RUNNING" || latest?.status === "PENDING";
 
@@ -94,9 +96,9 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
     event.preventDefault();
     if (busy.current || !draft.trim() || (active && !pending.current)) return;
     busy.current = true; setPhase("sending"); setError(null);
-    pending.current ??= { key: crypto.randomUUID(), content: draft };
+    pending.current ??= { key: crypto.randomUUID(), content: draft, intent };
     try {
-      const turn = await afosApi.conversations.send(...scope, pending.current.key, pending.current.content);
+      const turn = await afosApi.conversations.send(...scope, pending.current.key, pending.current.content, pending.current.intent);
       pending.current = null; setDraft("");
       await refresh();
       await generate(turn);
@@ -116,6 +118,8 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   }
 
   const canRetry = latest && (latest.status === "FAILED" || latest.status === "PENDING") && latest.attempt_count < 3;
+  const available = intent === "opportunity_research" ? turns.research_available : turns.generation_available;
+  const retryAvailable = latest?.intent === "opportunity_research" ? turns.research_available : turns.generation_available;
   return <section className={styles.workspace} aria-labelledby="conversation-title">
     <header><Link href={`/projects/${conversation.project_id}`}>← Progetto e conversazioni</Link>
       <h1 id="conversation-title">{copy.conversation.title}</h1>
@@ -133,25 +137,40 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
         } catch (e) { setError(toMutationErrorState(e)); }
       }}>Carica messaggi successivi</button>}
     </div>
+    {turns.items.filter(t => t.report_available).slice().reverse().map(t => <ResearchArtifact key={t.turn_id} scope={scope} turnId={t.turn_id} />)}
+    {turns.next_cursor && <button disabled={phase !== "idle"} onClick={async () => {
+      try {
+        const next = await afosApi.conversations.turns(...scope, turns.next_cursor!);
+        setTurns(current => ({ ...next, items: [...current.items, ...next.items] }));
+      } catch (e) { setError(toMutationErrorState(e)); }
+    }}>Ricerche e turni precedenti</button>}
     <div role="status">
+      {(phase === "generating" || latest?.status === "RUNNING") && latest?.intent === "opportunity_research" && <p>Ricerca in corso: profilo, discovery e lettura delle fonti. Il report sarà salvato qui.</p>}
+      {intent === "opportunity_research" && !turns.research_available && <p>Ricerca esterna non disponibile. Non è possibile fornire una ricerca aggiornata; i report salvati restano consultabili.</p>}
       {phase === "sending" && "Invio del messaggio…"}
       {(phase === "generating" || latest?.status === "RUNNING") && "Messaggio salvato. Risposta in corso…"}
       {phase === "idle" && latest?.status === "PENDING" && "Messaggio salvato. Avvia la risposta per continuare."}
       {phase === "idle" && latest?.status === "FAILED" && "Il messaggio è salvato, ma la risposta non è stata completata."}
-      {!turns.generation_available && <p>La generazione è temporaneamente indisponibile. La cronologia resta accessibile.</p>}
+      {intent === "conversation" && !turns.generation_available && <p>La generazione è temporaneamente indisponibile. La cronologia resta accessibile.</p>}
       {latest?.error_code === "rate_limited" && <p>Attendi almeno 30 secondi prima di riprovare.</p>}
       {latest?.attempt_count === 3 && latest.status === "FAILED" && <p>Tentativi esauriti. Puoi scrivere un nuovo messaggio.</p>}
     </div>
-    {canRetry && <button disabled={phase !== "idle" || !turns.generation_available} onClick={() => void retry()}>
+    {canRetry && <button disabled={phase !== "idle" || !retryAvailable} onClick={() => void retry()}>
       {latest.status === "PENDING" ? copy.conversation.startResponse : copy.conversation.retryResponse}
     </button>}
     <MutationAlert error={error} />
     {pending.current && error && <p>Invio non confermato. Riprova invio recupera lo stesso messaggio senza duplicarlo.</p>}
     <form className={styles.composer} onSubmit={send}>
+      <label htmlFor="conversation-intent">Attività</label>
+      <select id="conversation-intent" value={intent} disabled={phase !== "idle" || Boolean(pending.current)} onChange={e => setIntent(e.target.value as typeof intent)}>
+        <option value="conversation">Conversazione</option>
+        <option value="opportunity_research">Cerca bandi e opportunità</option>
+      </select>
+      {intent === "opportunity_research" && <p>Descrivi azienda e investimento. Riutilizzo le informazioni della conversazione e chiedo solo quelle necessarie. Ogni invio avvia una nuova ricerca.</p>}
       <label htmlFor="conversation-message">Messaggio</label>
       <textarea id="conversation-message" value={draft} maxLength={8000} rows={4} required
         disabled={phase !== "idle" || Boolean(pending.current)} onChange={(e) => setDraft(e.target.value)} />
-      <button type="submit" disabled={phase !== "idle" || !draft.trim() || (Boolean(active) && !pending.current) || !turns.generation_available}>
+      <button type="submit" disabled={phase !== "idle" || !draft.trim() || (Boolean(active) && !pending.current) || !available}>
         {pending.current ? copy.conversation.retrySend : copy.conversation.send}
       </button>
     </form>
