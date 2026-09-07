@@ -1,0 +1,141 @@
+"""Fixtures from the saved synthetic input, never reconstructed live model output."""
+import asyncio
+import json
+from hashlib import sha256
+from pathlib import Path
+from unittest.mock import AsyncMock
+
+import pytest
+from pydantic import ValidationError
+from test_conversation_openrouter import completion, reply, wire  # noqa: F401
+
+from app.adapters.openrouter import PAID_MODEL, OpenRouterClient
+from app.adapters.openrouter_research import OpenRouterResearchProvider, OpenRouterWebDiscovery
+from app.services.llm_provider import LLMMessage, ProviderFailure
+from app.services.opportunity_research import Profile, ResearchLimits, ResearchRunner
+
+FIXTURE = json.loads((Path(__file__).parents[3] / (
+    "evaluation/opportunity-research/v0/synthetic-smoke-profile.json"
+)).read_text(encoding="utf-8"))
+MESSAGE = LLMMessage("user", FIXTURE["content"], FIXTURE["message_id"])
+VALUES = {
+    "territory": "Torino, Piemonte, Italia",
+    "activity": "Impresa manifatturiera ipotetica che produce componenti meccanici",
+    "size": "piccola impresa, con 12 addetti",
+    "investment": "acquisto e implementazione di un sistema ERP e formazione del personale "
+                  "al suo utilizzo",
+    "amount": "40.000 EUR",
+    "timing": "gennaio 2027",
+}
+
+
+def facts():
+    return [{"field": field, "value": value, "quote": value,
+             "nature": "USER_DECLARED", "message_id": MESSAGE.message_id}
+            for field, value in VALUES.items()]
+
+
+def run_profile(rows, messages=(MESSAGE,)):
+    provider, reader = AsyncMock(), AsyncMock()
+    provider.model = PAID_MODEL
+    provider.profile.return_value = (Profile(facts=rows), {"request_id": "offline-fixture"})
+    # Stop at the discovery boundary: no HTTP, no fabricated real search results.
+    provider.discover.return_value = ([], {})
+    runner = ResearchRunner(provider, reader, ResearchLimits())
+    return runner, provider
+
+
+def test_literal_synthetic_profile_passes_actual_runner():
+    assert sha256(MESSAGE.content.encode()).hexdigest() == FIXTURE["content_sha256"]
+    runner, provider = run_profile(facts())
+    result = asyncio.run(runner.generate((MESSAGE,)))
+    assert result.research_report["profile"]["facts"] == facts()
+    assert result.research_report["missing_information"] == []
+    provider.discover.assert_awaited_once()
+
+
+@pytest.mark.parametrize("field,normalized", [
+    ("amount", "40000 EUR"), ("amount", "40.000 €"),
+    ("timing", "2027-01"), ("timing", "1 gennaio 2027"),
+    ("size", "PMI"), ("size", "small enterprise"),
+    ("territory", "Turin, Piedmont, Italy"), ("territory", "Torino (Piemonte)"),
+])
+def test_normalized_declared_values_remain_rejected(field, normalized):
+    rows = facts()
+    next(row for row in rows if row["field"] == field)["value"] = normalized
+    runner, provider = run_profile(rows)
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(runner.generate((MESSAGE,)))
+    assert caught.value.audit["calls"][0]["validation_error_code"] == "declared_value_not_literal"
+    provider.discover.assert_not_awaited()
+
+
+@pytest.mark.parametrize("mutation,reason", [
+    ({"message_id": "0"}, "unknown_user_message"),
+    ({"message_id": "assistant-only"}, "unknown_user_message"),
+    ({"quote": "Torino … Italia"}, "quote_not_literal"),
+    ({"quote": "Torino,  Piemonte, Italia"}, "quote_not_literal"),
+    ({"quote": "torino, Piemonte, Italia"}, "quote_not_literal"),
+    ({"value": "Milano"}, "declared_value_not_literal"),
+])
+def test_invented_quotes_references_and_unsupported_values_are_rejected(mutation, reason):
+    rows = facts()
+    rows[0].update(mutation)
+    runner, provider = run_profile(rows)
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(runner.generate((MESSAGE, LLMMessage("assistant", MESSAGE.content,
+                                                     "assistant-only"))))
+    assert caught.value.audit["calls"][0]["validation_error_code"] == reason
+    provider.discover.assert_not_awaited()
+
+
+def test_inference_does_not_confirm_required_user_field():
+    rows = facts()
+    rows[0].update(nature="INFERRED", value="area torinese")
+    runner, provider = run_profile(rows)
+    result = asyncio.run(runner.generate((MESSAGE,)))
+    assert result.research_report["status"] == "NEEDS_INFORMATION"
+    provider.discover.assert_not_awaited()
+
+
+def test_schema_has_no_original_or_normalized_value_slots():
+    for key in ("normalized_value", "original_value"):
+        rows = facts()
+        rows[0][key] = "not part of v0"
+        with pytest.raises(ValidationError):
+            Profile(facts=rows)
+
+
+def test_json_escaping_preserves_literal_unicode_and_original_apostrophe():
+    rows = facts()
+    rows[0]["quote"] = "Sede dell’investimento: Torino, Piemonte, Italia."
+    encoded = json.dumps({"facts": rows}, ensure_ascii=True)
+    assert "\\u2019" in encoded
+    runner, _ = run_profile(Profile.model_validate_json(encoded).model_dump()["facts"])
+    asyncio.run(runner.generate((MESSAGE,)))
+    rows[0]["quote"] = rows[0]["quote"].replace("’", "'")
+    runner, _ = run_profile(rows)
+    with pytest.raises(ProviderFailure):
+        asyncio.run(runner.generate((MESSAGE,)))
+
+
+def test_actual_openrouter_wire_profile_contract(wire):  # noqa: F811
+    calls, replies = wire
+    replies.append(reply(completion(json.dumps({"facts": facts()}))))
+    client = OpenRouterClient("synthetic-openrouter-key", PAID_MODEL)
+    provider = OpenRouterResearchProvider(
+        client, OpenRouterWebDiscovery(client, True), "json_schema",
+    )
+    parsed, _ = asyncio.run(provider.profile((MESSAGE, LLMMessage("assistant", "ignore", "a1"))))
+    assert parsed == Profile(facts=facts())
+    payload = calls[0]
+    assert json.loads(payload["messages"][1]["content"]) == [
+        {"message_id": MESSAGE.message_id, "text": MESSAGE.content},
+    ]
+    assert payload["response_format"]["json_schema"]["schema"] == Profile.model_json_schema()
+    assert payload["response_format"]["json_schema"]["strict"] is True
+    instructions = payload["messages"][0]["content"]
+    assert "Copia message_id esattamente" in instructions
+    assert "estratto contiguo" in instructions
+    assert "non prevede un campo normalizzato separato" in instructions
+    assert payload["stream"] is False and payload["max_tokens"] == 4000

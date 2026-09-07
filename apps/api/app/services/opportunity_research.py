@@ -18,7 +18,7 @@ from app.services.llm_provider import LLMMessage, LLMResult, ProviderCancelled, 
 Text = Annotated[str, Field(min_length=1, max_length=1600)]
 URL = Annotated[str, Field(min_length=1, max_length=2048)]
 VERSION = "afos.opportunity-research/v0"
-PROMPT = "opportunity-research-v0.1"
+PROMPT = "opportunity-research-v0.2"
 
 
 def validate_jsonb_text(value: object) -> None:

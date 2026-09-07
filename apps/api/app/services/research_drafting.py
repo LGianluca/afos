@@ -17,8 +17,18 @@ class ResearchDrafting:
         return await self._structured(
             Profile,
             "Estrai il profilo azienda/investimento SOLO dalle dichiarazioni user. "
+            "Copia message_id esattamente dall'oggetto input che contiene il fatto: "
+            "non usare indici, nomi di campo, ID conversazione o identificativi inventati. "
             "Per ogni fatto usa message_id ed estratto letterale quote; USER_DECLARED value "
-            "deve essere un sottotesto letterale di quote. Non normalizzare importi/date. "
+            "deve essere un sottotesto letterale di quote. quote deve essere un unico "
+            "estratto contiguo di text del messaggio indicato, senza parafrasi, ellissi "
+            "o correzioni di spazi, maiuscole, accenti e apostrofi. Gli escape JSON "
+            "devono decodificarsi negli stessi caratteri originali. "
+            "Non normalizzare importi/date, dimensioni aziendali o localizzazioni: "
+            "copia le forme originali anche in value. Lo schema non prevede un campo "
+            "normalizzato separato; non aggiungerlo. INFERRED indica una reale inferenza "
+            "da una quote comunque letterale, non una dichiarazione confermata: "
+            "non usarlo per aggirare questi vincoli o riscrivere valori dichiarati. "
             "Distingui inferenze; ometti campi assenti. Preferisci correzioni più recenti; "
             "se dichiarazioni incompatibili non risolte, ometti il campo perché va chiarito. "
             "Mai usare risposte assistant come conferme dell'utente.",
