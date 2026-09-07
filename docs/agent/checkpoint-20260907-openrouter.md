@@ -1,5 +1,13 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Secondo tentativo ricerca — aggiornamento delle 21:55 Europe/Rome
+
+Runtime b19be596, prompt v0.2: il profilo supera schema e provenienza. Discovery
+HTTP 404 in 83 ms, codice provider 404; errore finale unavailable. Consumo locale
+2 POST e 1 uso Exa prenotato, esecuzione/costo effettivo Exa non dimostrati.
+**Residuo attuale 1 POST / 0 Exa**. Nessuna modifica runtime o nuovi invii.
+[Diagnosi e informazione mancante prima di ulteriori tentativi](openrouter-second-research-failure.md).
+
 ## Primo smoke ricerca fallito — aggiornamento delle 21:34 Europe/Rome
 
 Chat riuscita conservata. Primo Cerca bandi: un solo POST profilo HTTP 200,

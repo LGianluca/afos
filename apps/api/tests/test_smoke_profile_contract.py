@@ -139,3 +139,41 @@ def test_actual_openrouter_wire_profile_contract(wire):  # noqa: F811
     assert "estratto contiguo" in instructions
     assert "non prevede un campo normalizzato separato" in instructions
     assert payload["stream"] is False and payload["max_tokens"] == 4000
+
+
+def test_valid_profile_then_discovery_404_preserves_audit_and_consumed_budget(wire):  # noqa: F811
+    from app.adapters.openrouter import OpenRouterCallBudget
+
+    calls, replies = wire
+    # Handmade valid profile, not the lost live profile. The only known error
+    # body field is code=404; do not invent a provider message or request ID.
+    replies.append(reply(completion(json.dumps({"facts": facts()}))))
+    import httpx2
+    replies.append(httpx2.Response(404, json={"error": {"code": 404}}))
+    budget = OpenRouterCallBudget(3, 1)
+    client = OpenRouterClient(
+        "synthetic-openrouter-key", PAID_MODEL, timeout=100,
+        endpoint="streamlake/fp8", budget=budget,
+    )
+    provider = OpenRouterResearchProvider(
+        client, OpenRouterWebDiscovery(client, True), "json_schema",
+    )
+    reader = AsyncMock()
+    runner = ResearchRunner(provider, reader, ResearchLimits(
+        timeout_seconds=330, tool_calls=1, results=3, sources=3,
+    ))
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(runner.generate((MESSAGE,)))
+    assert caught.value.code == "unavailable"
+    audit = caught.value.audit["calls"]
+    assert [a["phase"] for a in audit] == ["profile", "discovery"]
+    assert audit[0]["structured_mode"] == "json_schema"
+    assert audit[1]["http_status"] == audit[1]["provider_error_code"] == 404
+    assert audit[1]["request_id"] is None
+    assert audit[1]["web_search_requests"] is None  # Reservation is not measured Exa usage.
+    assert (budget.requests, budget.searches) == (1, 0)
+    assert len(calls) == 2 and not replies
+    assert calls[1]["provider"]["only"] == ["streamlake/fp8"]
+    assert calls[1]["provider"]["allow_fallbacks"] is False
+    assert calls[1]["max_tool_calls"] == 1
+    reader.read.assert_not_awaited()
