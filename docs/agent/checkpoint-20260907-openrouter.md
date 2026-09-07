@@ -1,5 +1,88 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Chiusura sessione — 2026-09-07, stato da cui riprendere
+
+Questa sezione è il riepilogo corrente; budget/proposte nelle sezioni successive
+sono storici. Nessun test, inferenza o nuova ricerca eseguiti per la chiusura.
+
+- **Chat live riuscita**, risposta assistant unica e reload senza nuovo POST:
+  turno 66e301db-5d39-4822-a498-7aa854205c5e, StreamLake HTTP 200, 20,037 s,
+  215 token input / 180 output, costo USD 0,00005094845.
+- **Secondo tentativo ricerca: profilo superato**, schema e provenienza validi
+  con prompt opportunity-research-v0.2. Tentativo
+  1d5c7172-7e26-4958-bde0-b3898cb7a765 del turno
+  8991625b-faae-48c2-b5c3-db49046defb1, conversazione
+  4a1fc5f6-d551-4849-b206-33fdd6526348.
+- **Discovery HTTP 404 in 83 ms**, codice OpenRouter 404, errore applicativo
+  unavailable. Causa specifica ancora sconosciuta: motivazione testuale non
+  acquisita. Acquisizione fonti, confronto e report non raggiunti. Nessun
+  profilo intermedio salvato per riprendere dalla discovery.
+- **Residuo 1 POST / 0 ricerche**. Ledger originale con grants +2 e +1 e tutte
+  le prenotazioni conservate. Exa è prenotato dal limite locale prima del POST;
+  esecuzione e addebito effettivi di Exa non sono provati dal 404 o dall'audit.
+  Nessun rimborso o reset. Budget operativo USD 0,10, non tetto garantito da AFOS.
+
+### Versioni e percorsi
+
+- PR di riferimento: [#74 LGianluca/afos](https://github.com/LGianluca/afos/pull/74),
+  branch pubblicato `feat/openrouter-provider-v0`.
+- Branch locale del checkpoint: `docs/pr74-close-20260907`.
+- **Percorso da riaprire per il lavoro**:
+  `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/pr74-provider-diagnostics`.
+- Worktree dello smoke, preservato in detached HEAD:
+  `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-openrouter-provider-v0`.
+- Ultima versione runtime, ora arrestata:
+  `b19be596056a44f9dc99b762ae485727277c85e4`.
+- Commit inclusi nella pubblicazione di chiusura: checkpoint chat ddb7a20,
+  diagnostica 6f99186, contratto/fixture 8dd0cdb, grant +1 b19be59,
+  diagnosi/regressione 404 **8044a63aea99ffce7602a4178bc1ced2626a4723**.
+  Nessun branch o worktree eliminato.
+
+### Servizi e materiale locale conservato
+
+Prima dell'arresto: zero turni PENDING/RUNNING, zero altre transazioni DB
+applicative attive. Arrestati solo API e web dedicati; nessun listener sulle
+porte 8000/3000. **Inferenza live disabilitata tramite arresto dell'API**:
+nessun processo server con capacità provider attivo. Non è stata cancellata
+la chiave né modificata la configurazione protetta; nessuna riattivazione
+automatica. Il marker iniziale continua a impedire un nuovo avvio live ordinario.
+
+PostgreSQL smoke su 127.0.0.1:55439 conservato e attivo, stesso PID 243176;
+database, volumi/directory dati e audit preservati. Configurazione esterna
+protetta conservata. Ledger nel worktree smoke:
+`artifacts/openrouter-smoke/resume-8e2a970/budget.json`.
+Stato di chiusura locale: `artifacts/openrouter-smoke/closed-20260907.json`.
+I file processes/runtime descrivono anche i PID storici: non interpretarli
+come processi ancora attivi senza verificarne l'identità.
+
+Snapshot e prove operative restano locali in
+`C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/smoke-resume`;
+log e launcher di ripresa rimangono negli artefatti dello smoke. Questi file,
+credenziali, configurazioni protette e dati DB **non sono pubblicati**. Le
+evidenze necessarie alla decisione e le regressioni sono nei documenti/codice
+tracciati. Non esistono modifiche di implementazione da recuperare da log locali.
+
+### CI e primo passo della prossima sessione
+
+Dopo la pubblicazione, controllare **una sola volta** la CI dell'esatto HEAD
+della PR. Annotare SHA/run/stato nell'addendum di chiusura della descrizione PR,
+senza attendere, fare polling o creare commit solo per rincorrere il run.
+Questo checkpoint non certifica una CI ancora non conclusa; addendum e consegna
+riportano l'unica osservazione effettuata.
+
+Primo passo: verificare la richiesta discovery e la compatibilità ufficiale
+del server tool openrouter:web_search/Exa con endpoint streamlake/fp8 e policy
+dell'account. Recuperare, se disponibile, il dettaglio sanitizzato del 404
+delle 19:55:32 UTC, inclusi motivazione e request ID. Il successo dell'inferenza
+profilo non certifica supporto al server tool. Non cambiare routing/modello o
+budget per tentativi. **Nessun nuovo retry prima di chiarire il blocco**;
+nessun riavvio live implicito alla riapertura del worktree.
+
+Riferimenti: [diagnosi 404](openrouter-second-research-failure.md),
+[contratto profilo](openrouter-profile-contract-review.md),
+[preparazione ricerca](openrouter-full-research-smoke.md).
+Difetto Markdown letterale già registrato: resta fuori scope.
+
 ## Secondo tentativo ricerca — aggiornamento delle 21:55 Europe/Rome
 
 Runtime b19be596, prompt v0.2: il profilo supera schema e provenienza. Discovery
