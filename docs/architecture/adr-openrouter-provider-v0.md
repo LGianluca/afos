@@ -1,6 +1,6 @@
 # ADR — OpenRouter provider v0
 
-Stato: implementato per revisione, 2026-09-07. Base merge #73
+Stato: implementato per revisione, 2026-09-07. Appendice paid autorizzata sotto. Base merge #73
 e3c626051c85250d1c1ad2d16a9c87b0510c6664. Nessuna inferenza live eseguita.
 
 ## Compatibilità verificabile, limiti attuali
@@ -95,3 +95,39 @@ JSON/schema, citazioni e assenza fallback. PostgreSQL: factory senza registry,
 chat/chiarimenti/ricerca/report/reload, scope/revoca/tardivi, assenza di transazioni durante
 ogni chiamata, retry, audit privato e migrazione legacy. Test OpenAI conservati.
 [Runbook unico Windows](../runbooks/openrouter-development-smoke.md).
+
+
+## Aggiornamento autorizzato: stesso DeepSeek V4 Flash 0423 a pagamento
+
+Il catalogo verifica id deepseek/deepseek-v4-flash, canonical slug
+deepseek/deepseek-v4-flash-20260423, distinto da 0731/vision/latest.
+La sezione iniziale descrive la precedente consegna free; ora gli esempi e lo smoke
+usano esclusivamente la variante pagata dello stesso modello.
+[Metadata ufficiali registrati](../../evaluation/openrouter/v0/paid-catalog-observation.json).
+
+Endpoint fissato deepinfra/fp8, con tools/tool_choice required, JSON Schema,
+max_tokens e reasoning dichiarati. Prezzi verificati: 0.09 USD/M input,
+0.18 USD/M output, 0.018 USD/M cache read non assunto. Il connettore autorizza
+questo paid id oltre ai modelli free espliciti già ammessi; niente :online/latest,
+modelli pagati diversi o fallback. provider.only fissa l'endpoint.
+I cap di routing pagati sono 1 USD/M input/output e zero prezzo per request,
+distinti dalla tariffa effettiva e da un tetto monetario aggregato.
+
+Reasoning enabled=false/exclude=true: il modello non lo dichiara obbligatorio,
+ma non pubblica supports_max_tokens separato. Nessun limite numerico inventato.
+Output ricerca limitato a 4000 token per fase, chat 1500 nello smoke;
+payload completo limitato a 100000 byte UTF-8 prima dell'HTTP.
+JSON Schema vincolante è richiesto esplicitamente nello smoke; validazione locale
+e controlli citazioni restano obbligatori. HTTP positivo non certifica il report.
+
+AFOS_OPENROUTER_SMOKE_BUDGET=5-posts-1-search abilita una prenotazione atomica
+condivisa da chat/ricerca nel singolo processo: massimo 5 POST e una ricerca,
+nessun rimborso su errore/timeout. Non è quota multi-worker/tenant o sistema crediti.
+Il launcher locale impone un solo avvio live tramite marker esclusivo, senza reload;
+la preparazione non inoltra la chiave e usa solo il database locale sintetico.
+
+Revisione: autorizzazione/tenant, transazioni, report, fonti SSRF, citazioni,
+contratti e OpenAI conservati. Nessuna nuova migration o dipendenza.
+Prove HTTP e PostgreSQL includono percorso paid con schema e blocco della sesta
+richiesta; test launcher provano chiave esclusa e rifiuto del secondo avvio live.
+Runbook distingue 5 POST client da passaggi hosted e stima da garanzia monetaria.

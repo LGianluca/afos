@@ -59,3 +59,35 @@ effettivo né limite monetario totale. Il limite totale va concordato prima del 
 Nessuna inferenza, ricerca esterna live o chiamata a pagamento eseguita.
 Nessun merge, deploy o intervento VPS autorizzato da questo incarico.
 Branch/worktree da conservare dopo la PR.
+
+
+## Ripresa paid e preparazione locale
+
+Autorizzato dallo stesso utente il passaggio alla variante pagata dello stesso
+DeepSeek V4 Flash; nessun merge. Base della ripresa PR #74:
+e13d8084b3bc6518b02fb52db3accd6d8f155cfd, CI 34140033434 verde
+(3696 passati, 2 skip previsti, web verde), nessuna review remota presente.
+
+Modello verificato deepseek/deepseek-v4-flash, canonical 20260423, endpoint
+deepinfra/fp8; prezzi 0.09/0.18 USD/M input/output. Il limite free storico sopra
+non blocca più questa variante autorizzata. Compatibilità live ancora da provare.
+Codice corretto per accettare il paid id, endpoint fisso, reasoning disabilitato,
+output limitato e guard atomico del singolo smoke. OpenAI preservato.
+
+Verifica nuova: conversations/runtime/boundaries 606 passati e 7 skip Windows
+previsti, 41 test HTTP inclusi; Ruff e 7 test harness/launcher verdi.
+Nessuna full suite locale duplicata. Nuovo HEAD e CI completa finale registrati
+nella PR #74 e nella consegna, senza commit ulteriori per rincorrere il run.
+
+Stack locale pronto: PostgreSQL 17 su 55439, migration 0011, utenza sintetica,
+API 8000 ready e web 3000. Login ordinario browser verificato senza invii o ricerca.
+Config esterno C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/config.json;
+chiave assente alla preparazione, password sintetica presente nel file protetto.
+Node 22.23.2 locale al worktree. Nessuna configurazione o database VPS.
+
+Il launcher Start esclude la chiave; RestartApi -EnableLive va eseguito SOLO
+dopo inserimento personale della chiave e conferma separata del budget.
+Proposta 5 POST/1 Exa/3 fonti/zero retry, USD 0.10 come budget da concordare,
+stima esemplificativa USD 0.01447; nessun tetto monetario aggregato garantito da AFOS.
+Tutti i comandi, login e richiesta sintetica nel runbook unico aggiornato.
+Nessuna inferenza, discovery, merge, deploy o azione sulla PR #70 eseguita.
