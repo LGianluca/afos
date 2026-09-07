@@ -1,0 +1,15 @@
+{
+    "observed_at_utc":  "2026-09-07T15:32:17.8990436Z",
+    "requested_model":  "deepseek/deepseek-v4-flash:free",
+    "catalog_url":  "https://openrouter.ai/api/v1/models",
+    "catalog_matches":  0,
+    "endpoints_url":  "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-flash:free/endpoints",
+    "endpoint_model_id":  "deepseek/deepseek-v4-flash:free",
+    "endpoints":  [
+
+                  ],
+    "supported_parameters":  null,
+    "context_limit":  null,
+    "inference_price":  null,
+    "conclusion":  "No currently advertised endpoint for the requested free model; live capabilities unverified; no inference request made."
+}

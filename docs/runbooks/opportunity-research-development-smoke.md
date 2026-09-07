@@ -6,7 +6,7 @@ Nessun modello commerciale predefinito, nessun deploy o intervento VPS autorizza
 ## Configurazione locale
 
 Seguire il setup Python 3.13/Node 22 del [development harness](../agent/development-harness.md).
-Usare PostgreSQL dedicato e dati sintetici. Applicare Alembic fino a `20260907_0010`.
+Usare PostgreSQL dedicato e dati sintetici. Applicare Alembic fino a `20260907_0011`.
 Riutilizzare bootstrap tenant e login UI del
 [runbook conversazionale](conversation-llm-development-smoke.md), con le differenze qui sotto.
 
@@ -48,7 +48,7 @@ registry, storage o dati di produzione. Non avviare lo stack governato per quest
 Impostare AFOS_RESEARCH_ENV_FILE sul percorso di un file esterno con configurazione
 API/database, credenziali sintetiche di bootstrap e configurazione research.
 I nomi sono quelli sopra e nel runbook conversazionale. Impostare anche
-AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0010. Eventuali file di segreti referenziati
+AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0011. Eventuali file di segreti referenziati
 devono essere disponibili nel container tramite un mount locale esplicito; in
 alternativa iniettare AFOS_DATABASE_URL dal gestore di segreti.
 
@@ -109,8 +109,8 @@ Configurazione nativa verificata sui loader e sulle CLI:
 | Processo | Variabili necessarie |
 | --- | --- |
 | API e CLI DB | `AFOS_DATABASE_URL_FILE` verso file esterno protetto, oppure URL iniettato in `AFOS_DATABASE_URL`; usare una sola modalità |
-| Migrazione | `AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0010` |
-| Primo bootstrap | `AFOS_BOOTSTRAP_ADMIN_EMAIL=afos-smoke@example.test`, `AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME=Operatore sintetico`, `AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE` esterno, `AFOS_BOOTSTRAP_ORGANIZATION_NAME=Impresa sintetica smoke`, `AFOS_BOOTSTRAP_WORKSPACE_NAME=Ricerca sintetica` |
+| Migrazione | `AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0011` |
+| Primo bootstrap | `AFOS_BOOTSTRAP_ADMIN_EMAIL=afos-smoke@example.com`, `AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME=Operatore sintetico`, `AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE` esterno, `AFOS_BOOTSTRAP_ORGANIZATION_NAME=Impresa sintetica smoke`, `AFOS_BOOTSTRAP_WORKSPACE_NAME=Ricerca sintetica` |
 | API locale | `AFOS_ENV=local`, `AFOS_RUNTIME_PROFILE=research`, `AFOS_SESSION_COOKIE_SECURE=false`; entrambe le variabili registry assenti |
 | Chat, dopo accordo | `AFOS_LLM_PROVIDER=openai`, `AFOS_LLM_MODEL` da definire, `OPENAI_API_KEY` iniettata nel solo server |
 | Ricerca, dopo accordo | `AFOS_RESEARCH_PROVIDER=openai`, `AFOS_RESEARCH_MODEL` da definire, stessa chiave server; `AFOS_RESEARCH_TOOL_CALLS=1`, `AFOS_RESEARCH_RESULTS=3`, `AFOS_RESEARCH_SOURCES=3` |
