@@ -15,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -127,6 +128,16 @@ class ConversationTurn(Base):
         ),
         CheckConstraint("attempt_count BETWEEN 0 AND 3", name="attempt_count"),
         CheckConstraint("input_sequence > 0", name="input_sequence"),
+        CheckConstraint("intent IN ('conversation', 'opportunity_research')", name="turn_intent"),
+        CheckConstraint(
+            "research_audit IS NULL OR octet_length(research_audit::text) <= 65536",
+            name="research_audit_bound",
+        ),
+        CheckConstraint(
+            "research_report IS NULL OR (intent = 'opportunity_research' AND "
+            "status = 'SUCCEEDED' AND octet_length(research_report::text) <= 150000)",
+            name="research_report_bound",
+        ),
     )
     turn_id: Mapped[UUID] = mapped_column(primary_key=True)
     conversation_id: Mapped[UUID] = mapped_column(
@@ -141,6 +152,9 @@ class ConversationTurn(Base):
     deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempt_count: Mapped[int] = mapped_column(Integer)
     error_code: Mapped[str | None] = mapped_column(String(40))
+    intent: Mapped[str] = mapped_column(String(32), server_default="conversation")
+    research_report: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    research_audit: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class ConversationTurnAttempt(Base):

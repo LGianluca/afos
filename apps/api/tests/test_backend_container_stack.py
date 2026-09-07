@@ -253,6 +253,7 @@ def test_runtime_lock_contains_no_development_dependencies() -> None:
         "pycparser",
         "pydantic",
         "pydantic-core",
+        "pypdf",
         "python-dateutil",
         "pyyaml",
         "sqlalchemy",

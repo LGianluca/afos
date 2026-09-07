@@ -1,6 +1,7 @@
 """Three short authorized UoWs separated by a single external generation attempt."""
 
 import asyncio
+import json
 import logging
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -18,7 +19,14 @@ from app.services.llm_provider import (
     ProviderFailure,
     bounded_context,
 )
-from app.services.projects import ProjectConflictError, ProjectNotFoundError, ProjectPage
+from app.services.opportunity_research import PROMPT as RESEARCH_PROMPT
+from app.services.opportunity_research import ResearchReport
+from app.services.projects import (
+    ProjectConflictError,
+    ProjectNotFoundError,
+    ProjectPage,
+    ProjectValidationError,
+)
 from app.services.tenancy import Actor
 
 logger = logging.getLogger(__name__)
@@ -38,6 +46,13 @@ class TurnRecord:
     deadline_at: datetime
     attempt_count: int = 0
     error_code: str | None = None
+    intent: str = "conversation"
+    research_report: dict | None = None
+    research_audit: dict | None = None
+
+    @property
+    def report_available(self) -> bool:
+        return self.research_report is not None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -96,10 +111,15 @@ class ConversationTurnService(ConversationService):
         conversation_id: UUID,
         idempotency_key: UUID,
         content: str,
+        intent: str = "conversation",
     ) -> TurnRecord:
         self._uuid(idempotency_key)
         self._validate_content(content)
-        fingerprint = sha256(content.encode()).hexdigest()
+        if intent not in {"conversation", "opportunity_research"}:
+            raise ProjectValidationError("invalid intent")
+        fingerprint = sha256(
+            (content if intent == "conversation" else intent + "\x00" + content).encode()
+        ).hexdigest()
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, now, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
             now = self._now()
@@ -132,6 +152,7 @@ class ConversationTurnService(ConversationService):
                 now,
                 now,
                 now + timedelta(seconds=120),
+                intent=intent,
             )
             tx.put_turn(turn)
             return turn
@@ -174,6 +195,7 @@ class ConversationTurnService(ConversationService):
         turn_id: UUID,
         key: UUID,
         settings: GenerationSettings | None,
+        research_settings: GenerationSettings | None = None,
     ) -> tuple[TurnRecord, AttemptRecord | None, tuple[LLMMessage, ...]]:
         self._uuid(turn_id)
         self._uuid(key)
@@ -185,6 +207,8 @@ class ConversationTurnService(ConversationService):
             turn = tx.turn(conversation_id, turn_id)
             if turn is None:
                 raise ProjectNotFoundError("resource not found")
+            if turn.intent == "opportunity_research":
+                settings = research_settings
             if tx.attempt(turn_id, key) is not None or turn.status in {"SUCCEEDED", "RUNNING"}:
                 return turn, None, ()
             if (
@@ -210,7 +234,7 @@ class ConversationTurnService(ConversationService):
                     now,
                     now,
                     None,
-                    PROMPT_VERSION,
+                    RESEARCH_PROMPT if turn.intent == "opportunity_research" else PROMPT_VERSION,
                     turn.input_sequence,
                     0,
                     0,
@@ -245,11 +269,11 @@ class ConversationTurnService(ConversationService):
                 now,
                 now + timedelta(seconds=settings.deadline_seconds),
                 settings.model,
-                PROMPT_VERSION,
+                RESEARCH_PROMPT if turn.intent == "opportunity_research" else PROMPT_VERSION,
                 turn.input_sequence,
                 len(context),
                 sum(len(m.content) for m in context),
-                settings.max_output_tokens,
+                6000 if turn.intent == "opportunity_research" else settings.max_output_tokens,
                 settings.timeout_seconds,
             )
             tx.put_attempt(attempt)
@@ -292,6 +316,15 @@ class ConversationTurnService(ConversationService):
             code = failure.code if failure else None
             if result is not None:
                 self._validate_content(result.content)
+                if turn.intent == "opportunity_research":
+                    report = ResearchReport.model_validate(result.research_report)
+                    if len(json.dumps(result.research_audit).encode()) > 65536:
+                        raise ProviderFailure("invalid_output")
+                    turn = replace(
+                        turn,
+                        research_report=report.model_dump(mode="json"),
+                        research_audit=result.research_audit,
+                    )
                 tx.append_assistant(turn, attempt, result.content, now)
             status = "SUCCEEDED" if result is not None else "FAILED"
             tx.put_attempt(
@@ -310,6 +343,21 @@ class ConversationTurnService(ConversationService):
             tx.put_turn(turn)
             return turn
 
+    def get_report(
+        self,
+        actor: Actor,
+        organization_id: UUID,
+        workspace_id: UUID,
+        conversation_id: UUID,
+        turn_id: UUID,
+    ) -> ResearchReport:
+        with self._scope(actor, organization_id, workspace_id, write=False) as (tx, _, _):
+            self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=False)
+            turn = tx.turn(conversation_id, turn_id)
+            if turn is None or turn.research_report is None:
+                raise ProjectNotFoundError("resource not found")
+            return ResearchReport.model_validate(turn.research_report)
+
 
 class ConversationOrchestrator:
     def __init__(
@@ -317,8 +365,11 @@ class ConversationOrchestrator:
         service: ConversationTurnService,
         provider: LLMProvider | None,
         settings: GenerationSettings | None,
+        research_runner: LLMProvider | None = None,
+        research_settings: GenerationSettings | None = None,
     ):
         self.service, self.provider, self.settings = service, provider, settings
+        self.research_runner, self.research_settings = research_runner, research_settings
 
     async def generate(
         self,
@@ -336,6 +387,7 @@ class ConversationOrchestrator:
             turn_id,
             key,
             self.settings if self.provider is not None else None,
+            self.research_settings if self.research_runner is not None else None,
         )
         if attempt is None:
             return turn
@@ -351,8 +403,15 @@ class ConversationOrchestrator:
         result, failure = None, None
         try:
             async with asyncio.timeout(attempt.timeout_seconds):
-                result = await self.provider.generate(context)
+                runner = (
+                    self.research_runner if turn.intent == "opportunity_research" else self.provider
+                )
+                result = await runner.generate(context)
             self.service._validate_content(result.content)
+            if turn.intent == "opportunity_research":
+                ResearchReport.model_validate(result.research_report)
+                if len(json.dumps(result.research_audit).encode()) > 65536:
+                    raise ProviderFailure("invalid_output")
         except ProviderFailure as error:
             failure = error
         except TimeoutError:

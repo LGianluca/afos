@@ -8,6 +8,7 @@ from app.api.v1.schemas.auth import LoginRequest, RegistrationRequest
 from app.api.v1.schemas.conversations import (
     AttemptRequest,
     CreateConversationRequest,
+    CreateTurnRequest,
     SaveUserMessageRequest,
 )
 from app.api.v1.schemas.governed_evaluation import GovernedEvaluationRequest
@@ -50,6 +51,7 @@ def build_openapi_schema(application: FastAPI) -> dict[str, object]:
             (PutWorkspaceMemberRequest, "validation"),
             (CreateProjectRequest, "validation"),
             (CreateConversationRequest, "validation"),
+            (CreateTurnRequest, "validation"),
             (SaveUserMessageRequest, "validation"),
             (AttemptRequest, "validation"),
             (UpdateProjectRequest, "validation"),

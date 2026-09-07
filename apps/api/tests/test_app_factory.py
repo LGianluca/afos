@@ -38,6 +38,7 @@ class CountingEnvironment(Mapping[str, str]):
     def __init__(self, values: Mapping[str, str]) -> None:
         self._values = dict(values)
         self.reads = {
+            "AFOS_RUNTIME_PROFILE": 0,
             REGISTRY_PATH_ENVIRONMENT_VARIABLE: 0,
             GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE: 0,
         }
@@ -130,6 +131,7 @@ def test_environment_is_read_once_without_mutating_process_environment(
     before = dict(os.environ)
     application = create_configured_app(supplied)
     assert supplied.reads == {
+        "AFOS_RUNTIME_PROFILE": 1,
         REGISTRY_PATH_ENVIRONMENT_VARIABLE: 1,
         GOVERNED_REGISTRY_PATH_ENVIRONMENT_VARIABLE: 1,
     }

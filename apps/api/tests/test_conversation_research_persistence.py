@@ -1,0 +1,198 @@
+"""PostgreSQL and configured-app research acceptance without registry or network providers."""
+
+import asyncio
+import os
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select, text, update
+from test_conversation_generation import SETTINGS, setup  # noqa: F401
+from test_conversation_persistence import database  # noqa: F401
+from test_conversation_research import MESSAGE, runner
+
+from app.adapters.release_registry_json_file import RegistryAdapterError
+from app.api.lib.runtime_state import CONVERSATION_RUNTIME_STATE_KEY
+from app.core.security import session_token_digest
+from app.db.conversations import create_conversation_service
+from app.db.models.conversations import ConversationMessage, ConversationTurn
+from app.db.models.user_session import UserSession
+from app.main import create_configured_app
+from app.services.authentication import AuthenticationRequiredError
+from app.services.conversation_orchestrator import ConversationOrchestrator
+from app.services.projects import ProjectConflictError, ProjectNotFoundError
+
+
+def test_atomic_research_reload_isolation_versions_and_no_network_transaction(setup):  # noqa: F811
+    factory, service, scope, conversation, actors = setup
+    key = uuid4()
+    turn = service.create_turn(*scope, key, MESSAGE.content, "opportunity_research")
+    assert service.create_turn(*scope, key, MESSAGE.content, "opportunity_research") == turn
+    with pytest.raises(ProjectConflictError):
+        service.create_turn(*scope, key, MESSAGE.content, "conversation")
+    r = runner()
+    original = r.generate
+
+    async def generate(messages):
+        with factory() as session:
+            assert (
+                session.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity WHERE "
+                        "datname=current_database() AND pid<>pg_backend_pid() "
+                        "AND xact_start IS NOT NULL"
+                    )
+                )
+                == 0
+            )
+        # Synthetic extraction returns real message provenance from this execution.
+        p, meta = r.provider.profile.return_value
+        r.provider.profile.return_value = (
+            p.model_copy(
+                update={
+                    "facts": [
+                        f.model_copy(update={"message_id": messages[-1].message_id})
+                        for f in p.facts
+                    ]
+                }
+            ),
+            meta,
+        )
+        return await original(messages)
+
+    r.generate = generate
+    orchestrator = ConversationOrchestrator(service, None, None, r, SETTINGS)
+    result = asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    assert result.status == "SUCCEEDED" and result.report_available
+    report = create_conversation_service(factory).get_report(*scope, turn.turn_id)
+    assert len(report.sources) == 1
+    asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    r.provider.discover.assert_awaited_once()
+    assert len(service.list_messages(*scope).items) == 2
+    for wrong_scope in [(actors[3], *scope[1:]), (scope[0], uuid4(), *scope[2:])]:
+        with pytest.raises(ProjectNotFoundError):
+            service.get_report(*wrong_scope, turn.turn_id)
+    next_turn = service.create_turn(*scope, uuid4(), MESSAGE.content, "opportunity_research")
+    assert next_turn.turn_id != turn.turn_id
+    assert service.get_report(*scope, turn.turn_id) == report
+    service.archive_project(*scope[:3], conversation.project_id)
+    assert service.get_report(*scope, turn.turn_id) == report
+    with factory() as session:
+        stored = session.get(ConversationTurn, turn.turn_id)
+        assert stored.research_audit["prompt_version"].startswith("opportunity-research")
+
+
+@pytest.mark.parametrize("change", ["revocation", "expiry"])
+def test_research_late_results_never_publish_artifacts(setup, change):  # noqa: F811
+    factory, service, scope, _, _ = setup
+    turn = service.create_turn(*scope, uuid4(), MESSAGE.content, "opportunity_research")
+    _, attempt, _ = service.claim(*scope, turn.turn_id, uuid4(), None, SETTINGS)
+    result = asyncio.run(runner().generate((MESSAGE,)))
+    with factory() as session:
+        if change == "revocation":
+            session.execute(
+                update(UserSession)
+                .where(UserSession.session_id == scope[0].session_id)
+                .values(revoked_at=datetime.now(UTC))
+            )
+        else:
+            session.execute(
+                update(ConversationTurn).values(
+                    deadline_at=datetime.now(UTC) - timedelta(seconds=1)
+                )
+            )
+        session.commit()
+    with pytest.raises(
+        AuthenticationRequiredError if change == "revocation" else ProjectConflictError
+    ):
+        service.finalize(*scope, attempt, result, None)
+    with factory() as session:
+        assert session.get(ConversationTurn, turn.turn_id).research_report is None
+        assert list(session.scalars(select(ConversationMessage.role))) == ["user"]
+
+
+def test_configured_research_without_registry_ready_http_and_governed_fail_closed(database):  # noqa: F811
+    factory, org, ws, actors = database
+    token = "synthetic-research-session-token-00000000000000000000"
+    with factory() as session:
+        session.execute(
+            update(UserSession)
+            .where(UserSession.session_id == actors[0].session_id)
+            .values(token_digest=session_token_digest(token))
+        )
+        session.commit()
+    app = create_configured_app(
+        {
+            "AFOS_RUNTIME_PROFILE": "research",
+            "AFOS_DATABASE_URL": os.environ["AFOS_TEST_DATABASE_URL"],
+            "AFOS_SESSION_COOKIE_SECURE": "false",
+        }
+    )
+    with TestClient(app) as client:
+        assert client.get("/ready").status_code == 200
+        assert client.post("/v1/pre-eligibility/dossiers", json={}).status_code == 503
+        assert client.post("/v2/pre-eligibility/dossiers", json={}).status_code == 503
+        runtime = getattr(app.state, CONVERSATION_RUNTIME_STATE_KEY)
+        # Missing profile is a successful, persisted clarification with no discovery.
+        r = runner()
+        r.provider.profile.return_value = (type(r.provider.profile.return_value[0])(facts=[]), {})
+        runtime.orchestrator.research_runner = r
+        runtime.orchestrator.research_settings = SETTINGS
+        client.cookies.set("afos_session", token)
+        path = f"/v1/organizations/{org}/workspaces/{ws}/conversations"
+        c = client.post(path, json={"idempotency_key": str(uuid4())})
+        assert c.status_code == 201
+        path += "/" + c.json()["conversation_id"]
+        turn = client.post(
+            path + "/turns",
+            json={
+                "idempotency_key": str(uuid4()),
+                "content": "Cerco bandi",
+                "intent": "opportunity_research",
+            },
+        )
+        assert turn.status_code == 201
+        tid = turn.json()["turn_id"]
+        result = client.post(
+            path + f"/turns/{tid}/attempts", json={"idempotency_key": str(uuid4())}
+        )
+        assert result.json()["report_available"] is True
+        assert "research_audit" not in result.json()
+        report = client.get(path + f"/turns/{tid}/report")
+        assert report.json()["status"] == "NEEDS_INFORMATION"
+        assert report.headers["cache-control"] == "no-store"
+        r.provider.discover.assert_not_awaited()
+        client.cookies.clear()
+        assert client.get(path + f"/turns/{tid}/report").status_code == 401
+
+
+def test_invalid_registry_still_fails_closed_in_research_profile(tmp_path):
+    with pytest.raises(RegistryAdapterError):
+        create_configured_app(
+            {
+                "AFOS_RUNTIME_PROFILE": "research",
+                "AFOS_RULE_PACK_RELEASE_REGISTRY_PATH": str(tmp_path / "missing"),
+            }
+        )
+
+
+def test_unavailable_research_does_not_fall_back_to_chat_and_retry_is_explicit(setup):  # noqa: F811
+    _, service, scope, _, _ = setup
+    turn = service.create_turn(*scope, uuid4(), "Cerco bandi", "opportunity_research")
+    chat = runner()
+    orchestrator = ConversationOrchestrator(service, chat, SETTINGS)
+    key = uuid4()
+    failed = asyncio.run(orchestrator.generate(*scope, turn.turn_id, key))
+    assert failed.error_code == "unavailable" and failed.status == "FAILED"
+    chat.provider.profile.assert_not_awaited()
+    r = runner()
+    r.provider.profile.return_value = (type(r.provider.profile.return_value[0])(facts=[]), {})
+    orchestrator.research_runner, orchestrator.research_settings = r, SETTINGS
+    replay = asyncio.run(orchestrator.generate(*scope, turn.turn_id, key))
+    assert replay.status == "FAILED"
+    r.provider.profile.assert_not_awaited()
+    done = asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    assert done.status == "SUCCEEDED" and done.attempt_count == 2
+    assert service.get_report(*scope, turn.turn_id).status == "NEEDS_INFORMATION"
+    r.provider.profile.assert_awaited_once()

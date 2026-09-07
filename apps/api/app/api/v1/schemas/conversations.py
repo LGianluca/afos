@@ -19,6 +19,10 @@ class SaveUserMessageRequest(ApplicationModel):
     content: str = Field(min_length=1, max_length=8000)
 
 
+class CreateTurnRequest(SaveUserMessageRequest):
+    intent: Literal["conversation", "opportunity_research"] = "conversation"
+
+
 class ConversationRead(ApplicationModel):
     conversation_id: UUID
     organization_id: UUID
@@ -53,6 +57,8 @@ class AttemptRequest(ApplicationModel):
 
 
 class TurnRead(ApplicationModel):
+    intent: Literal["conversation", "opportunity_research"] = "conversation"
+    report_available: bool = False
     turn_id: UUID
     conversation_id: UUID
     input_message_id: UUID
@@ -81,3 +87,4 @@ class TurnList(ApplicationModel):
     items: tuple[TurnRead, ...]
     next_cursor: UUID | None = None
     generation_available: bool
+    research_available: bool = False

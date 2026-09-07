@@ -1,0 +1,321 @@
+"""Versioned research evidence contract and bounded, tool-mediated orchestration.
+
+No eligibility decisions. Providers propose text; server-owned evidence is authoritative
+for acquisition/provenance, not for semantic or legal correctness.
+"""
+
+import asyncio
+import json
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
+from typing import Annotated, Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.services.llm_provider import LLMMessage, LLMResult, ProviderFailure
+
+Text = Annotated[str, Field(min_length=1, max_length=1600)]
+URL = Annotated[str, Field(min_length=1, max_length=2048)]
+VERSION = "afos.opportunity-research/v0"
+PROMPT = "opportunity-research-v0.1"
+
+
+class ResearchModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ProfileFact(ResearchModel):
+    field: Literal["territory", "activity", "size", "investment", "amount", "timing"]
+    value: Text
+    nature: Literal["USER_DECLARED", "INFERRED"]
+    message_id: str
+    quote: Text
+
+
+class Profile(ResearchModel):
+    facts: list[ProfileFact] = Field(max_length=12)
+
+
+class SearchHit(ResearchModel):
+    url: URL
+    title: Text
+    query: Text
+    rank: int = Field(ge=1, le=30)
+    snippet: str = Field(default="", max_length=1600)
+
+
+class Passage(ResearchModel):
+    anchor: str = Field(min_length=1, max_length=80)
+    text: str = Field(min_length=1, max_length=12000)
+
+
+class Source(ResearchModel):
+    source_id: str
+    requested_url: URL
+    final_url: URL
+    title: Text
+    acquired_at: datetime
+    status: Literal["READ", "PARTIAL", "INACCESSIBLE", "UNSUPPORTED", "ERROR"]
+    http_status: int | None = None
+    mime: str = Field(default="", max_length=100)
+    byte_sha256: str | None = None
+    extractor: str = "stdlib-html-v1/pypdf-6.17.0"
+    passages: list[Passage] = Field(default_factory=list, max_length=20)
+    limitation: str = Field(default="", max_length=1600)
+    official_basis: str = Field(default="", max_length=300)
+
+
+class Evidence(ResearchModel):
+    source_id: str
+    anchor: str
+    quote: Text
+
+
+class Claim(ResearchModel):
+    field: Literal[
+        "measure",
+        "authority",
+        "territory",
+        "dates",
+        "beneficiaries",
+        "investment",
+        "support",
+        "amounts",
+        "conditions",
+        "relevance",
+        "temporal_status",
+    ]
+    text: Text
+    nature: Literal["SOURCE_FACT", "INFERENCE", "UNVERIFIED"]
+    evidence: list[Evidence] = Field(max_length=4)
+
+
+class Opportunity(ResearchModel):
+    claims: list[Claim] = Field(min_length=1, max_length=14)
+    temporal_status: Literal["OPEN", "OFFICIALLY_ANNOUNCED", "CLOSED", "UNKNOWN", "CONFLICT"]
+    questions: list[Text] = Field(max_length=8)
+
+
+class Comparison(ResearchModel):
+    opportunities: list[Opportunity] = Field(max_length=3)
+
+
+class ResearchReport(ResearchModel):
+    schema_version: Literal["afos.opportunity-research/v0"] = VERSION
+    status: Literal["NEEDS_INFORMATION", "COMPLETED", "PARTIAL"]
+    profile: Profile
+    profile_hash: str
+    started_at: datetime
+    finished_at: datetime
+    missing_information: list[Text] = Field(default_factory=list, max_length=8)
+    hits: list[SearchHit] = Field(default_factory=list, max_length=30)
+    sources: list[Source] = Field(default_factory=list, max_length=5)
+    opportunities: list[Opportunity] = Field(default_factory=list, max_length=3)
+    limitations: list[Text] = Field(default_factory=list, max_length=15)
+    notice: str = (
+        "Ricerca assistita: non certifica la pre-ammissibilità né la completezza delle opportunità."
+    )
+
+    @model_validator(mode="after")
+    def evidence_matches(self):
+        sources = {s.source_id: s for s in self.sources}
+        if len(sources) != len(self.sources):
+            raise ValueError("duplicate source")
+        for opportunity in self.opportunities:
+            temporal_official = False
+            for claim in opportunity.claims:
+                if claim.nature != "UNVERIFIED" and not claim.evidence:
+                    raise ValueError("unsupported claim")
+                for ref in claim.evidence:
+                    source = sources.get(ref.source_id)
+                    if source is None or source.status not in {"READ", "PARTIAL"}:
+                        raise ValueError("unread source")
+                    if not any(
+                        p.anchor == ref.anchor and ref.quote in p.text for p in source.passages
+                    ):
+                        raise ValueError("invented evidence")
+                    if (
+                        claim.field == "temporal_status"
+                        and source.official_basis
+                        and claim.nature == "SOURCE_FACT"
+                    ):
+                        temporal_official = True
+            if opportunity.temporal_status in {"OPEN", "OFFICIALLY_ANNOUNCED", "CLOSED"}:
+                if not temporal_official:
+                    raise ValueError("unverified temporal status")
+        if len(self.model_dump_json().encode()) > 131072:
+            raise ValueError("report limit")
+        return self
+
+
+@dataclass(frozen=True)
+class ResearchLimits:
+    timeout_seconds: int = 45
+    tool_calls: int = 3
+    results: int = 10
+    sources: int = 5
+    download_bytes: int = 5_000_000
+    pages: int = 20
+    text_characters: int = 60000
+    source_seconds: int = 8
+
+    def __post_init__(self):
+        maxima = (45, 3, 30, 5, 5_000_000, 20, 60000, 10)
+        if any(
+            type(v) is not int or not 1 <= v <= m
+            for v, m in zip(self.__dict__.values(), maxima, strict=True)
+        ):
+            raise ValueError("invalid research limits")
+
+
+class ResearchProvider(Protocol):
+    model: str
+
+    async def profile(self, messages: tuple[LLMMessage, ...]) -> tuple[Profile, dict]: ...
+    async def discover(
+        self, profile: Profile, limits: ResearchLimits
+    ) -> tuple[list[SearchHit], dict]: ...
+    async def compare(self, profile: Profile, sources: list[Source]) -> tuple[Comparison, dict]: ...
+
+
+class SourceReader(Protocol):
+    async def read(self, hit: SearchHit, source_id: str, limits: ResearchLimits) -> Source: ...
+
+
+MISSING = {
+    "territory": "In quale regione/comune si trova la sede dell’investimento?",
+    "activity": "Quale attività svolge l’azienda (ATECO, se noto)?",
+    "investment": "Quali beni, servizi o lavori intendi finanziare?",
+}
+
+
+class ResearchRunner:
+    def __init__(self, provider: ResearchProvider, reader: SourceReader, limits: ResearchLimits):
+        self.provider, self.reader, self.limits = provider, reader, limits
+
+    async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
+        started = datetime.now(UTC)
+        audit: list[dict] = []
+        sources: list[Source] = []
+        hits: list[SearchHit] = []
+        opportunities: list[Opportunity] = []
+        limitations = [
+            "Copertura limitata alle fonti consultate; "
+            "query interne del motore non sempre osservabili.",
+            "Stati e pertinenza sono interpretazioni LLM da verificare sulle evidenze, "
+            "non esiti del Rule Engine.",
+        ]
+        async with asyncio.timeout(self.limits.timeout_seconds):
+            profile, meta = await self.provider.profile(messages)
+            audit.append(meta | {"phase": "profile"})
+            user_messages = {m.message_id: m.content for m in messages if m.role == "user"}
+            for fact in profile.facts:
+                if fact.quote not in user_messages.get(fact.message_id, ""):
+                    raise ProviderFailure("invalid_output")
+                # Declared values must be literal, not a model's normalized guess.
+                if fact.nature == "USER_DECLARED" and fact.value not in fact.quote:
+                    raise ProviderFailure("invalid_output")
+            declared: dict[str, set[str]] = {}
+            for fact in profile.facts:
+                if fact.nature == "USER_DECLARED":
+                    declared.setdefault(fact.field, set()).add(fact.value)
+            confirmed = {field for field, values in declared.items() if len(values) == 1}
+            missing = [q for f, q in MISSING.items() if f not in confirmed]
+            status = "NEEDS_INFORMATION" if missing else "COMPLETED"
+            if not missing:
+                # Reserve time to persist a useful partial result before the chat deadline.
+                try:
+                    async with asyncio.timeout(
+                        max(
+                            1,
+                            self.limits.timeout_seconds
+                            - (datetime.now(UTC) - started).total_seconds()
+                            - 2,
+                        )
+                    ):
+                        hits, meta = await self.provider.discover(profile, self.limits)
+                        audit.append(meta | {"phase": "discovery"})
+                        hits = hits[: self.limits.results]
+                        for hit in hits[: self.limits.sources]:
+                            source = await self.reader.read(
+                                hit, f"s{len(sources) + 1}", self.limits
+                            )
+                            remaining = self.limits.text_characters - sum(
+                                len(p.text) for s in sources for p in s.passages
+                            )
+                            passages = []
+                            for p in source.passages:
+                                if remaining <= 0:
+                                    break
+                                passages.append(p.model_copy(update={"text": p.text[:remaining]}))
+                                remaining -= len(passages[-1].text)
+                            if passages != source.passages:
+                                source = source.model_copy(
+                                    update={
+                                        "passages": passages,
+                                        "status": "PARTIAL",
+                                        "limitation": "Limite complessivo di testo raggiunto.",
+                                    }
+                                )
+                            sources.append(source)
+                        readable = [s for s in sources if s.passages]
+                        if hits and not readable:
+                            raise ProviderFailure("incomplete_output")
+                        if readable:
+                            comparison, meta = await self.provider.compare(profile, sources)
+                            audit.append(meta | {"phase": "comparison"})
+                            opportunities = comparison.opportunities
+                except (TimeoutError, ProviderFailure) as error:
+                    if not any(s.passages for s in sources):
+                        raise ProviderFailure(
+                            "timeout" if isinstance(error, TimeoutError) else error.code
+                        ) from None
+                    status = "PARTIAL"
+                    limitations.append(
+                        "Confronto non completato: sono disponibili solo le fonti acquisite."
+                    )
+                if len(hits) > len(sources) or any(s.status != "READ" for s in sources):
+                    status = "PARTIAL"
+                if not hits:
+                    limitations.append(
+                        "Nessun risultato nelle fonti consultate: "
+                        "non prova l’assenza di opportunità."
+                    )
+        report = ResearchReport(
+            status=status,
+            profile=profile,
+            profile_hash=sha256(profile.model_dump_json().encode()).hexdigest(),
+            started_at=started,
+            finished_at=datetime.now(UTC),
+            missing_information=missing,
+            hits=hits,
+            sources=sources,
+            opportunities=opportunities,
+            limitations=limitations,
+        )
+        content = (
+            (
+                "Per cercare opportunità pertinenti, servono queste informazioni:\n"
+                + "\n".join(missing)
+            )
+            if missing
+            else (
+                "Ricerca documentata salvata. "
+                + (
+                    "Risultato parziale: consulta fonti e limiti."
+                    if status == "PARTIAL"
+                    else "Consulta il report e verifica le evidenze prima di procedere."
+                )
+            )
+        )
+        return LLMResult(
+            content,
+            self.provider.model,
+            research_report=json.loads(report.model_dump_json()),
+            research_audit={
+                "prompt_version": PROMPT,
+                "calls": audit,
+                "limits": self.limits.__dict__,
+            },
+        )

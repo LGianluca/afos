@@ -114,6 +114,11 @@ def test_composition_root_registers_exactly_the_approved_operations() -> None:
             "generateConversationTurnV1",
         ),
         (
+            "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns/{turn_id}/report",
+            "GET",
+            "readOpportunityResearchV1",
+        ),
+        (
             "/v1/organizations/{organization_id}/workspaces/{workspace_id}/members",
             "GET",
             "listWorkspaceMembersV1",
@@ -248,6 +253,7 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
         second, sort_keys=True, separators=(",", ":")
     )
     assert set(first["paths"]) == {
+        "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns/{turn_id}/report",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/turns/{turn_id}/attempts",
         "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations",
@@ -289,11 +295,11 @@ def test_openapi_is_stable_across_independent_app_instances() -> None:
 def test_complete_openapi_matches_independently_approved_canonical_baseline() -> None:
     schema = create_app().openapi()
     canonical = json.dumps(schema, sort_keys=True, separators=(",", ":")).encode()
-    assert len(schema["paths"]) == 32
-    assert len(schema["components"]["schemas"]) == 127
-    assert len(canonical) == 244473
+    assert len(schema["paths"]) == 33
+    assert len(schema["components"]["schemas"]) == 137
+    assert len(canonical) == 255185
     assert hashlib.sha256(canonical).hexdigest() == (
-        "0c8cfc8c7204044e4211ebb4e4fee3a846ad706942fa233269e894ddd98bcf67"
+        "5876c85afbdfcdff85b70abe71599b64d63c6268f109eb722a32b70468465a8a"
     )
 
 

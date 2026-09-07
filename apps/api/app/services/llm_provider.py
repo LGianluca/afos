@@ -17,6 +17,7 @@ INSTRUCTIONS = (
 class LLMMessage:
     role: Literal["user", "assistant"]
     content: str
+    message_id: str = ""
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -26,6 +27,8 @@ class LLMResult:
     request_id: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    research_report: dict | None = None
+    research_audit: dict | None = None
 
 
 class ProviderFailure(Exception):
