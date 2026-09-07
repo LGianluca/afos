@@ -20,7 +20,7 @@ from app.services.llm_provider import (
     bounded_context,
 )
 from app.services.opportunity_research import PROMPT as RESEARCH_PROMPT
-from app.services.opportunity_research import ResearchReport
+from app.services.opportunity_research import ResearchReport, validate_jsonb_text
 from app.services.projects import (
     ProjectConflictError,
     ProjectNotFoundError,
@@ -31,6 +31,17 @@ from app.services.tenancy import Actor
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
+
+
+def _validated_research_result(result: LLMResult) -> ResearchReport:
+    try:
+        report = ResearchReport.model_validate(result.research_report)
+        validate_jsonb_text(result.research_audit)
+        if len(json.dumps(result.research_audit).encode()) > 65536:
+            raise ValueError("audit limit")
+        return report
+    except (ValueError, TypeError):
+        raise ProviderFailure("invalid_output") from None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -317,9 +328,7 @@ class ConversationTurnService(ConversationService):
             if result is not None:
                 self._validate_content(result.content)
                 if turn.intent == "opportunity_research":
-                    report = ResearchReport.model_validate(result.research_report)
-                    if len(json.dumps(result.research_audit).encode()) > 65536:
-                        raise ProviderFailure("invalid_output")
+                    report = _validated_research_result(result)
                     turn = replace(
                         turn,
                         research_report=report.model_dump(mode="json"),
@@ -409,9 +418,7 @@ class ConversationOrchestrator:
                 result = await runner.generate(context)
             self.service._validate_content(result.content)
             if turn.intent == "opportunity_research":
-                ResearchReport.model_validate(result.research_report)
-                if len(json.dumps(result.research_audit).encode()) > 65536:
-                    raise ProviderFailure("invalid_output")
+                _validated_research_result(result)
         except ProviderFailure as error:
             failure = error
         except TimeoutError:

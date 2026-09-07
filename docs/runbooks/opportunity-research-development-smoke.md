@@ -97,3 +97,78 @@ Report e audit limitati restano nel turno, con la cronologia. Archiviare il prog
 non cancella gli estratti. Nessun TTL, eliminazione automatica o cancellazione dai
 backup implementati. I documenti originali non vengono archiviati. Dettagli e limiti
 nell'[ADR](../architecture/adr-opportunity-research-v0.md).
+
+## Prossimo smoke dopo la revisione #73: piano, non autorizzazione ai costi
+
+Provider/modelli e tetto monetario saranno concordati nel prossimo passaggio.
+Il budget seguente è proposto e non autorizza chiamate live. Usare il tree integrato
+della #73, Python 3.13, Node 22 e PostgreSQL dedicato, senza dati cliente.
+
+Configurazione nativa verificata sui loader e sulle CLI:
+
+| Processo | Variabili necessarie |
+| --- | --- |
+| API e CLI DB | `AFOS_DATABASE_URL_FILE` verso file esterno protetto, oppure URL iniettato in `AFOS_DATABASE_URL`; usare una sola modalità |
+| Migrazione | `AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0010` |
+| Primo bootstrap | `AFOS_BOOTSTRAP_ADMIN_EMAIL=afos-smoke@example.test`, `AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME=Operatore sintetico`, `AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE` esterno, `AFOS_BOOTSTRAP_ORGANIZATION_NAME=Impresa sintetica smoke`, `AFOS_BOOTSTRAP_WORKSPACE_NAME=Ricerca sintetica` |
+| API locale | `AFOS_ENV=local`, `AFOS_RUNTIME_PROFILE=research`, `AFOS_SESSION_COOKIE_SECURE=false`; entrambe le variabili registry assenti |
+| Chat, dopo accordo | `AFOS_LLM_PROVIDER=openai`, `AFOS_LLM_MODEL` da definire, `OPENAI_API_KEY` iniettata nel solo server |
+| Ricerca, dopo accordo | `AFOS_RESEARCH_PROVIDER=openai`, `AFOS_RESEARCH_MODEL` da definire, stessa chiave server; `AFOS_RESEARCH_TOOL_CALLS=1`, `AFOS_RESEARCH_RESULTS=3`, `AFOS_RESEARCH_SOURCES=3` |
+| BFF web | `AFOS_API_BASE_URL=http://127.0.0.1:8000` |
+
+API 8000/web localhost:3000 sono compatibili con i default locali di allowed origins
+e trusted hosts. Gli altri limiti possono restare assenti: valgono i default finiti,
+incluso timeout complessivo 45 s. Non serve configurare storage o un Rule Pack.
+Il bootstrap serve solo sul database sintetico nuovo e non crea sessioni di login.
+
+Iniettare chiave e URL dal gestore di segreti nel terminale API; usare file protetti
+esterni a Git per le variabili che supportano `_FILE`. `OPENAI_API_KEY_FILE` non è
+implementata: la chiave deve arrivare in `OPENAI_API_KEY`. Non scrivere segreti nei
+comandi o nella chat, non stampare file/env, non abilitare debug SDK, SQL echo, HAR
+o registrazioni di rete. Il terminale web riceve solo la configurazione BFF.
+
+Dopo l'accordo su modelli e budget, da `apps/api`, con ambiente già configurato:
+
+```powershell
+python -m app.cli.migrate
+python -m app.cli.bootstrap_tenant
+python -m uvicorn app.main:create_configured_app --factory --host 127.0.0.1 --port 8000
+```
+
+Da `apps/web`, in un terminale separato:
+
+```powershell
+$env:AFOS_API_BASE_URL = "http://127.0.0.1:8000"
+npm.cmd start
+```
+
+Aprire `http://localhost:3000/landing` e usare il login UI senza estrarre cookie/token.
+La verifica è manuale: non esiste un comando che certifichi automaticamente ricerca,
+qualità delle citazioni e riapertura.
+
+Budget proposto: **5 richieste Responses, 1 tool call web_search, 3 fonti e zero retry**.
+Le fonti possono comportare fino a 12 GET HTTPS includendo i redirect, massimo 5 MB
+per fonte/15 MB complessivi; escluso il traffico interno del motore hosted.
+Massimo output 25500 token (1500 chat + 4 × 6000 ricerca): non è una previsione di
+consumo né un tetto monetario. Il budget totale è procedurale: AFOS impone limiti
+per turno, non un budget globale di sessione. Questo piano sostituisce per il primo
+smoke il retry e la ricerca aggiuntiva opzionali della procedura generale sopra.
+
+1. Attività Conversazione: «Sto provando AFOS con dati sintetici. Quali informazioni
+   devo raccogliere per una ricerca? Non inventare dati aziendali o opportunità.»
+   Una richiesta Responses; registrare solo ID/stato del turno.
+2. Passare a Cerca bandi e opportunità: «Cerco bandi per un'azienda sintetica».
+   Una richiesta di profilo; atteso NEEDS_INFORMATION senza web_search.
+3. Rispondere: «Impresa sintetica manifatturiera con sede dell'investimento a Torino,
+   Piemonte; piccola impresa con 12 addetti. Investimento: software gestionale ERP
+   e formazione, preventivo sintetico di 40000 EUR, avvio previsto gennaio 2027.»
+   Fino a tre richieste Responses (profilo/discovery/confronto), un web_search e tre
+   fonti. Se servono altri chiarimenti o il turno fallisce, fermarsi e registrare
+   l'esito: nessun ulteriore invio o retry entro questo piano.
+4. Verificare estratti letterali, pagina/blocco, URL acquisito, ufficialità e limiti;
+   fatti/inferenze/stato non verificato devono restare distinti. HTML e PDF solo se
+   restituiti entro il budget; annotare formati non coperti senza altre ricerche.
+5. Reload, ritorno al progetto e riapertura: stessi turn/report e fonti, zero nuove
+   richieste Responses/web_search/acquisizione. Confrontare conteggi e soli ID
+   nell'audit applicativo autorizzato/provider senza esportare prompt o segreti.
+   Logout; nuove ricerche e retry richiedono un nuovo budget esplicito.

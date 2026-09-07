@@ -47,6 +47,11 @@ Il report pubblico ha limite applicativo 128 KiB; il CHECK DB consente 150000 by
 per la rappresentazione JSONB testuale, che aggiunge spazi. Il report non è modificabile
 attraverso API; la finalizzazione già SUCCEEDED non può essere ripetuta.
 
+Report e audit rifiutano ricorsivamente NUL e Unicode non codificabile in UTF-8,
+anche nelle chiavi, prima della transazione di finalizzazione. Un output esterno
+non memorizzabile in JSONB termina con fallimento sanitizzato e retry esplicito,
+senza lasciare il turno RUNNING a causa di un errore SQL.
+
 La conservazione segue quella della conversazione: nessuna scadenza automatica/TTL
 implementata. L'archiviazione del progetto conserva report e cronologia in lettura.
 Non viene aggiunto un endpoint di cancellazione: in caso di rimozione fisica della

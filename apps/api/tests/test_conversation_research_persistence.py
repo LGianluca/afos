@@ -2,16 +2,23 @@
 
 import asyncio
 import os
+from copy import deepcopy
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text, update
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from test_conversation_generation import SETTINGS, setup  # noqa: F401
 from test_conversation_persistence import database  # noqa: F401
 from test_conversation_research import MESSAGE, runner
 
+from alembic import command
 from app.adapters.release_registry_json_file import RegistryAdapterError
 from app.api.lib.runtime_state import CONVERSATION_RUNTIME_STATE_KEY
 from app.core.security import session_token_digest
@@ -196,3 +203,58 @@ def test_unavailable_research_does_not_fall_back_to_chat_and_retry_is_explicit(s
     assert done.status == "SUCCEEDED" and done.attempt_count == 2
     assert service.get_report(*scope, turn.turn_id).status == "NEEDS_INFORMATION"
     r.provider.profile.assert_awaited_once()
+
+
+@pytest.mark.parametrize("target", ["source", "audit_value", "audit_key", "audit_surrogate"])
+def test_non_postgresql_text_fails_before_persistence_and_can_retry(setup, target):  # noqa: F811
+    factory, service, scope, _, _ = setup
+    turn = service.create_turn(*scope, uuid4(), MESSAGE.content, "opportunity_research")
+    valid = asyncio.run(runner().generate((MESSAGE,)))
+    if target == "source":
+        report = deepcopy(valid.research_report)
+        report["sources"][0]["passages"][0]["text"] += "\x00"
+        invalid = replace(valid, research_report=report)
+    else:
+        audit = {
+            "audit_value": {"calls": [{"query": "bad\x00text"}]},
+            "audit_key": {"bad\x00key": "text"},
+            "audit_surrogate": {"query": "\ud800"},
+        }[target]
+        invalid = replace(valid, research_audit=audit)
+    provider = AsyncMock()
+    provider.generate.return_value = invalid
+    orchestrator = ConversationOrchestrator(service, None, None, provider, SETTINGS)
+    failed = asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    assert failed.status == "FAILED" and failed.error_code == "invalid_output"
+    with factory() as session:
+        stored = session.get(ConversationTurn, turn.turn_id)
+        assert stored.research_report is None and stored.research_audit is None
+        assert list(session.scalars(select(ConversationMessage.role))) == ["user"]
+    provider.generate.return_value = valid
+    completed = asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    assert completed.status == "SUCCEEDED" and completed.attempt_count == 2
+    assert service.get_report(*scope, turn.turn_id).notice == valid.research_report["notice"]
+
+
+def test_research_migration_preserves_legacy_turn_and_refuses_lossy_downgrade(setup):  # noqa: F811
+    factory, service, scope, _, _ = setup
+    key = uuid4()
+    turn = service.create_turn(*scope, key, "legacy conversation")
+    config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
+    command.downgrade(config, "20260905_0009")
+    command.upgrade(config, "20260907_0010")
+    assert service.create_turn(*scope, key, "legacy conversation") == turn
+    with factory() as session:
+        stored = session.get(ConversationTurn, turn.turn_id)
+        assert stored.intent == "conversation"
+        assert stored.research_report is None and stored.research_audit is None
+    with factory() as session, pytest.raises(IntegrityError):
+        session.execute(update(ConversationTurn).values(research_report={"invalid": True}))
+        session.commit()
+    research = service.create_conversation(*scope[:3], uuid4())
+    service.create_turn(
+        *scope[:3], research.conversation_id, uuid4(), "research", "opportunity_research"
+    )
+    with pytest.raises(DBAPIError, match="Cannot discard persisted opportunity research"):
+        command.downgrade(config, "20260905_0009")
+    assert service.list_turns(*scope).items[0] == turn

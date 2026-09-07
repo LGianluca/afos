@@ -48,6 +48,34 @@ esito deterministico, export o dossier obbligatorio. Contesto limitato: vecchi d
 fuori dal suffisso possono richiedere nuova conferma.
 **Smoke provider reale non eseguito; nessuna alpha live dichiarata.**
 
+## Revisione pre-integrazione #73 — 2026-09-07
+
+HEAD iniziale `59f3a00ab9348ae5547a76c189288b3ec81cc534`: PR aperta, main invariata
+al merge #72, nessuna review bloccante. CI run 34110429445 verde sull'esatto HEAD:
+3649 test API passati/2 skip e gate web completi. Non ripetuta per ricognizione.
+
+Revisione sostanziale dei boundary tenant/progetto/conversazione, finalizzazione
+atomica, claim/deadline/retry, GET report senza provider, migration e conservazione,
+DNS/IP fissato/TLS/redirect, subprocess HTML/PDF e limiti, separazione tool/dati,
+provenienza e UI. Le modifiche alle verifiche esistenti aggiornano contratto,
+revisioni e dipendenze; non eliminano assertions o isolamento.
+
+Correzione necessaria: testo esterno contenente NUL era accettato dal report ma
+rifiutato da PostgreSQL JSONB al salvataggio, lasciando il turno da recuperare.
+Ora report e audit validano ricorsivamente testo/chiavi prima della finalizzazione.
+Quattro regressioni PostgreSQL verificano rifiuto, assenza di artefatti e retry;
+un'altra verifica upgrade con turno preesistente, vincolo report e downgrade non
+distruttivo. 41 test mirati ricerca/generazione e 10 di contratto/HTTP passati,
+con Ruff e controllo diff verdi, senza full suite locale.
+
+Nessun altro blocco individuato. Restano limiti espliciti: corrispondenza letterale
+delle citazioni non prova correttezza semantica; qualificazione ufficiale limitata
+alla mappa server; no OCR/JS; conservazione senza TTL e archiviazione non distruttiva.
+Test sintetici di injection verificano il boundary, non immunità semantica del modello.
+Lo smoke live resta pendente; piano di chiamate e configurazione effettiva nel runbook.
+La correzione richiede CI completa sul nuovo HEAD prima del merge; SHA/esito finali
+sono registrati nella PR e nel checkpoint dopo l'integrazione.
+
 ## Revisione e integrazione #72
 
 HEAD richiesto: `7d055253103b7b4beac8cab5989f7acf81f8cd74`, base main

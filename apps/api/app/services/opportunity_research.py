@@ -21,6 +21,21 @@ VERSION = "afos.opportunity-research/v0"
 PROMPT = "opportunity-research-v0.1"
 
 
+def validate_jsonb_text(value: object) -> None:
+    """Reject text PostgreSQL cannot store, including untrusted keys and audit values."""
+    if isinstance(value, str):
+        if "\x00" in value:
+            raise ValueError("invalid research text")
+        value.encode("utf-8", errors="strict")
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            validate_jsonb_text(key)
+            validate_jsonb_text(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            validate_jsonb_text(item)
+
+
 class ResearchModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -119,6 +134,7 @@ class ResearchReport(ResearchModel):
 
     @model_validator(mode="after")
     def evidence_matches(self):
+        validate_jsonb_text(self.model_dump())
         sources = {s.source_id: s for s in self.sources}
         if len(sources) != len(self.sources):
             raise ValueError("duplicate source")
