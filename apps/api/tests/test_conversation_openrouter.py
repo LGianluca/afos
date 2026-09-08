@@ -77,6 +77,52 @@ def client():
     return OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL)
 
 
+def test_comparison_serialized_payload_limit_is_inclusive_and_precedes_budget(wire, monkeypatch):
+    from app.adapters import openrouter
+
+    calls, replies = wire
+    budget = openrouter.OpenRouterCallBudget(3, 0)
+    c = OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL, budget=budget)
+    messages = [{"role": "user", "content": 'Unicode è, newline\n and "JSON escapes"'}]
+    replies.append(reply(completion()))
+    _, meta = asyncio.run(c.complete(messages, max_tokens=500, phase="comparison"))
+    size = meta["input_bytes"]
+    assert size == len(json.dumps(calls[0], ensure_ascii=False).encode("utf-8"))
+    monkeypatch.setattr(openrouter, "MAX_INPUT_BYTES", size)
+    replies.append(reply(completion()))
+    asyncio.run(c.complete(messages, max_tokens=500, phase="comparison"))
+    monkeypatch.setattr(openrouter, "MAX_INPUT_BYTES", size - 1)
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(c.complete(messages, max_tokens=500, phase="comparison"))
+    assert caught.value.code == "context_limit"
+    assert caught.value.audit["http_requests"] == 0
+    assert caught.value.audit["input_bytes"] == size
+    assert caught.value.audit["validation_error_code"] == "serialized_payload_exceeds_limit"
+    assert budget.requests == 1 and len(calls) == 2
+    assert messages[0]["content"] == 'Unicode è, newline\n and "JSON escapes"'
+
+
+def test_large_comparison_fails_with_audit_without_truncating_sources(wire):
+    from app.adapters.openrouter import OpenRouterCallBudget
+    from app.services.opportunity_research import Passage
+
+    calls, _ = wire
+    budget = OpenRouterCallBudget(1, 0)
+    c = OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL, budget=budget)
+    provider = OpenRouterResearchProvider(c, OpenRouterWebDiscovery(c, False))
+    s = source().model_copy(update={"passages": [
+        Passage(anchor=f"page:{i}", text="€" * 12000) for i in range(4)
+    ]})
+    original = s.model_dump_json()
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(provider.compare(profile(), [s]))
+    assert caught.value.audit["phase"] == "comparison"
+    assert caught.value.audit["http_requests"] == 0
+    assert caught.value.audit["input_bytes"] > 100000
+    assert caught.value.code == "context_limit" and budget.requests == 1 and not calls
+    assert s.model_dump_json() == original
+
+
 @pytest.mark.parametrize("usage,shape,counter_shape", [
     ({}, "missing", "missing"),
     ({"server_tool_use": None}, "null", "missing"),

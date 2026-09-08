@@ -354,9 +354,14 @@ class OpenRouterClient:
         # Bound the complete serialized payload, including trusted schema/tools.
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
         input_bytes = len(payload)
-        if input_bytes > MAX_INPUT_BYTES:
-            raise ProviderFailure("context_limit")
         meta["input_bytes"] = input_bytes
+        if input_bytes > MAX_INPUT_BYTES:
+            meta.update(http_requests=0, error_code="context_limit",
+                        validation_error_code="serialized_payload_exceeds_limit",
+                        input_limit_bytes=MAX_INPUT_BYTES,
+                        duration_ms=max(0, int((monotonic() - started) * 1000)))
+            logger.info("openrouter_call %s", json.dumps(meta))
+            raise ProviderFailure("context_limit", audit=meta)
         reservation = None
         if self.budget is not None:
             reservation = self.budget.consume(searches)

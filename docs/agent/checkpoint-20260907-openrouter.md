@@ -1,5 +1,21 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Guard smoke B su branch separato — 8 settembre 2026
+
+Base 09a8a012e4c23e5c7e697422da88847dc931c493, branch
+fix/smoke-b-contract-guards nel worktree artifacts/smoke-b-contract-guards.
+Candidato A, runtime e PR #74 non modificati. Nessun push o nuova CI richiesta.
+CONFLICT richiede due riferimenti temporali distinti e validi (source_id,
+anchor, quote); non certifica contraddizione semantica. Il limite del payload
+serializzato, già precedente alla prenotazione, ora restituisce audit esplicito
+context_limit/serialized_payload_exceeds_limit con zero POST. Nessun taglio fonti.
+Launcher/preflight web B dedicato applica 370 s BFF e rifiuta configurazioni
+incompatibili; nessun avvio in questa attività. 9 test API e 3 test script
+mirati passati, Ruff e gate harness verdi; non eseguita full suite.
+Conservata copia integrale della [preparazione statica](smoke-B-static-review-09a8a01.md)
+come documento storico; istruzioni B aggiornate nel [runbook](exa-direct-runbook.md).
+Nessun live, grant, reset o misura aggiuntiva del reader.
+
 ## Correzione preparazione Exa — 8 settembre 2026
 
 Run 34213247284 su 6c2704b: web verde, API fermata dal gate harness per I001

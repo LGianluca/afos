@@ -140,6 +140,7 @@ class ResearchReport(ResearchModel):
             raise ValueError("duplicate source")
         for opportunity in self.opportunities:
             temporal_official = False
+            temporal_evidence = set()
             for claim in opportunity.claims:
                 if claim.nature != "UNVERIFIED" and not claim.evidence:
                     raise ValueError("unsupported claim")
@@ -151,6 +152,8 @@ class ResearchReport(ResearchModel):
                         p.anchor == ref.anchor and ref.quote in p.text for p in source.passages
                     ):
                         raise ValueError("invented evidence")
+                    if claim.field == "temporal_status":
+                        temporal_evidence.add((ref.source_id, ref.anchor, ref.quote))
                     if (
                         claim.field == "temporal_status"
                         and source.official_basis
@@ -160,6 +163,9 @@ class ResearchReport(ResearchModel):
             if opportunity.temporal_status in {"OPEN", "OFFICIALLY_ANNOUNCED", "CLOSED"}:
                 if not temporal_official:
                     raise ValueError("unverified temporal status")
+            if opportunity.temporal_status == "CONFLICT" and len(temporal_evidence) < 2:
+                # Distinct valid references are necessary, not semantic proof of conflict.
+                raise ValueError("conflict requires distinct temporal evidence")
         if len(self.model_dump_json().encode()) > 131072:
             raise ValueError("report limit")
         return self

@@ -1,5 +1,39 @@
 # Exa diretto — configurazione e due prove separate
 
+## Addendum B, soltanto branch fix/smoke-b-contract-guards
+
+Queste modifiche NON sono nel candidato A 09a8a01 e NON sono applicate al runtime.
+Usare dopo revisione/integrazione separata; nessuna nuova CI richiesta qui.
+Il documento preparatorio originale è conservato in
+[smoke-B-static-review-09a8a01.md](smoke-B-static-review-09a8a01.md), senza
+riscriverne le conclusioni storiche. Per l'avvio web B sostituire l'avvio nudo
+`npm start` proposto nel documento con il launcher seguente (dalla root del
+worktree/versione B, quando autorizzata):
+
+```powershell
+# Solo preflight: nessun avvio o richiesta di rete.
+python scripts/smoke_b_web.py --config 'C:\Users\lammi\AppData\Local\AFOS\openrouter-dev\config.json'
+# Solo dopo autorizzazione e artefatto web costruito dalla versione B:
+python scripts/smoke_b_web.py --config 'C:\Users\lammi\AppData\Local\AFOS\openrouter-dev\config.json' --start-web
+```
+
+Preflight e launcher condividono la stessa proiezione dell'ambiente: BFF ricerca
+370 s, BFF chat 140 s, API locale 127.0.0.1:8000. Un valore esplicito diverso
+nel JSON causa errore, non fallback a 65 s; se assente viene impostato 370 s
+nell'ambiente del processo web. Le chiavi provider non sono inoltrate. Il JSON
+non viene modificato. Il launcher API e il probe A rimangono invariati.
+
+Il payload di confronto viene misurato dopo serializzazione completa UTF-8
+(schema, messaggi, routing e strumenti inclusi), prima della prenotazione e
+dell'HTTP. Sopra 100000 byte: context_limit con conteggio/limite e http_requests=0;
+nessuna riduzione dei passages o consumo del budget. Il runner mantiene la
+gestione esistente dei risultati parziali con fonti valide, soggetti ai limiti
+del report stesso. CONFLICT richiede almeno due triple distinte
+(source_id, anchor, quote) nelle claim temporal_status: ogni riferimento deve
+passare la validazione esistente. È controllo strutturale, non prova semantica.
+
+## Runbook precedente (stato della base 09a8a01)
+
 Implementazione PR74 su branch feat/pr74-exa-direct-discovery, discendente da
 73da277/edf77adc. Runtime esistente NON aggiornato; API arrestata. Turno ricerca
 8991625b-faae-48c2-b5c3-db49046defb1 ancora esaurito; nessun reset o grant.

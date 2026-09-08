@@ -314,3 +314,25 @@ def test_conflicts_retain_both_evidences():
     other["evidence"][0]["source_id"] = "s2"
     report["opportunities"][0]["claims"].append(other)
     assert len(ResearchReport.model_validate(report).opportunities[0].claims) == 2
+
+
+@pytest.mark.parametrize("case", ["single", "duplicate", "wrong_anchor", "invented", "unread"])
+def test_conflict_requires_two_distinct_valid_temporal_references(case):
+    report = asyncio.run(runner().generate((MESSAGE,))).research_report
+    opportunity = report["opportunities"][0]
+    opportunity["temporal_status"] = "CONFLICT"
+    if case == "duplicate":
+        opportunity["claims"].append(opportunity["claims"][0].copy())
+    elif case != "single":
+        report["sources"].append(source(2, "s2").model_dump(mode="json"))
+        other = comparison(2).opportunities[0].claims[0].model_dump()
+        other["evidence"][0]["source_id"] = "s2"
+        opportunity["claims"].append(other)
+        if case == "wrong_anchor":
+            other["evidence"][0]["anchor"] = "missing"
+        elif case == "invented":
+            other["evidence"][0]["quote"] = "invented quote"
+        else:
+            report["sources"][1]["status"] = "INACCESSIBLE"
+    with pytest.raises(ValidationError):
+        ResearchReport.model_validate(report)
