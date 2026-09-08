@@ -1,0 +1,29 @@
+{
+  "note": "Minimized from actual captured comparison; source text and model quotes copied unchanged. No conversation IDs or credentials. Full original output replayed separately without modification.",
+  "response_sha256": "cfc41cdc322a2c69f7a7837a5926fedf76aece7044e6afee2d0df90c3cd4edfa",
+  "sources_sha256": "ed0e314f5d5487a3e158df6f690d2a4bb501533731bf1fbeec7d84805de5069b",
+  "passages": {
+    "s1": "Possono accedere alle agevolazioni le\nPMI\ne le\nimprese a media capitalizzazione\n(mid-cap) che abbiano un processo produttivo attivo e una sede operativa (o unit\u00e0 locale) in\nPiemonte.",
+    "s2": "le domande relative alla Linea A potranno essere presentate a partire dalle ore 9:00 del giorno 13/10/2026, tramite accesso alla procedura informatizzata"
+  },
+  "rejected": [
+    {
+      "field": "beneficiaries",
+      "evidence": {
+        "anchor": "text:1",
+        "quote": "Possono accedere alle agevolazioni le PMI e le imprese a media capitalizzazione (mid-cap) che abbiano un processo produttivo attivo e una sede operativa (o unit\u00e0 locale) in Piemonte.",
+        "source_id": "s1"
+      },
+      "reason": "line_breaks_removed"
+    },
+    {
+      "field": "dates",
+      "evidence": {
+        "anchor": "text:1",
+        "quote": "le domande relative alla Linea A potranno essere presentate a partire dalle ore 9:00 del giorno 13/10/2026, tramite accesso alla procedura informatizzata",
+        "source_id": "s1"
+      },
+      "reason": "wrong_source"
+    }
+  ]
+}

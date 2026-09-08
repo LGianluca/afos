@@ -372,6 +372,54 @@ def test_report_diagnostic_does_not_forward_arbitrary_schema_error_input():
     assert report_validation_code(caught.value) == "report_schema_invalid"
 
 
+@pytest.mark.parametrize("case_index", [0, 1], ids=["removed_line_breaks", "wrong_source"])
+@pytest.mark.parametrize("valid_control", [False, True], ids=["captured_rejection", "control"])
+def test_captured_comparison_evidence_contract(case_index, valid_control):
+    captured = json.loads(
+        (Path(__file__).parents[3] / "evaluation/opportunity-research/v0/"
+         "captured-comparison-rejection.json").read_text(encoding="utf-8")
+    )
+    r = runner()
+    sources = [
+        source(index, source_id).model_copy(update={
+            "passages": [Passage(anchor="text:1", text=text)],
+        })
+        for index, (source_id, text) in enumerate(captured["passages"].items())
+    ]
+    r.provider.discover.return_value = ([
+        SearchHit(url=s.requested_url, title=s.title, query="fixture", rank=i + 1)
+        for i, s in enumerate(sources)
+    ], {})
+    r.reader.read.side_effect = sources
+    case = captured["rejected"][case_index]
+    evidence = dict(case["evidence"])
+    if case_index == 0:
+        assert evidence["quote"] == " ".join(captured["passages"]["s1"].split())
+    else:
+        assert evidence["quote"] in captured["passages"]["s2"]
+    if valid_control:
+        # Constructed positive controls, not edits to/replays of the live output.
+        if case_index == 0:
+            evidence["quote"] = captured["passages"]["s1"]
+        else:
+            evidence["source_id"] = "s2"
+    r.provider.compare.return_value = (Comparison(opportunities=[Opportunity(
+        temporal_status="UNKNOWN",
+        questions=[],
+        claims=[Claim(field=case["field"], text="Minimized captured evidence case",
+                      nature="SOURCE_FACT", evidence=[Evidence(**evidence)])],
+    )]), {"http_status": 200})
+    if valid_control:
+        result = asyncio.run(r.generate((MESSAGE,)))
+        assert ResearchReport.model_validate(result.research_report).opportunities
+    else:
+        with pytest.raises(ProviderFailure) as caught:
+            asyncio.run(r.generate((MESSAGE,)))
+        assert caught.value.code == "invalid_output"
+        assert caught.value.audit["calls"][-1]["validation_error_code"] == "evidence_not_literal"
+    r.provider.compare.assert_awaited_once()
+
+
 @pytest.mark.parametrize("case", ["single", "duplicate", "wrong_anchor", "invented", "unread"])
 def test_conflict_requires_two_distinct_valid_temporal_references(case):
     report = asyncio.run(runner().generate((MESSAGE,))).research_report
