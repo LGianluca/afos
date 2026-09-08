@@ -107,7 +107,6 @@ def main() -> None:
     os.chdir(ROOT / "apps/api")
     if args.action == "api":
         import uvicorn
-
         from app.main import create_configured_app
 
         def run(budget=None):

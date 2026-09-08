@@ -1,5 +1,17 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Correzione preparazione Exa — 8 settembre 2026
+
+Run 34213247284 su 6c2704b: web verde, API fermata dal gate harness per I001
+in scripts/openrouter_local_api.py. Rimossa soltanto la riga vuota nel blocco
+import segnalato; identico comando CI pr-ready --scope harness passato dalla
+directory apps/api. Nessuna modifica o esclusione del gate; nessuna suite aggiuntiva.
+Configurazione esterna riparata con una sola virgola: JSON valido, chiave Exa
+presente, discovery exa e server tool OpenRouter disabled. Valori preservati,
+file esterno non incluso in Git. Nessun grant, chiamata provider o riavvio.
+Il comando del runbook risolve lo SHA candidato con git rev-parse HEAD; usare
+il nuovo HEAD pubblicato e non 6c2704b per il successivo preflight/probe.
+
 ## Implementazione Exa diretta — 8 settembre 2026
 
 Branch feat/pr74-exa-direct-discovery, base 73da277; conserva edf77adc e tutti
