@@ -45,6 +45,21 @@ def completion(content="Risposta sintetica", *, searches=None, annotations=None,
     return result
 
 
+def test_budget_reservation_failure_has_zero_http_audit(wire):
+    from app.adapters.openrouter import OpenRouterCallBudget
+
+    calls, _ = wire
+    budget = OpenRouterCallBudget(1, 0)
+    budget.consume(0)
+    client = OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL, 45, budget=budget)
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(client.complete([], max_tokens=100, phase="conversation"))
+    assert caught.value.code == "budget_exhausted"
+    assert caught.value.audit["http_requests"] == 0
+    assert caught.value.audit["phase"] == "conversation"
+    assert not calls
+
+
 @pytest.fixture
 def wire(monkeypatch):
     # Resolve the SDK's lazy HTTP subclasses before replacing the shared httpx2 client.

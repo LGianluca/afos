@@ -5156,6 +5156,11 @@
             "title": "Generation Available",
             "type": "boolean"
           },
+          "generation_blocked_by_budget": {
+            "default": false,
+            "title": "Generation Blocked By Budget",
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TurnRead"
@@ -5178,6 +5183,11 @@
           "research_available": {
             "default": false,
             "title": "Research Available",
+            "type": "boolean"
+          },
+          "research_blocked_by_budget": {
+            "default": false,
+            "title": "Research Blocked By Budget",
             "type": "boolean"
           }
         },
@@ -5221,7 +5231,8 @@
                   "provider_error",
                   "invalid_output",
                   "incomplete_output",
-                  "context_limit"
+                  "context_limit",
+                  "budget_exhausted"
                 ],
                 "type": "string"
               },

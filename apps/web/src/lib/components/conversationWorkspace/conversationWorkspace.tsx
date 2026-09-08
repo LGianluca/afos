@@ -70,6 +70,11 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const busy = useRef(false);
   const pending = useRef<{ key: string; content: string; intent: typeof intent } | null>(null);
   const latest = turns.items[0];
+  const hasSavedReport = turns.items.some(t => t.report_available);
+  const budgetBlocked = intent === "opportunity_research"
+    ? turns.research_blocked_by_budget : turns.generation_blocked_by_budget;
+  const latestBudgetBlocked = latest?.intent === "opportunity_research"
+    ? turns.research_blocked_by_budget : turns.generation_blocked_by_budget;
   const active = latest?.status === "RUNNING" || latest?.status === "PENDING";
   const rateLimited = latest?.status === "FAILED" && latest.error_code === "rate_limited";
   const cooldownEnd = rateLimited ? Date.parse(latest.updated_at) + 30000 : 0;
@@ -138,7 +143,7 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const canRetry = latest && (latest.status === "FAILED" || latest.status === "PENDING") && latest.attempt_count < 3;
   const available = intent === "opportunity_research" ? turns.research_available : turns.generation_available;
   const retryAvailable = latest?.intent === "opportunity_research" ? turns.research_available : turns.generation_available;
-  return <section className={styles.workspace} aria-labelledby="conversation-title">
+  return <section className={styles.workspace} aria-labelledby="conversation-title" tabIndex={0}>
     <header><Link href={`/projects/${conversation.project_id}`}>← Progetto e conversazioni</Link>
       <h1 id="conversation-title">{copy.conversation.title}</h1>
       <p>{copy.conversation.notice}</p>
@@ -155,7 +160,10 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
         } catch (e) { setError(toMutationErrorState(e)); }
       }}>Carica messaggi successivi</button>}
     </div>
-    {turns.items.filter(t => t.report_available).slice().reverse().map(t => <ResearchArtifact key={t.turn_id} scope={scope} turnId={t.turn_id} />)}
+    {turns.items.filter(t => t.report_available).slice().reverse().map(t => <div key={t.turn_id}>
+      <p>Report del messaggio inviato il {new Date(t.created_at).toLocaleString("it-IT")}</p>
+      <ResearchArtifact scope={scope} turnId={t.turn_id} />
+    </div>)}
     {turns.next_cursor && <button disabled={phase !== "idle"} onClick={async () => {
       try {
         const next = await afosApi.conversations.turns(...scope, turns.next_cursor!);
@@ -164,21 +172,23 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
     }}>Ricerche e turni precedenti</button>}
     <div role="status">
       {(phase === "generating" || latest?.status === "RUNNING") && latest?.intent === "opportunity_research" && <p>Ricerca in corso: profilo, discovery e lettura delle fonti. Il report sarà salvato qui.</p>}
-      {intent === "opportunity_research" && !turns.research_available && <p>Ricerca esterna non disponibile. Non è possibile fornire una ricerca aggiornata; i report salvati restano consultabili.</p>}
+      {budgetBlocked && <p>Budget operativo insufficiente per questa attività. Invio e retry sono bloccati: nuovi messaggi non ripristinano il budget. I messaggi e i report salvati restano consultabili. Serve un’autorizzazione operativa separata prima di riprendere.</p>}
+      {intent === "opportunity_research" && !turns.research_available && !budgetBlocked && <p>Ricerca esterna non disponibile. Non è possibile fornire una ricerca aggiornata; i report salvati restano consultabili.</p>}
       {phase === "sending" && "Invio del messaggio…"}
       {(phase === "generating" || latest?.status === "RUNNING") && "Messaggio salvato. Generazione in corso…"}
       {phase === "idle" && latest?.status === "PENDING" && "Messaggio salvato. Avvia la risposta per continuare."}
       {phase === "idle" && latest?.status === "FAILED" && <p>
-        {rateLimited ? "Generazione fallita per una limitazione del provider." : "Generazione fallita."}
+        {latestBudgetBlocked || latest.error_code === "budget_exhausted" ? "Risposta bloccata dal budget operativo."
+          : rateLimited ? "Generazione fallita per una limitazione del provider." : "Generazione fallita."}
         {" Il messaggio è conservato. Non ci sarà un nuovo tentativo automatico."}
       </p>}
-      {intent === "conversation" && !turns.generation_available && <p>La generazione è temporaneamente indisponibile. La cronologia resta accessibile.</p>}
+      {intent === "conversation" && !turns.generation_available && !budgetBlocked && <p>La generazione è temporaneamente indisponibile. La cronologia resta accessibile.</p>}
       {phase === "idle" && rateLimited && canRetry && <p>
         {cooldownRemaining === null ? "Verifica del cooldown locale…"
           : cooldownRemaining > 0 ? `Retry manuale disponibile tra ${cooldownRemaining} secondi (cooldown locale). Attendere non avvia una risposta.`
           : "Cooldown locale terminato: puoi riprovare manualmente sullo stesso messaggio. La disponibilità del provider non è garantita."}
       </p>}
-      {latest?.attempt_count === 3 && latest.status === "FAILED" && <p>Tentativi esauriti. Puoi scrivere un nuovo messaggio.</p>}
+      {latest?.attempt_count === 3 && latest.status === "FAILED" && <p>Tentativi esauriti per l’ultimo messaggio inviato. I tre tentativi restano conservati.{!budgetBlocked && " Puoi inviare un nuovo messaggio, che avrà un turno distinto."}</p>}
     </div>
     {canRetry && <button disabled={phase !== "idle" || !retryAvailable || cooldownRemaining !== 0} onClick={() => void retry()}>
       {latest.status === "PENDING" ? copy.conversation.startResponse : copy.conversation.retryResponse}
@@ -188,10 +198,12 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
     <form className={styles.composer} onSubmit={send}>
       <label htmlFor="conversation-intent">Attività</label>
       <select id="conversation-intent" value={intent} disabled={phase !== "idle" || Boolean(pending.current)} onChange={e => setIntent(e.target.value as typeof intent)}>
-        <option value="conversation">Conversazione</option>
+        <option value="conversation">{hasSavedReport ? "Conversazione · approfondisci le fonti salvate" : "Conversazione"}</option>
         <option value="opportunity_research">Cerca bandi e opportunità</option>
       </select>
       {intent === "opportunity_research" && <p>Descrivi azienda e investimento. Riutilizzo le informazioni della conversazione e chiedo solo quelle necessarie. Ogni invio avvia una nuova ricerca.</p>}
+      {hasSavedReport && intent === "opportunity_research" && <p>Per approfondire un bando del report, seleziona “Conversazione · approfondisci le fonti salvate”.</p>}
+      {hasSavedReport && intent === "conversation" && <p>La risposta usa i messaggi e gli estratti dell’ultimo report salvato, entro i limiti di contesto. Indica il titolo del bando. Nessuna nuova ricerca o lettura di allegati: le informazioni mancanti saranno dichiarate.</p>}
       <label htmlFor="conversation-message">Messaggio</label>
       <textarea id="conversation-message" value={draft} maxLength={8000} rows={4} required
         disabled={phase !== "idle" || Boolean(pending.current)} onChange={(e) => setDraft(e.target.value)} />

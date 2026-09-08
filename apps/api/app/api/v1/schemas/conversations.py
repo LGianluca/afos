@@ -78,6 +78,7 @@ class TurnRead(ApplicationModel):
             "invalid_output",
             "incomplete_output",
             "context_limit",
+            "budget_exhausted",
         ]
         | None
     ) = None
@@ -88,3 +89,5 @@ class TurnList(ApplicationModel):
     next_cursor: UUID | None = None
     generation_available: bool
     research_available: bool = False
+    generation_blocked_by_budget: bool = False
+    research_blocked_by_budget: bool = False

@@ -3,15 +3,18 @@
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from hashlib import sha256
 from typing import Protocol
 from uuid import UUID
 
+from app.services.conversation_research_context import attach_saved_research, context_audit
 from app.services.conversations import ConversationService, ConversationTransaction
 from app.services.llm_provider import (
     PROMPT_VERSION,
+    GenerationBudget,
     GenerationSettings,
     LLMMessage,
     LLMProvider,
@@ -107,6 +110,7 @@ class AttemptRecord:
 
 
 class TurnTransaction(ConversationTransaction, Protocol):
+    def prior_report(self, conversation_id: UUID, before_sequence: int) -> TurnRecord | None: ...
     def turn_for_message(self, message_id: UUID) -> TurnRecord | None: ...
     def turn(self, conversation_id: UUID, turn_id: UUID) -> TurnRecord | None: ...
     def turns(
@@ -220,6 +224,7 @@ class ConversationTurnService(ConversationService):
         key: UUID,
         settings: GenerationSettings | None,
         research_settings: GenerationSettings | None = None,
+        budget_blocked: Callable[[str], bool] | None = None,
     ) -> tuple[TurnRecord, AttemptRecord | None, tuple[LLMMessage, ...]]:
         self._uuid(turn_id)
         self._uuid(key)
@@ -245,6 +250,12 @@ class ConversationTurnService(ConversationService):
             ):
                 raise ProjectConflictError("resource conflict")
             tx.require_no_active_turn(conversation_id, except_turn_id=turn_id)
+            if budget_blocked is not None and budget_blocked(turn.intent):
+                # No attempt starts and no attempt counter is consumed by a local
+                # preflight rejection. Historical attempts remain untouched.
+                turn = replace(turn, status="FAILED", error_code="budget_exhausted", updated_at=now)
+                tx.put_turn(turn)
+                return turn, None, ()
             if settings is None:
                 unavailable = AttemptRecord(
                     self._new_id(),
@@ -281,6 +292,11 @@ class ConversationTurnService(ConversationService):
                 tx.context(conversation_id, turn.input_sequence, settings.context_messages),
                 settings,
             )
+            if turn.intent == "conversation":
+                context = attach_saved_research(
+                    context, tx.prior_report(conversation_id, turn.input_sequence),
+                    settings.context_characters,
+                )
             attempt = AttemptRecord(
                 self._new_id(),
                 turn_id,
@@ -296,9 +312,12 @@ class ConversationTurnService(ConversationService):
                 RESEARCH_PROMPT if turn.intent == "opportunity_research" else PROMPT_VERSION,
                 turn.input_sequence,
                 len(context),
-                sum(len(m.content) for m in context),
+                sum(len(m.content) + (len(json.dumps(m.saved_research, ensure_ascii=False))
+                                     if m.saved_research else 0) for m in context),
                 6000 if turn.intent == "opportunity_research" else settings.max_output_tokens,
                 settings.orchestration_seconds,
+                provider_audit={"saved_research": context_audit(context)}
+                if context_audit(context) else None,
             )
             tx.put_attempt(attempt)
             turn = replace(
@@ -392,9 +411,15 @@ class ConversationOrchestrator:
         settings: GenerationSettings | None,
         research_runner: LLMProvider | None = None,
         research_settings: GenerationSettings | None = None,
+        *,
+        budget: GenerationBudget | None = None,
     ):
         self.service, self.provider, self.settings = service, provider, settings
         self.research_runner, self.research_settings = research_runner, research_settings
+        self.budget = budget
+
+    def budget_blocked(self, intent: str) -> bool:
+        return bool(self.budget is not None and self.budget.blocked(intent))
 
     async def generate(
         self,
@@ -413,6 +438,7 @@ class ConversationOrchestrator:
             key,
             self.settings if self.provider is not None else None,
             self.research_settings if self.research_runner is not None else None,
+            self.budget_blocked,
         )
         if attempt is None:
             return turn
@@ -453,6 +479,13 @@ class ConversationOrchestrator:
             )
         except Exception:
             failure = ProviderFailure("provider_error")
+        saved_audit = context_audit(context)
+        if saved_audit:
+            if failure is not None:
+                failure.audit = (failure.audit or {}) | {"saved_research": saved_audit}
+            elif result is not None:
+                result = replace(result, provider_audit=(result.provider_audit or {})
+                                 | {"saved_research": saved_audit})
         if failure is not None:
             try:
                 _validated_provider_audit(failure.audit)

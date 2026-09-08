@@ -6,11 +6,12 @@ import re
 from openai import APIError, APIStatusError, APITimeoutError, AsyncOpenAI, RateLimitError
 
 from app.services.llm_provider import (
-    INSTRUCTIONS,
     GenerationSettings,
     LLMMessage,
     LLMResult,
     ProviderFailure,
+    conversation_input,
+    conversation_instructions,
 )
 
 
@@ -34,8 +35,8 @@ class OpenAILLMProvider:
                 async with asyncio.timeout(self.settings.timeout_seconds):
                     response = await client.responses.create(
                         model=self.settings.model,
-                        instructions=INSTRUCTIONS,
-                        input=[{"role": m.role, "content": m.content} for m in messages],
+                        instructions=conversation_instructions(messages),
+                        input=conversation_input(messages),
                         max_output_tokens=self.settings.max_output_tokens,
                         store=False,
                         stream=False,

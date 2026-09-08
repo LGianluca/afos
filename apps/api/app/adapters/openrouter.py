@@ -15,7 +15,6 @@ import httpx2
 
 from app.services.conversations import ConversationService
 from app.services.llm_provider import (
-    INSTRUCTIONS,
     GenerationSettings,
     LLMMessage,
     LLMResult,
@@ -236,10 +235,16 @@ class OpenRouterCallBudget:
     def consume(self, searches: int) -> None:
         with self._lock:
             if self.requests < 1 or searches > self.searches:
-                raise ProviderFailure("unavailable")
+                raise ProviderFailure("budget_exhausted")
             # Reserve before HTTP, including failures/timeouts; never refund or retry.
             self.requests -= 1
             self.searches -= searches
+
+    def blocked(self, intent: str) -> bool:
+        with self._lock:
+            return self.requests < (2 if intent == "opportunity_research" else 1) or (
+                intent == "opportunity_research" and self.searches < 1
+            )
 
 
 def smoke_budget_from_env(environ):
@@ -301,7 +306,7 @@ class OpenRouterClient:
             "web_search_requests": None,
             "max_output_tokens": max_tokens,
             "transport_status": "FAILED",
-            "http_requests": 1,
+            "http_requests": 0,
         }
         body = {
             "model": self.model,
@@ -363,16 +368,17 @@ class OpenRouterClient:
             logger.info("openrouter_call %s", json.dumps(meta))
             raise ProviderFailure("context_limit", audit=meta)
         reservation = None
-        if self.budget is not None:
-            reservation = self.budget.consume(searches)
         # No tools/tool_choice for ordinary inference: do not require native tool support.
         try:
+            if self.budget is not None:
+                reservation = self.budget.consume(searches)
             async with asyncio.timeout(self.timeout):
                 async with httpx2.AsyncClient(
                     timeout=self.timeout,
                     follow_redirects=False,
                     trust_env=False,
                 ) as client:
+                    meta["http_requests"] = 1
                     async with client.stream(
                         "POST",
                         ENDPOINT,
@@ -548,9 +554,11 @@ class OpenRouterLLMProvider:
         )
 
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
+        from app.services.llm_provider import conversation_input, conversation_instructions
+
         message, meta = await self.client.complete(
-            [{"role": "system", "content": INSTRUCTIONS}]
-            + [{"role": m.role, "content": m.content} for m in messages],
+            [{"role": "system", "content": conversation_instructions(messages)}]
+            + conversation_input(messages),
             max_tokens=self.settings.max_output_tokens,
             phase="conversation",
         )

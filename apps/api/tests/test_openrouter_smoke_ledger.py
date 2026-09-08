@@ -53,6 +53,18 @@ def test_missing_or_invalid_ledger_never_resets(tmp_path):
     assert path.read_text() == "{}"
 
 
+def test_availability_reads_current_ledger_without_reserving(tmp_path):
+    path, _ = exhausted_ledger(tmp_path)
+    budget = Budget(path, "epoch")
+    assert budget.blocked("conversation") and budget.blocked("opportunity_research")
+    # Another authorized operator object updates only the synthetic test ledger.
+    operator = Budget(path, "epoch")
+    operator.grant_services("synthetic-ready", openrouter_posts=1, exa_posts=0, searches=0)
+    snapshot = path.read_bytes()
+    assert not budget.blocked("conversation") and budget.blocked("opportunity_research")
+    assert path.read_bytes() == snapshot
+
+
 def test_second_one_post_grant_preserves_history_and_is_idempotent(tmp_path):
     path = tmp_path / "budget.json"
     historical = {

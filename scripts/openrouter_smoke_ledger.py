@@ -190,6 +190,14 @@ class PersistentSmokeBudget:
     def consume(self, searches: int):
         return self._reserve("openrouter", searches)
 
+    def blocked(self, intent: str) -> bool:
+        """Read current balance without a reservation, grant or external request."""
+        with self._lock:
+            self._read()
+            return self.requests < (2 if intent == "opportunity_research" else 1) or (
+                intent == "opportunity_research" and (self.exa_posts < 1 or self.searches < 1)
+            )
+
     def reserve_exa(self):
         return self._reserve("exa", 1)
 
@@ -233,7 +241,7 @@ class PersistentSmokeBudget:
                 or (self.requests if service == "openrouter" else self.exa_posts) < 1
                 or searches > self.searches
             ):
-                raise ProviderFailure("unavailable")
+                raise ProviderFailure("budget_exhausted")
             services = data.setdefault(
                 "services", {"grants": [], "reservations": [], "observations": []}
             )

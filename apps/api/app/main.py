@@ -221,6 +221,7 @@ def create_app(
                         orchestrator = ConversationOrchestrator(
                             conversation_service, provider, llm_settings,
                             research_runner, research_settings,
+                            budget=openrouter_budget,
                         )
                     conversation_runtime = ApplicationConversationRuntime(
                         service, conversation_service, orchestrator

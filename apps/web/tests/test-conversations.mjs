@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { chromium, expect } from "@playwright/test";
+import { verifyConversationScroll } from "./conversation-scroll.mjs";
 
 const require = createRequire(import.meta.url);
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
@@ -19,6 +20,7 @@ let turn;
 let sends = 0;
 let generations = 0;
 let failSend = true;
+let budgetBlocked = false;
 const sendKeys = [];
 const pageOf = (items) => ({ items, next_cursor: null });
 
@@ -44,7 +46,7 @@ const backend = createServer(async (req, res) => {
   if (path.endsWith(`/conversations/${id(5)}`)) return reply(conversation);
   if (path.endsWith("/messages")) return reply(pageOf(messages));
   if (path.endsWith("/report")) return reply(reports.get(path.split("/").at(-2)) ?? {}, reports.has(path.split("/").at(-2)) ? 200 : 404);
-  if (path.endsWith("/turns") && req.method === "GET") return reply({ ...pageOf(turnHistory), generation_available: true, research_available: true });
+  if (path.endsWith("/turns") && req.method === "GET") return reply({ ...pageOf(turnHistory), generation_available: !budgetBlocked, research_available: !budgetBlocked, generation_blocked_by_budget: budgetBlocked, research_blocked_by_budget: budgetBlocked });
   if (path.endsWith("/turns") && req.method === "POST") {
     sendKeys.push(payload.idempotency_key);
     if (failSend) { failSend = false; return reply({ message: "synthetic failure" }, 503); }
@@ -171,6 +173,38 @@ try {
   await page.getByRole("link", { name: "Progetto e conversazioni", exact: false }).click();
   await page.getByRole("link", { name: "Conversazione del", exact: false }).click();
   await page.getByText("Risposta sintetica per il test UI.", { exact: false }).waitFor();
+  await page.clock.resume();
+  await verifyConversationScroll(page);
+  assert.equal(generations, 4, "scroll and refresh must not generate");
+  const researchTurn = turn.turn_id;
+  await page.getByLabel("Attività", { exact: true }).selectOption("conversation");
+  await page.getByText("La risposta usa i messaggi e gli estratti", { exact: false }).waitFor();
+  await page.getByLabel("Messaggio", { exact: true }).fill("Approfondisci documenti e tempi del Voucher sintetico UI.");
+  await page.getByRole("button", { name: "Invia messaggio", exact: true }).click();
+  await expect.poll(() => generations).toBe(5);
+  await expect(page.getByLabel("Messaggio", { exact: true })).toBeEnabled();
+  assert.equal(turn.intent, "conversation");
+  assert.notEqual(turn.turn_id, researchTurn);
+  assert.equal(turn.attempt_count, 1);
+  assert.equal(reports.size, 2, "follow-up preserves saved research reports");
+  await page.reload();
+  await page.getByText("La risposta usa i messaggi e gli estratti", { exact: false }).waitFor();
+  assert.equal(generations, 5, "follow-up reload must not generate or duplicate");
+  assert.equal(messages.length, 8);
+  budgetBlocked = true;
+  // Historical exhausted turn remains exhausted; UI must not suggest another
+  // send into the same budget block. This is synthetic backend state only.
+  turn.status = "FAILED"; turn.attempt_count = 3; turn.error_code = "unavailable";
+  await page.getByRole("button", { name: "Aggiorna cronologia e stato", exact: true }).click();
+  await page.getByText("Budget operativo insufficiente", { exact: false }).waitFor();
+  await page.getByText("Tentativi esauriti per l’ultimo messaggio", { exact: false }).waitFor();
+  assert.equal(await page.getByText("Puoi inviare un nuovo messaggio", { exact: false }).count(), 0);
+  await page.getByLabel("Messaggio", { exact: true }).fill("Bozza conservata durante il blocco budget");
+  await expect(page.getByRole("button", { name: "Invia messaggio", exact: true })).toBeDisabled();
+  assert.equal(await page.getByRole("button", { name: "Riprova risposta", exact: true }).count(), 0);
+  await page.getByRole("button", { name: "Aggiorna cronologia e stato", exact: true }).click();
+  await expect(page.getByLabel("Messaggio", { exact: true })).toHaveValue("Bozza conservata durante il blocco budget");
+  assert.equal(generations, 5);
   console.log("Conversation UI: creation, retry, research intent, missing profile, persistent partial report, citations, reload without generation, project resume, desktop/mobile passed. Synthetic backend only.");
 } catch (error) { console.error(output); throw error; } finally {
   await browser?.close();
