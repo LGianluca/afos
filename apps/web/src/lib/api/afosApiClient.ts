@@ -1,5 +1,5 @@
 import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport } from "@/lib/types/api/conversations.types";
-import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout";
+import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
   LoginResponse,

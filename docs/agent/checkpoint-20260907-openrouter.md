@@ -1,5 +1,16 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Ripresa diagnostica — 2026-09-08
+
+[Confronto ufficiale discovery e correzione offline](openrouter-discovery-compatibility-20260908.md):
+StreamLake dichiara auto=true/required=false; corretto tool_choice della discovery
+a auto, con guard usage/fonti invariati. Questo non ricostruisce il 404 storico.
+CI della chiusura fallita; corretti i due blocchi harness/import Node con verifiche
+mirate. API/web restano spenti; oggi anche PostgreSQL spento, directory dati presente.
+Ledger/config/marker identici alla chiusura: **1 POST / 0 ricerche**, nessun grant.
+Nessuna modifica applicata al runtime b19be596, nessuna riattivazione live.
+Il seguito conserva integralmente il checkpoint storico del 7 settembre.
+
 ## Chiusura sessione — 2026-09-07, stato da cui riprendere
 
 Questa sezione è il riepilogo corrente; budget/proposte nelle sezioni successive

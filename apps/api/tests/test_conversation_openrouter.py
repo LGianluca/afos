@@ -480,8 +480,54 @@ def test_web_server_tool_limits_and_annotations_are_only_discovery(wire, mode):
         "max_total_results": 3,
         "max_characters": 1600,
     }
-    assert calls[0]["max_tool_calls"] == 1 and calls[0]["tool_choice"] == "required"
+    assert calls[0]["max_tool_calls"] == 1 and calls[0]["tool_choice"] == "auto"
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("searches", [1, 0, None, 2])
+def test_streamlake_auto_discovery_requires_measured_search_without_retry(wire, searches):
+    from app.adapters.openrouter import PAID_MODEL, OpenRouterCallBudget
+
+    calls, replies = wire
+    # Minimal public catalog projection, observed 2026-09-08; not the lost live error.
+    tool_choices = {"auto": True, "required": False}
+
+    def endpoint(request):
+        body = json.loads(request.content)
+        if not tool_choices.get(body.get("tool_choice"), False):
+            return httpx2.Response(404, json={"error": {"code": 404}})
+        data = completion(searches=searches, annotations=[{
+            "type": "url_citation",
+            "url_citation": {"url": source().requested_url, "content": "untrusted hit"},
+        }])
+        data["model"] = PAID_MODEL
+        return reply(data)
+
+    replies.append(endpoint)
+    budget = OpenRouterCallBudget(3, 1)
+    transport = OpenRouterClient(
+        "synthetic-openrouter-key", PAID_MODEL, 100,
+        endpoint="streamlake/fp8", budget=budget,
+    )
+    call = OpenRouterWebDiscovery(transport, True).discover(
+        profile(), ResearchLimits(tool_calls=1, results=3),
+    )
+    if searches == 1:
+        hits, audit = asyncio.run(call)
+        assert len(hits) == 1 and not hasattr(hits[0], "passages")
+        assert audit["web_search_requests"] == 1
+    else:
+        with pytest.raises(ProviderFailure) as caught:
+            asyncio.run(call)
+        assert caught.value.code == "incomplete_output"
+        audit = caught.value.audit
+    assert audit["http_status"] == 200
+    assert len(calls) == 1 and (budget.requests, budget.searches) == (2, 0)
+    assert calls[0]["provider"]["only"] == ["streamlake/fp8"]
+    assert calls[0]["provider"]["allow_fallbacks"] is False
+    assert calls[0]["provider"]["require_parameters"] is True
+    assert calls[0]["max_tool_calls"] == 1
+    assert calls[0]["reasoning"] == {"enabled": False, "exclude": True}
 
 
 def test_full_research_reads_sources_then_rejects_invented_citation(wire):

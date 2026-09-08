@@ -258,7 +258,9 @@ class OpenRouterClient:
                         },
                     }
                 ],
-                tool_choice="required",
+                # Some endpoints support auto but reject required (e.g. StreamLake).
+                # Success still requires measured search usage and valid annotations.
+                tool_choice="auto",
                 max_tool_calls=searches,
             )
         # Bound the complete serialized payload, including trusted schema/tools.
