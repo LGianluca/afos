@@ -1,5 +1,16 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Discovery isolata e verifica completamento — 2026-09-08
+
+[Esito e limite della diagnosi](openrouter-isolated-discovery-completion.md):
+probe singolo su 4f9e460, HTTP 200/31245 ms, tre citazioni strutturate,
+finish_reason=tool_calls, conteggio ricerca null; AFOS rifiuta finish_reason_not_stop.
+Corpo/tool_calls non conservati: nessuna ricostruzione del live. Corretto offline
+il requisito narrativo superfluo per discovery conclusa con stop, aggiunta
+diagnostica tool_calls limitata; non dichiarato risolto il blocco storico.
+Residuo corrente **0 POST/0 ricerche**, turno esaurito preservato, API arrestata.
+Nessun nuovo live o grant. Le sezioni seguenti conservano lo storico.
+
 ## Contratto discovery verificato — 2026-09-08
 
 [Normalizzazione della risposta e fonti ufficiali](openrouter-discovery-response-contract.md):

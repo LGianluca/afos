@@ -99,9 +99,81 @@ def test_response_diagnostics_are_bounded_shapes_not_payloads(usage, shape, coun
     assert meta["finish_reason"] == meta["native_finish_reason"] == "other"
     assert meta["annotation_count"] == 1
     serialized = json.dumps(meta)
-    assert len(serialized) < 512
+    assert len(serialized) < 1600
     assert secret not in serialized and "private" not in serialized
     assert "https:" not in serialized and "arguments" not in serialized
+
+
+@pytest.mark.parametrize("content", [None, "", "   "])
+def test_discovery_leads_do_not_require_narrative(wire, content):
+    # Synthetic protocol fixture, not a reconstruction of the lost live body.
+    calls, replies = wire
+    annotations = [{"type": "url_citation", "url_citation": {
+        "url": "https://example.org/notice", "title": "Synthetic notice",
+    }}]
+    replies.append(reply(completion(content, annotations=annotations)))
+    hits, meta = asyncio.run(OpenRouterWebDiscovery(client(), True).discover(
+        profile(), ResearchLimits(tool_calls=1, results=3)))
+    assert len(hits) == 1 and meta["search_attested"] is True
+    assert meta["web_search_requests"] is None
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("phase", ["conversation", "comparison", "profile"])
+def test_non_discovery_still_requires_narrative(wire, phase):
+    _, replies = wire
+    replies.append(reply(completion(None, annotations=[{
+        "type": "url_citation", "url_citation": {"url": "https://example.org/notice"},
+    }])))
+    with pytest.raises(ProviderFailure):
+        asyncio.run(client().complete([], max_tokens=500, phase=phase))
+
+
+@pytest.mark.parametrize("mode", [
+    "pending", "tool_calls_without_calls", "length", "error", "cancelled",
+    "missing_citations", "malformed_citation", "pending_with_stop",
+])
+def test_discovery_completion_rejects_unfinished_or_unusable_results(wire, mode):
+    calls, replies = wire
+    data = completion(None, annotations=[{
+        "type": "url_citation", "url_citation": {"url": "https://example.org/notice"},
+    }])
+    choice = data["choices"][0]
+    message = choice["message"]
+    if mode in {"pending", "pending_with_stop"}:
+        message["tool_calls"] = [{"id": "synthetic_call", "type": "function",
+                                  "function": {"name": "openrouter:web_search",
+                                               "arguments": '{"query":"synthetic"}'}}]
+    if mode in {"pending", "tool_calls_without_calls"}:
+        choice["finish_reason"] = "tool_calls"
+    elif mode in {"length", "error", "cancelled"}:
+        choice["finish_reason"] = mode
+    elif mode == "missing_citations":
+        message["annotations"] = []
+    elif mode == "malformed_citation":
+        message["annotations"][0]["url_citation"]["url"] = "https:///no-host"
+    replies.append(reply(data))
+    with pytest.raises(ProviderFailure):
+        asyncio.run(OpenRouterWebDiscovery(client(), True).discover(
+            profile(), ResearchLimits(tool_calls=1, results=3)))
+    assert len(calls) == 1  # No implicit continuation or retry.
+
+
+def test_tool_diagnostics_are_bounded_and_do_not_expose_ids_names_or_arguments():
+    from app.adapters.openrouter import response_diagnostics
+
+    message = {"tool_calls": [{"id": "secret-id", "type": "function",
+                              "function": {"name": "secret-name",
+                                           "arguments": "secret-query"}}] * 100}
+    meta = response_diagnostics({"choices": [{"message": message}]})
+    assert meta["tool_call_count"] == 100
+    assert len(meta["tool_call_shapes"]) == 4
+    assert meta["tool_call_shapes"][0] == {
+        "type": "function", "name": "other", "id_shape": "string",
+        "function_shape": "object", "args_shape": "string",
+    }
+    assert "secret" not in json.dumps(meta)
+    assert len(json.dumps(meta)) < 1600
 
 
 def test_outer_timeout_preserves_partial_http_audit_at_finalization(wire):

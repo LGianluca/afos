@@ -182,6 +182,20 @@ def response_diagnostics(parsed: dict) -> dict:
     message = choice.get("message")
     message = message if isinstance(message, dict) else {}
     annotations = message.get("annotations")
+    calls = message.get("tool_calls")
+    call_shapes = []
+    for call in calls[:4] if isinstance(calls, list) else []:
+        call = call if isinstance(call, dict) else {}
+        function = call.get("function")
+        function = function if isinstance(function, dict) else {}
+        name = function.get("name")
+        call_shapes.append({
+            "type": "function" if call.get("type") == "function" else "other",
+            "name": name if name == "openrouter:web_search" else "other",
+            "id_shape": shape(call, "id"),
+            "function_shape": shape(call, "function"),
+            "args_shape": shape(function, "arguments"),
+        })
     return {
         "usage_shape": shape(parsed, "usage"),
         "server_tool_use_shape": shape(usage, "server_tool_use"),
@@ -193,6 +207,10 @@ def response_diagnostics(parsed: dict) -> dict:
         if isinstance(message.get("content"), str) else None,
         "annotations_shape": shape(message, "annotations"),
         "annotation_count": count(len(annotations)) if isinstance(annotations, list) else None,
+        "tool_calls_shape": shape(message, "tool_calls"),
+        "tool_call_count": count(len(calls)) if isinstance(calls, list) else None,
+        "tool_call_shapes": call_shapes,
+        "function_call_shape": shape(message, "function_call"),
     }
 
 
@@ -431,9 +449,18 @@ class OpenRouterClient:
             ):
                 raise ProviderFailure("invalid_output")
             content = message.get("content")
-            if not isinstance(content, str) or not content.strip() or "\x00" in content:
+            # Discovery consumes structured leads, not a narrative. Still require stop,
+            # no pending calls and the search evidence below; never accept tool_calls
+            # merely because a response also contains citations.
+            leads_only = phase == "discovery" and searches > 0 and has_search_citation(message)
+            if leads_only and content is None:
+                pass
+            elif not isinstance(content, str) or "\x00" in content:
                 raise ProviderFailure("invalid_output")
-            content.encode("utf-8")
+            elif not content.strip() and not leads_only:
+                raise ProviderFailure("invalid_output")
+            if isinstance(content, str):
+                content.encode("utf-8")
             # Tool counts absent in ordinary inference are unknown, not assumed zero.
             if not searches and (meta["web_search_requests"] or 0) > 0:
                 raise ProviderFailure("invalid_output")
