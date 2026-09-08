@@ -1,0 +1,154 @@
+{
+  "synthetic": true,
+  "note": "Constructed v3 representability fixture, not live improvement or eligibility decision.",
+  "reference_slots": {
+    "BENEFICIARIES": {
+      "source_id": "s1",
+      "anchor": "text:1",
+      "start": 1308
+    },
+    "INVESTMENTS": {
+      "source_id": "s1",
+      "anchor": "text:1",
+      "start": 2715
+    },
+    "FINANCE": {
+      "source_id": "s1",
+      "anchor": "text:1",
+      "start": 3803
+    },
+    "WINDOW": {
+      "source_id": "s1",
+      "anchor": "text:1",
+      "start": 6003
+    }
+  },
+  "draft": {
+    "schema_version": "afos.opportunity-comparison/v3",
+    "opportunities": [
+      {
+        "facts": [
+          {
+            "kind": "measure",
+            "text": "Linea A Digitalizzazione: sistemi digitali avanzati e cybersecurity.",
+            "nature": "SOURCE_FACT",
+            "evidence_ids": [
+              "BENEFICIARIES"
+            ]
+          },
+          {
+            "kind": "relevance",
+            "text": "Da verificare - importo: il profilo amount dichiara 40.000 EUR complessivi; la fonte richiede investimento minimo di 50.000 EUR per micro/piccole imprese. Criticita potenziale: accertare base ammissibile, trattamento IVA e categoria applicabile prima del confronto finale.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "INVESTMENTS"
+            ]
+          },
+          {
+            "kind": "beneficiary_category",
+            "text": "Da verificare - categoria: size nel profilo dichiara piccola impresa con 12 addetti; la misura ammette PMI/mid-cap, ma la classificazione formale del soggetto non e acquisita.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "BENEFICIARIES"
+            ]
+          },
+          {
+            "kind": "beneficiary_requirement",
+            "text": "Da verificare - processo produttivo attivo: richiesto dalla misura; activity manifatturiera dichiarata non ne documenta lo stato operativo.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "BENEFICIARIES"
+            ]
+          },
+          {
+            "kind": "beneficiary_requirement",
+            "text": "Da verificare - sede operativa o unita locale in Piemonte: territory indica il luogo di investimento a Torino, senza attestare il requisito della sede.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "BENEFICIARIES"
+            ]
+          },
+          {
+            "kind": "investment",
+            "text": "Riscontro parziale - investimento: investment prevede ERP, espressamente incluso tra i sistemi integrati della Linea A; specifiche e singole voci di spesa restano da verificare.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "INVESTMENTS"
+            ]
+          },
+          {
+            "kind": "conditions",
+            "text": "Da verificare - DNSH: obbligo documentato; il profilo non contiene elementi che ne dimostrino il rispetto.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "INVESTMENTS"
+            ]
+          },
+          {
+            "kind": "conditions",
+            "text": "Da verificare - contribuzione alla Strategia regionale di sviluppo sostenibile: obbligo documentato, senza riscontro nel profilo.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "INVESTMENTS"
+            ]
+          },
+          {
+            "kind": "authority",
+            "text": "Finpiemonte e il gestore degli strumenti finanziari combinati.",
+            "nature": "SOURCE_FACT",
+            "evidence_ids": [
+              "WINDOW"
+            ]
+          },
+          {
+            "kind": "support",
+            "text": "Forma dell'agevolazione: finanziamento agevolato e, per le PMI, contributo a fondo perduto.",
+            "nature": "SOURCE_FACT",
+            "evidence_ids": [
+              "FINANCE"
+            ]
+          },
+          {
+            "kind": "opening",
+            "local_date": "2026-10-13",
+            "evidence_ids": [
+              "WINDOW"
+            ]
+          },
+          {
+            "kind": "closing",
+            "local_date": "2028-10-29",
+            "evidence_ids": [
+              "WINDOW"
+            ]
+          },
+          {
+            "kind": "temporal_condition",
+            "text": "Da verificare - anteriorita della domanda rispetto ai lavori: timing gennaio 2027 non documenta quando sara presentata la domanda richiesta prima dell'avvio.",
+            "nature": "INFERENCE",
+            "evidence_ids": [
+              "INVESTMENTS"
+            ]
+          },
+          {
+            "kind": "temporal_condition",
+            "text": "Possibili sospensioni temporanee per dotazione finanziaria esaurita o in fase di esaurimento.",
+            "nature": "SOURCE_FACT",
+            "evidence_ids": [
+              "WINDOW"
+            ]
+          }
+        ],
+        "beneficiary_coverage": "INCOMPLETE",
+        "temporal_unresolved": true,
+        "questions": [
+          "Da verificare - limitazioni per sottocategoria, incluse progettualita green: prova disponibile nel catalogo ma non rappresentata nei facts per capienza; accertare categoria applicabile.",
+          "Da verificare - quote finanziarie, copertura e delibera bancaria: informazioni disponibili nel catalogo, non rappresentate nei facts per capienza; approfondire condizioni e documenti.",
+          "Da verificare - precedenti domande, rinunce ed eccezioni territoriali: clausole disponibili nel catalogo, non rappresentate nei facts per capienza; raccogliere storico del soggetto.",
+          "Da verificare - formazione e IVA: dettaglio non documentato negli estratti acquisiti; occorrono testo normativo e voci del preventivo.",
+          "Da verificare - percentuale del contributo PMI: negli estratti acquisiti non e quantificata; occorre documentazione ulteriore."
+        ]
+      }
+    ]
+  }
+}

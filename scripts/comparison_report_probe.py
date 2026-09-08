@@ -17,6 +17,7 @@ import httpx2  # noqa: E402
 import legacy_comparison_v02  # noqa: E402
 import legacy_comparison_v1  # noqa: E402
 import legacy_comparison_v2  # noqa: E402
+import legacy_comparison_v3  # noqa: E402
 from app.adapters import openrouter  # noqa: E402
 from app.adapters.openrouter_research import OpenRouterResearchProvider  # noqa: E402
 from app.services import opportunity_research as research  # noqa: E402
@@ -118,7 +119,7 @@ class CaptureTransport(httpx2.AsyncBaseTransport):
 
 
 async def run_probe(directory, fixture, transport, key, budget, mode="json_schema",
-                    contract="afos.opportunity-comparison/v3"):
+                    contract="afos.opportunity-comparison/v3", prompt=None):
     """Real compare + runner assembly + conversation final validators; preceding phases fixed."""
     if "profile" in fixture:
         profile = research.Profile.model_validate(fixture["profile"])
@@ -144,7 +145,13 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
                 result = await legacy_comparison_v2.LegacyComparisonV2.compare(
                     self, profile, sources)
             elif contract == "afos.opportunity-comparison/v3":
-                result = await super().compare(profile, sources)
+                if prompt == "opportunity-comparison-v0.5":
+                    result = await legacy_comparison_v3.LegacyComparisonV3.compare(
+                        self, profile, sources)
+                elif prompt in (None, research_drafting.COMPARISON_PROMPT):
+                    result = await super().compare(profile, sources)
+                else:
+                    raise ValueError("Unknown comparison prompt")
             else:
                 raise ValueError("Unknown comparison contract")
             self.comparison_completed = True
@@ -211,6 +218,8 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
              patch.object(legacy_comparison_v1, "uuid4", return_value=run_id), \
              patch.object(legacy_comparison_v2, "datetime", FixedDate), \
              patch.object(legacy_comparison_v2, "uuid4", return_value=run_id), \
+             patch.object(legacy_comparison_v3, "datetime", FixedDate), \
+             patch.object(legacy_comparison_v3, "uuid4", return_value=run_id), \
              patch.object(research_drafting, "uuid4", return_value=run_id), \
              patch.object(research, "ResearchReport", report_with_local_diagnostics):
             async with asyncio.timeout(340):
@@ -329,7 +338,7 @@ def main():
         output.mkdir(parents=True, exist_ok=False)
         result = asyncio.run(run_probe(output, fixture, CaptureTransport(inner, output),
                                        "offline-placeholder", None, metadata["structured_mode"],
-                                       contract))
+                                       contract, metadata.get("comparison_prompt")))
         print(json.dumps({"mode": "offline-replay", "status": result["status"]}))
         return
     if args.captured_inputs:
