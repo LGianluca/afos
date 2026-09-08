@@ -36,10 +36,12 @@ def test_responses_wire_and_failure_contract(monkeypatch, mode):
             text = '{"facts":[]}' if mode == "profile" else '{"secret":"x"}'
             if mode == "comparison":
                 payload = json.loads(body["input"])
-                assert body["text"]["format"]["name"] == "SemanticComparison"
+                assert body["text"]["format"]["name"] == "GenerationComparison"
+                from test_conversation_research_generation import assert_wire_schema
+                assert_wire_schema(body["text"]["format"]["schema"], payload["catalog"])
                 from pathlib import Path
                 path = (Path(__file__).parents[3] /
-                        "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+                        "evaluation/opportunity-research/v0/synthetic-generation-comparison.json")
                 text = path.read_text(encoding="utf-8-sig").replace(
                     "EV_SYNTHETIC", payload["catalog"]["entries"][0]["evidence_id"])
             output = [

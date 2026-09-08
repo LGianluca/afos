@@ -113,6 +113,7 @@ def audit(capture: Path, output: Path):
             "offline",
             None,
             metadata["structured_mode"],
+            "afos.opportunity-comparison/v2",
         )
     )
     assert result["status"] == "validated"
@@ -138,6 +139,7 @@ def audit(capture: Path, output: Path):
             "offline",
             None,
             metadata["structured_mode"],
+            "afos.opportunity-comparison/v2",
         )
     )
     assert repeated["status"] == "validated"

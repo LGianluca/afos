@@ -1,0 +1,20 @@
+{
+  "schema_version": "afos.opportunity-comparison/v3",
+  "opportunities": [
+    {
+      "facts": [
+        {
+          "kind": "conditions",
+          "text": "Output sintetico per test v3, non inferenza live.",
+          "nature": "SOURCE_FACT",
+          "evidence_ids": [
+            "EV_SYNTHETIC"
+          ]
+        }
+      ],
+      "beneficiary_coverage": "INCOMPLETE",
+      "temporal_unresolved": true,
+      "questions": []
+    }
+  ]
+}

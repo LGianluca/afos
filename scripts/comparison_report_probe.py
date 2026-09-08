@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "apps/api"))
 import httpx2  # noqa: E402
 import legacy_comparison_v02  # noqa: E402
 import legacy_comparison_v1  # noqa: E402
+import legacy_comparison_v2  # noqa: E402
 from app.adapters import openrouter  # noqa: E402
 from app.adapters.openrouter_research import OpenRouterResearchProvider  # noqa: E402
 from app.services import opportunity_research as research  # noqa: E402
@@ -27,7 +28,7 @@ from app.services.conversation_orchestrator import (  # noqa: E402
 from app.services.conversations import ConversationService  # noqa: E402
 from app.services.llm_provider import LLMMessage, ProviderFailure  # noqa: E402
 from app.services.research_evidence import ComparisonDraft as ComparisonV1  # noqa: E402
-from app.services.research_semantics import SemanticComparison as ComparisonDraft  # noqa: E402
+from app.services.research_semantics import SemanticComparison as ComparisonV2  # noqa: E402
 from legacy_comparison_v02 import LegacyComparison  # noqa: E402
 from openrouter_local_api import configuration, ledger_lock  # noqa: E402
 from openrouter_smoke_ledger import PersistentSmokeBudget  # noqa: E402
@@ -117,7 +118,7 @@ class CaptureTransport(httpx2.AsyncBaseTransport):
 
 
 async def run_probe(directory, fixture, transport, key, budget, mode="json_schema",
-                    contract="afos.opportunity-comparison/v2"):
+                    contract="afos.opportunity-comparison/v3"):
     """Real compare + runner assembly + conversation final validators; preceding phases fixed."""
     if "profile" in fixture:
         profile = research.Profile.model_validate(fixture["profile"])
@@ -131,6 +132,7 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
     # The normal runner assigns s1, s2...; fixture IDs must be preserved by the stub reader.
     class FixedProvider(OpenRouterResearchProvider):
         comparison_completed = False
+        comparison_schema = None
 
         async def compare(self, profile, sources):
             if contract == "opportunity-comparison-v0.2":
@@ -139,6 +141,9 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
                 result = await legacy_comparison_v1.LegacyComparisonV1.compare(
                     self, profile, sources)
             elif contract == "afos.opportunity-comparison/v2":
+                result = await legacy_comparison_v2.LegacyComparisonV2.compare(
+                    self, profile, sources)
+            elif contract == "afos.opportunity-comparison/v3":
                 result = await super().compare(profile, sources)
             else:
                 raise ValueError("Unknown comparison contract")
@@ -146,6 +151,9 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
             return result
 
         async def _structured(self, schema, instructions, payload):
+            self.comparison_schema = schema
+            write_json(directory / "schemas.json", {"comparison": schema.model_json_schema(),
+                       "report": real_report.model_json_schema()})
             if "catalog" in payload:
                 fixture["catalog_run_id"] = payload["catalog"]["run_id"]
                 write_json(directory / "catalog.json", payload["catalog"])
@@ -201,6 +209,8 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
              patch.object(legacy_comparison_v02, "datetime", FixedDate), \
              patch.object(legacy_comparison_v1, "datetime", FixedDate), \
              patch.object(legacy_comparison_v1, "uuid4", return_value=run_id), \
+             patch.object(legacy_comparison_v2, "datetime", FixedDate), \
+             patch.object(legacy_comparison_v2, "uuid4", return_value=run_id), \
              patch.object(research_drafting, "uuid4", return_value=run_id), \
              patch.object(research, "ResearchReport", report_with_local_diagnostics):
             async with asyncio.timeout(340):
@@ -230,7 +240,8 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
                 write_json(directory / "model-output.json", content, key)
                 schema = (research.Comparison if contract == "opportunity-comparison-v0.2"
                           else ComparisonV1 if contract == "afos.opportunity-comparison/v1"
-                          else ComparisonDraft)
+                          else ComparisonV2 if contract == "afos.opportunity-comparison/v2"
+                          else provider.comparison_schema)
                 schema.model_validate_json(content)
             except ValidationError as error:
                 write_json(directory / "comparison-validation-errors.json",
@@ -255,6 +266,7 @@ def load_captured_inputs(capture: Path):
         manifest = json.loads((capture / "manifest.json").read_text())
         if manifest.get("comparison_schema") not in {
             "afos.opportunity-comparison/v1", "afos.opportunity-comparison/v2",
+            "afos.opportunity-comparison/v3",
         }:
             raise ValueError("Unsupported captured inputs")
         request = json.loads((capture / "request-body.json").read_bytes())
@@ -295,7 +307,7 @@ def main():
         if contract is None and metadata.get("comparison_prompt") == "opportunity-comparison-v0.2":
             contract = "opportunity-comparison-v0.2"
         if contract not in {"opportunity-comparison-v0.2", "afos.opportunity-comparison/v1",
-                            research_drafting.DRAFT_VERSION}:
+                            "afos.opportunity-comparison/v2", research_drafting.DRAFT_VERSION}:
             raise SystemExit("Unknown captured comparison contract")
         if metadata["head"] != head:
             raise SystemExit("Replay requires captured code version")
@@ -345,8 +357,6 @@ def main():
         # Durable single-run claim, never remove to retry.
         output.mkdir(parents=True, exist_ok=False)
         write_json(output / "fixture.json", fixture)
-        write_json(output / "schemas.json", {"comparison": ComparisonDraft.model_json_schema(),
-                                             "report": research.ResearchReport.model_json_schema()})
         write_json(output / "manifest.json", {
             "head": head, "fixture": str(FIXTURE.relative_to(ROOT)),
             "fixture_sha256": hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),

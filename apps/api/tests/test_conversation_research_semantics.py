@@ -264,10 +264,14 @@ def test_reference_time_survives_success_and_failure_in_persistable_audit(monkey
     for fails in (False, True):
         r = runner()
         provider = object.__new__(OpenRouterResearchProvider)
-        payload, _ = synthetic([source()])
+        from app.services.research_generation import generation_schema
+        cat = build_catalog([source()], "synthetic-v2")
+        payload = (Path(__file__).parents[3] /
+                   "evaluation/opportunity-research/v0/synthetic-generation-comparison.json"
+                   ).read_text().replace("EV_SYNTHETIC", cat.entries[0].evidence_id)
         provider._structured = AsyncMock(
             side_effect=ProviderFailure("invalid_output") if fails else None,
-            return_value=(SemanticComparison.model_validate(payload), {}),
+            return_value=(generation_schema(cat).model_validate_json(payload), {}),
         )
         r.provider.compare.side_effect = provider.compare
         result = asyncio.run(r.generate((MESSAGE,)))
@@ -275,7 +279,7 @@ def test_reference_time_survives_success_and_failure_in_persistable_audit(monkey
         audit = json.loads(json.dumps(result.research_audit))
         call = next(c for c in audit["calls"] if c.get("research_as_of"))
         assert call["research_as_of"] == AS_OF.isoformat()
-        assert call["comparison_schema"] == "afos.opportunity-comparison/v2"
+        assert call["comparison_schema"] == "afos.opportunity-comparison/v3"
         if not fails:
             sent = provider._structured.call_args.args[2]
             assert sent["as_of"] == call["research_as_of"]

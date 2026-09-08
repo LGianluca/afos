@@ -1,0 +1,646 @@
+{
+  "provenance": "Real v2 capture semantic-comparison-v2-01, unmodified model JSON. Public acquired excerpts; no customer data or credentials.",
+  "response_sha256": "b666fb41bfd74521b78a053e9fc215ef7b279d060b10be6cdb8c6a6176ba9fda",
+  "request_sha256": "e463d6b98e50d1e8f569ce6aaeab8eb82e90bd41935580307bc7c307c0d55a25",
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "SemanticComparison",
+      "strict": true,
+      "schema": {
+        "$defs": {
+          "AtomicClaim": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "maxLength": 1400,
+                "minLength": 1,
+                "title": "Text",
+                "type": "string"
+              },
+              "nature": {
+                "enum": [
+                  "SOURCE_FACT",
+                  "INFERENCE",
+                  "UNVERIFIED"
+                ],
+                "title": "Nature",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "title": "Evidence Ids",
+                "type": "array"
+              },
+              "field": {
+                "enum": [
+                  "measure",
+                  "authority",
+                  "territory",
+                  "investment",
+                  "support",
+                  "amounts",
+                  "relevance",
+                  "conditions"
+                ],
+                "title": "Field",
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "nature",
+              "evidence_ids",
+              "field"
+            ],
+            "title": "AtomicClaim",
+            "type": "object"
+          },
+          "Beneficiaries": {
+            "additionalProperties": false,
+            "properties": {
+              "categories": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 2,
+                "title": "Categories",
+                "type": "array"
+              },
+              "requirements": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 3,
+                "title": "Requirements",
+                "type": "array"
+              },
+              "limitations": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 3,
+                "title": "Limitations",
+                "type": "array"
+              },
+              "coverage": {
+                "enum": [
+                  "INCOMPLETE",
+                  "EXTRACTED"
+                ],
+                "title": "Coverage",
+                "type": "string"
+              }
+            },
+            "required": [
+              "categories",
+              "requirements",
+              "limitations",
+              "coverage"
+            ],
+            "title": "Beneficiaries",
+            "type": "object"
+          },
+          "DocumentedDate": {
+            "additionalProperties": false,
+            "properties": {
+              "local_date": {
+                "format": "date",
+                "title": "Local Date",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "minItems": 1,
+                "title": "Evidence Ids",
+                "type": "array"
+              }
+            },
+            "required": [
+              "local_date",
+              "evidence_ids"
+            ],
+            "title": "DocumentedDate",
+            "type": "object"
+          },
+          "Fact": {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "maxLength": 1400,
+                "minLength": 1,
+                "title": "Text",
+                "type": "string"
+              },
+              "nature": {
+                "enum": [
+                  "SOURCE_FACT",
+                  "INFERENCE",
+                  "UNVERIFIED"
+                ],
+                "title": "Nature",
+                "type": "string"
+              },
+              "evidence_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "title": "Evidence Ids",
+                "type": "array"
+              }
+            },
+            "required": [
+              "text",
+              "nature",
+              "evidence_ids"
+            ],
+            "title": "Fact",
+            "type": "object"
+          },
+          "SemanticOpportunity": {
+            "additionalProperties": false,
+            "properties": {
+              "claims": {
+                "items": {
+                  "$ref": "#/$defs/AtomicClaim"
+                },
+                "maxItems": 10,
+                "title": "Claims",
+                "type": "array"
+              },
+              "beneficiaries": {
+                "$ref": "#/$defs/Beneficiaries"
+              },
+              "temporal": {
+                "$ref": "#/$defs/TemporalFacts"
+              },
+              "questions": {
+                "items": {
+                  "maxLength": 1600,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "title": "Questions",
+                "type": "array"
+              }
+            },
+            "required": [
+              "claims",
+              "beneficiaries",
+              "temporal",
+              "questions"
+            ],
+            "title": "SemanticOpportunity",
+            "type": "object"
+          },
+          "TemporalFacts": {
+            "additionalProperties": false,
+            "properties": {
+              "opening": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/DocumentedDate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closing": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/DocumentedDate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "suspensions": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 2,
+                "title": "Suspensions",
+                "type": "array"
+              },
+              "early_closures": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 2,
+                "title": "Early Closures",
+                "type": "array"
+              },
+              "conditions": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 2,
+                "title": "Conditions",
+                "type": "array"
+              },
+              "conflicts": {
+                "items": {
+                  "$ref": "#/$defs/Fact"
+                },
+                "maxItems": 2,
+                "title": "Conflicts",
+                "type": "array"
+              },
+              "unresolved": {
+                "title": "Unresolved",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "opening",
+              "closing",
+              "suspensions",
+              "early_closures",
+              "conditions",
+              "conflicts",
+              "unresolved"
+            ],
+            "title": "TemporalFacts",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "afos.opportunity-comparison/v2",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "opportunities": {
+            "items": {
+              "$ref": "#/$defs/SemanticOpportunity"
+            },
+            "maxItems": 3,
+            "title": "Opportunities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "opportunities"
+        ],
+        "title": "SemanticComparison",
+        "type": "object"
+      }
+    }
+  },
+  "provider": {
+    "allow_fallbacks": false,
+    "require_parameters": true,
+    "max_price": {
+      "prompt": 1,
+      "completion": 1,
+      "request": 0
+    },
+    "only": [
+      "streamlake/fp8"
+    ]
+  },
+  "draft": {
+    "opportunities": [
+      {
+        "beneficiaries": {
+          "categories": [
+            {
+              "evidence_ids": [
+                "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157"
+              ],
+              "nature": "SOURCE_FACT",
+              "text": "Possono accedere alle agevolazioni le PMI e le imprese a media capitalizzazione (mid-cap)"
+            }
+          ],
+          "coverage": "EXTRACTED",
+          "limitations": [
+            {
+              "evidence_ids": [
+                "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157"
+              ],
+              "nature": "SOURCE_FACT",
+              "text": "Le mid-cap possono presentare domanda esclusivamente per le progettualit\u00e0 green (digitalizzazione green o miglioramento della competitivit\u00e0 green)"
+            }
+          ],
+          "requirements": [
+            {
+              "evidence_ids": [
+                "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157"
+              ],
+              "nature": "SOURCE_FACT",
+              "text": "Le imprese devono avere un processo produttivo attivo e una sede operativa (o unit\u00e0 locale) in Piemonte"
+            }
+          ]
+        },
+        "claims": [
+          {
+            "evidence_ids": [
+              "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157"
+            ],
+            "field": "measure",
+            "nature": "SOURCE_FACT",
+            "text": "Il bando \u00e8 denominato Digitalizzazione e efficientamento produttivo delle imprese 2026 - Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity"
+          },
+          {
+            "evidence_ids": [
+              "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157"
+            ],
+            "field": "authority",
+            "nature": "SOURCE_FACT",
+            "text": "Il bando \u00e8 promosso da Regione Piemonte e gestito da Finpiemonte S.p.A."
+          },
+          {
+            "evidence_ids": [
+              "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157"
+            ],
+            "field": "territory",
+            "nature": "SOURCE_FACT",
+            "text": "Il bando \u00e8 rivolto a imprese con sede operativa (o unit\u00e0 locale) in Piemonte"
+          },
+          {
+            "evidence_ids": [
+              "ev_0dac7acb84908ad4245756c33d3e5e8b7331534b7fb16087ab792d8c5c082899"
+            ],
+            "field": "support",
+            "nature": "SOURCE_FACT",
+            "text": "L'agevolazione copre fino al 100% dei costi ammissibili ed \u00e8 composta da finanziamento agevolato (70% fondi regionali a tasso zero e 30% fondi bancari) e contributo a fondo perduto per le PMI"
+          },
+          {
+            "evidence_ids": [
+              "ev_0dac7acb84908ad4245756c3d3e5e8b7331534b7fb16087ab792d8c5c082899"
+            ],
+            "field": "investment",
+            "nature": "SOURCE_FACT",
+            "text": "La Linea a) sostiene la digitalizzazione attraverso interventi in sistemi integrati come ERP, MES, CRM"
+          },
+          {
+            "evidence_ids": [
+              "ev_0dac7acb84908ad4245756c6d3e5e8b7331534b7fb16087ab792d8c5c082899"
+            ],
+            "field": "amounts",
+            "nature": "SOURCE_FACT",
+            "text": "La dimensione dell'investimento deve essere compresa tra un minimo di 50.000 \u20ac (per micro e piccole imprese) e un massimo di 3.000.000 \u20ac"
+          },
+          {
+            "evidence_ids": [
+              "ev_0dac7acb84908ad4245756c6d3e5e8b7331534b7fb16087ab792d8c5c082899"
+            ],
+            "field": "conditions",
+            "nature": "SOURCE_FACT",
+            "text": "I progetti devono rispettare il principio DNSH (non arrecare danno significativo all'ambiente) e dimostrare l'effetto di incentivazione, ovvero essere presentati prima dell'avvio dei lavori"
+          },
+          {
+            "evidence_ids": [
+              "ev_595eb2f5805aaca36aa4ee4340e50066f2914e9362c68cc876d81c63584868f4",
+              "ev_3460d2af26c77dc509085c65ae857d6b4a497ad8651c2797a8940902b0fc3e2a"
+            ],
+            "field": "conditions",
+            "nature": "SOURCE_FACT",
+            "text": "Per ciascuna Linea, lo stesso soggetto proponente pu\u00f2 presentare una sola domanda di agevolazione, salvo eccezioni legate a sedi in aree 107.3.c"
+          }
+        ],
+        "questions": [
+          "Qual \u00e8 l'importo minimo di investimento richiesto per le mid-cap?",
+          "Quali sono le percentuali esatte del contributo a fondo perduto per le PMI in base alla dimensione d'impresa e tipologia di intervento?",
+          "Il sistema ERP \u00e8 espressamente elencato tra le tecnologie digitali ammissibili?",
+          "Il profilo utente dichiara un investimento di 40.000 EUR, ma il bando richiede un minimo di 50.000 EUR per micro e piccole imprese. \u00c8 prevista una deroga?",
+          "La formazione del personale \u00e8 una spesa ammissibile?",
+          "Il bando specifica le modalit\u00e0 di erogazione del finanziamento agevolato?",
+          "Quali sono i criteri di valutazione delle domande?",
+          "La dotazione finanziaria residua al momento della pubblicazione \u00e8 sufficiente a coprire nuove domande?"
+        ],
+        "temporal": {
+          "closing": {
+            "evidence_ids": [
+              "ev_3460d2af26c77dc509085c65ae857d6b4a497ad8651c2797a8940902b0fc3e2a"
+            ],
+            "local_date": "2028-10-29"
+          },
+          "conditions": [
+            {
+              "evidence_ids": [
+                "ev_3460d2af26c77dc509085c65ae857d6b4a497ad8651c2797a8940902b0fc3e2a",
+                "ev_8f40dd33d5b8b54674367c77e35a9454bad0704f6dafb84e847f6c7ab8dd8e74"
+              ],
+              "nature": "SOURCE_FACT",
+              "text": "Finpiemonte pu\u00f2 disporre sospensioni temporanee degli sportelli se la dotazione finanziaria risulta temporaneamente esaurita o in fase di esaurimento"
+            },
+            {
+              "evidence_ids": [
+                "ev_3460d2af26c77dc509085c65ae857d6b4a497ad8651c2797a8940902b0fc3e2a"
+              ],
+              "nature": "SOURCE_FACT",
+              "text": "Lo sportello chiude anticipatamente solo se la dotazione finanziaria \u00e8 esaurita"
+            }
+          ],
+          "conflicts": [],
+          "early_closures": [],
+          "opening": {
+            "evidence_ids": [
+              "ev_3460d2af26c77dc509085c65ae857d6b4a497ad8651c2797a8940902b0fc3e2a"
+            ],
+            "local_date": "2026-10-13"
+          },
+          "suspensions": [],
+          "unresolved": false
+        }
+      }
+    ],
+    "schema_version": "afos.opportunity-comparison/v2"
+  },
+  "catalog": {
+    "schema_version": "afos.evidence-catalog/v1",
+    "run_id": "43a91196-ba84-4810-99f5-9651620b954a",
+    "entries": [
+      {
+        "evidence_id": "ev_d898dac4d6e6543330ca97d3030eb45c4fe03c8a906b5c3fd91537d023450d26",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 0,
+        "end": 1460,
+        "quote": "PR FESR 21-27 Digitalizzazione e efficientamento produttivo delle imprese 2026 - Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity | Finpiemonte\nSalta al contenuto principale\nRegione Piemonte\nITA\n|\nENG\nCerca\nchiudi\nCerca\nNavigazione principale\nSociet\u00e0\nChi siamo\nPartecipate\nAgevolazioni e incentivi\nVAI AL MOTORE DI RICERCA\nScarica la Guida alle agevolazioni\nModulistica e procedure\nIntermediari cofinanziatori\nAssistenza beneficiari\nProgetti strategici\nComitati e associazioni\nFinanza per lo sviluppo\nOperazioni di finanza alternativa\nProgetti Europei\nNews\nComunicazione\nComunicati stampa\nRassegna stampa\nEventi\nAltri progetti\nHome\nAgevolazioni E Incentivi\nPR FESR 21-27 Digitalizzazione E Efficientamento Produttivo Delle Imprese 2026 - Linea A) Digitalizzazione: Sostegno All'adozione Di Tecnologie Digitali Avanzate E Cybersecurity\nPR FESR 21-27 Digitalizzazione e efficientamento produttivo delle imprese 2026 - Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity\nSubmitted by\nanna.zampolini\non\n26/05/2026\nScarica la sintesi della misura\nCodice fondo\n762\n- Anno\n2026\n- In vigore dal\n13/10/2026\nal\n29/10/2028\nPR FESR 2021-2027  Priorit\u00e0 I. RSI, competitivit\u00e0 e transizione digitale - Obiettivi specifici RSO1.2. Permettere ai cittadini, alle imprese, alle organizzazioni di ricerca e alle autorit\u00e0 pubbliche di cogliere i vantaggi della digitalizzazione e RSO1.3. "
+      },
+      {
+        "evidence_id": "ev_4928aae172016fb756e613466327489475907d08488833dbe929e5d268e37157",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 1308,
+        "end": 2886,
+        "quote": "Permettere ai cittadini, alle imprese, alle organizzazioni di ricerca e alle autorit\u00e0 pubbliche di cogliere i vantaggi della digitalizzazione e RSO1.3. Rafforzare la crescita sostenibile e la competitivit\u00e0 delle PMI e la creazione di posti di lavoro nelle PMI, anche grazie agli investimenti produttivi - Azione I.1ii.2 \u201cPromuovere la transizione digitale del sistema imprenditoriale\u201d e Azione I.1iii.1 \"Supporto alla competitivit\u00e0 e alla transizione sostenibile del sistema produttivo regionale\" - Misura \"Digitalizzazione e efficientamento produttivo delle imprese 2026\" Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity\nContenuto\nCONTATTA L'ASSISTENZA\nSintesi bando\nSintesi bando\nData chiusura:\n29/10/2028\nContenuto\nIl bando mira a sostenere la\ntransizione digitale\ne l'\nefficientamento produttivo\ndelle imprese piemontesi per favorire la sostenibilit\u00e0, l'innovazione e la sicurezza sul lavoro.\nLinea a) Digitalizzazione:\nSostegno all'adozione di tecnologie digitali avanzate e cybersecurity\nBeneficiari\nContenuto\nPossono accedere alle agevolazioni le\nPMI\ne le\nimprese a media capitalizzazione\n(mid-cap) che abbiano un processo produttivo attivo e una sede operativa (o unit\u00e0 locale) in\nPiemonte.\nNota per le mid-cap:\npossono presentare domanda esclusivamente per le progettualit\u00e0 \"green\" (digitalizzazione green o miglioramento della competitivit\u00e0 green).\nInvestimenti\nContenuto\nGli investimenti ammissibili nell'ambito del bando si articolano in due direttrici principali volte a trasformare il sistema produttivo piemontese.\n"
+      },
+      {
+        "evidence_id": "ev_0dac7acb84908ad4245756c33d3e5e8b7331534b7fb16087ab792d8c5c082899",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 2715,
+        "end": 4066,
+        "quote": "Investimenti\nContenuto\nGli investimenti ammissibili nell'ambito del bando si articolano in due direttrici principali volte a trasformare il sistema produttivo piemontese.\nLa\nLinea a)\nsostiene la\ndigitalizzazione\nattraverso interventi in infrastrutture digitali, cybersecurity, sistemi integrati (come ERP, MES, CRM), commercio elettronico e tecnologie emergenti quali intelligenza artificiale, blockchain e robotica avanzata.\nEntrambe le linee includono una\ncomponente \"green\"\nspecificamente finalizzata alla protezione ambientale e alla decarbonizzazione, alla quale le imprese a media capitalizzazione (mid-cap) devono obbligatoriamente aderire per partecipare.\nLa\ndimensione dell'investimento\ndeve essere compresa tra un minimo di 50.000 \u20ac (per micro e piccole imprese), 100.000 \u20ac (per medie imprese) o 250.000 \u20ac (per le mid-cap) e un\nmassimo di 3.000.000 \u20ac\nLe\nspese ammissibili\ncomprendono macchinari e impianti (anche ricondizionati), hardware, software, licenze, veicoli puliti o a zero emissioni (esclusa categoria M1) e, come accessorio, pannelli fotovoltaici nel limite del 20%.\nTutti i progetti devono rispettare il principio\nDNSH\n(\"non arrecare danno significativo all'ambiente\"), contribuire alla Strategia regionale di sviluppo sostenibile e dimostrare l'\neffetto di incentivazione\n, ovvero essere presentati prima dell'avvio dei lavori.\n"
+      },
+      {
+        "evidence_id": "ev_c5c00f1ff6b6f598fa7630090cafdd329efea9cf6e3da053ad34904c01514257",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 3803,
+        "end": 5206,
+        "quote": "Tutti i progetti devono rispettare il principio\nDNSH\n(\"non arrecare danno significativo all'ambiente\"), contribuire alla Strategia regionale di sviluppo sostenibile e dimostrare l'\neffetto di incentivazione\n, ovvero essere presentati prima dell'avvio dei lavori.\nSintesi incentivo\nFinanziamento agevolato e contributo a fondo perduto\nIncentivo\nContenuto\nL'agevolazione copre fino al\n100% dei costi ammissibili\ned \u00e8 cos\u00ec composta:\nFinanziamento agevolato:\nCostituito per il\n70% da fondi regionali a tasso zero\ne per il\n30% da fondi bancari.\nContributo a fondo perduto (solo per le PMI):\nQuantificato in base alla dimensione d'impresa e alla tipologia di intervento, con possibili\npremialit\u00e0\n(es. rating di legalit\u00e0, certificazione parit\u00e0 di genere, rating ESG).\nIstruzioni e presentazione della domanda\nIstruzioni e presentazione della domanda\nContenuto\nLa procedura valutativa delle domande segue i principi dei bandi a sportello. Il soggetto proponente potr\u00e0 richiedere il supporto previsto dal Bando sia a valere sulla Linea a) sia\na valere sulla Linea b), presentando due domande distinte; le domande dovranno essere riferite a spese differenti.\nPer ciascuna Linea, lo stesso soggetto proponente pu\u00f2 presentare una sola domanda di agevolazione ad eccezione dei seguenti casi:\nle sedi o unit\u00e0 locali destinatarie del progetto di investimento sono collocate sia in area 107.3.c che fuori da tale area. "
+      },
+      {
+        "evidence_id": "ev_595eb2f5805aaca36aa4ee4340e50066f2914e9362c68cc876d81c63584868f4",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 4952,
+        "end": 6350,
+        "quote": "Per ciascuna Linea, lo stesso soggetto proponente pu\u00f2 presentare una sola domanda di agevolazione ad eccezione dei seguenti casi:\nle sedi o unit\u00e0 locali destinatarie del progetto di investimento sono collocate sia in area 107.3.c che fuori da tale area. In tal caso, al fine di poter beneficiare delle maggiorazioni di intensit\u00e0 di aiuto previste dal Bando il soggetto proponente dovr\u00e0 presentare due domande di agevolazione distinte, una per le sedi o unit\u00e0 locali collocate in area 107.3.c e una per le sedi o unit\u00e0 locali collocate fuori dall\u2019area 107.3.c. Qualora il soggetto proponente presenti una sola domanda di agevolazione afferente a tutte le unit\u00e0 locali, sia incluse che escluse dalle aree 107.3.c, verr\u00e0 applicata l\u2019intensit\u00e0 di aiuto prevista per la tipologia di intervento e la dimensione d\u2019impresa, senza alcuna maggiorazione;\nil soggetto proponente ha gi\u00e0 presentato domanda sulla relativa Linea e la stessa \u00e8 stata respinta prima della concessione;\nil soggetto proponente ha presentato formale rinuncia alla domanda gi\u00e0 presentata.\nLe domande relative alla\nLinea A\npotranno essere presentate\na partire dalle ore 9:00 del giorno 13/10/2026\n, tramite accesso alla procedura informatizzata, compilando il modulo telematico reperibile all\u2019indirizzo:\nhttps://servizi.regione.piemonte.it/catalogo/bandi-pr-fesr-finanziamenti-domande\nI suddetti sportelli resteranno aperti\nsino alle h. "
+      },
+      {
+        "evidence_id": "ev_3460d2af26c77dc509085c65ae857d6b4a497ad8651c2797a8940902b0fc3e2a",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 6003,
+        "end": 7308,
+        "quote": "Le domande relative alla\nLinea A\npotranno essere presentate\na partire dalle ore 9:00 del giorno 13/10/2026\n, tramite accesso alla procedura informatizzata, compilando il modulo telematico reperibile all\u2019indirizzo:\nhttps://servizi.regione.piemonte.it/catalogo/bandi-pr-fesr-finanziamenti-domande\nI suddetti sportelli resteranno aperti\nsino alle h. 12:00 del 29 ottobre 2028\nfatta salva la possibilit\u00e0 in capo a Finpiemonte s.p.a., in qualit\u00e0 di gestore dei suddetti strumenti finanziari combinati, di disporre eventuali sospensioni temporanee dei medesimi sportelli nel caso in cui la rispettiva dotazione finanziaria risulti temporaneamente esaurita o in fase di esaurimento; di tale eventuale sospensione anticipata verr\u00e0 data comunicazione attraverso il sito istituzionale della Regione Piemonte e attraverso quello di Finpiemonte s.p.a..\nGli\nallegati obbligatori, compresa la lettera attestante l\u2019avvenuta delibera bancaria redatta dalla Banca convenzionata con Finpiemonte,\nda allegare alla domanda sono quelli elencati al paragrafo 3.1 \"Come presentare domanda\" del Bando.\nAllegati\nBando e allegati\nAllegato 8 - Istruzioni per la redazione della relazione su adattamento climatico\nSchema relazione tecnica economica\nSchema relazione tecnica economica - compilabile\nNormativa\nNormativa\nAllegati\nDD n. "
+      },
+      {
+        "evidence_id": "ev_de24004adbd519b2fcd82b5eef566506def84aa76980e51ffbd255aacca8fb9f",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 7081,
+        "end": 7308,
+        "quote": "Allegati\nBando e allegati\nAllegato 8 - Istruzioni per la redazione della relazione su adattamento climatico\nSchema relazione tecnica economica\nSchema relazione tecnica economica - compilabile\nNormativa\nNormativa\nAllegati\nDD n. "
+      },
+      {
+        "evidence_id": "ev_276267a00fa6dbc6ddc26ce4faff67a9e43de5fecca8d2ce111835e15001369c",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 9247,
+        "end": 10736,
+        "quote": "Condizioni applicate su: https://www.finpiemonte.it/intermediari-cofinanziatori\nBanca d'Alba credito cooperativo s.c.\nBanca Alpi Marittime - Credito cooperativo di Carr\u00f9\nCondizioni applicate su: https://www.finpiemonte.it/intermediari-cofinanziatori\nBanca Alpi Marittime - Credito cooperativo di Carr\u00f9\nBanco Azzoaglio\nCondizioni applicate su: https://www.finpiemonte.it/intermediari-cofinanziatori\nBanco Azzoaglio\nBanca Sella\nCondizioni applicate su: https://www.finpiemonte.it/intermediari-cofinanziatori\nBanca Sella\nEdizioni e versioni\nEdizioni e versioni\nDigitalizzazione e efficientamento\n2026\nEdizione:\n2026\nEdizione:\n2026 Linea b)\n2023\nEdizione:\n2023\nFAQ\nFAQ\nFAQ\nResponsabili\nResponsabili\nResponsabile di procedimento di concessione:\nFabrizio Gramaglia\nResponsabile di procedimento di controllo:\nFilippo Marzucchi\nUlteriori informazioni\nUlteriori informazioni\nLe misure attuative del PR FESR 2021-2027\nNotizie Correlate\n28/05/2026\nBando Digitalizzazione ed efficientamento produttivo delle imprese - Riapertura degli sportelli\nLE NOSTRE NEWS\nInformazioni su tutti i bandi e le agevolazioni, gli eventi e le iniziative che promuoviamo\nISCRIVITI\nLOGO FINPIE\nLOGO REGIONE\nFinpiemonte S.p.A.\nGalleria San Federico, 54 10121 Torino\nTel: 011.5717711\nE-mail:\ninfo@finpiemonte.it\nPEC:\nfinpiemonte@legalmail.it\nSoggetta a Direzione e Coordinamento Regione Piemonte\nCapitale sociale i.v. Euro 140.914.183,00\nCodice fiscale e iscrizione al Registro delle Imprese di Torino n.01947660013 REA N. "
+      },
+      {
+        "evidence_id": "ev_3c3e599af24434674ae711d4d9c045803c30c741d26210d1954c2401c44fbd43",
+        "source_id": "s1",
+        "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+        "anchor": "text:1",
+        "start": 10631,
+        "end": 10962,
+        "quote": "Euro 140.914.183,00\nCodice fiscale e iscrizione al Registro delle Imprese di Torino n.01947660013 REA N. 521694\nLink utili\nLavora con noi\nSociet\u00e0 trasparente\nAvvisi e gare\nContatti\nImpostazione cookie\nSeguici su\nLinkedin\nTwitter\nFacebook\nYoutube\nAccessibilit\u00e0\nPrivacy Policy\nCookies Policy\nNote legali\nTwitter\nTweets by finpiemonte"
+      },
+      {
+        "evidence_id": "ev_171b646b15e939799d488f9dc1745e41636463f860b9336e6193c4e4d727843c",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 0,
+        "end": 1598,
+        "quote": "Digitalizzazione e efficientamento produttivo delle imprese 2026 | Bandi Regione Piemonte\nSalta al contenuto principale\nIstituzione di appartenenza\nRegione Piemonte\nBandi Piemonte\nseguici su\nTwitter\nFacebook\nYoutube\nLinkedin\nInstagram\nWhatsapp\nRicerca in Bandi Piemonte\nStart searching your site\nYou are here\nHome\nContributi e finanziamenti\nDigitalizzazione e efficientamento produttivo delle imprese 2026\nTipologia di contenuto\nContributi e finanziamenti\nStato\nAperto\nOggetto del bando\nPR FESR 2021/2027 \u2013 Priorit\u00e0 I. RSI, competitivit\u00e0 e transizione digitale \u2013 RSO1.2 Azione I.1ii.2 e RSO1.3 Azione I.1iii.1 \u2013 Approvazione del bando relativo all\u2019Azione I.1ii.2 \u201cPromuovere la transizione digitale del sistema imprenditoriale\u201d e all\u2019Azione I.1iii.1. \u201cSupporto alla competitivit\u00e0 e alla transizione sostenibile del sistema produttivo regionale\u201d.\nDomande dal\nMar, 07/07/2026 - 09:00\nScadenza\nDom, 29/10/2028 - 12:00\nRiferimento Bollettino Ufficiale\nBollettino Ufficiale n.21 del 28 maggio 2026\nTemi\nSviluppo\nRivolto a\nImprese e liberi professionisti\nRisorse\nFESR\nProcedura\nBando a sportello\nATTENZIONE\nCon riferimento allo strumento finanziario combinato\n\u201cEfficientamento produttivo delle imprese\u201d\n(CUP J15H23000040009), a valere sull\u2019Azione I.1iii.1 del PR FESR Piemonte 2021-2027, riapertura dello sportello a partire dalle\nore 9:00 del 7 luglio 2026\n.\nCon riferimento allo strumento finanziario combinato\n\u201cDigitalizzazione delle imprese\u201d\n(CUP J15H23000030009), a valere sull\u2019Azione I.1ii.2 del PR FESR Piemonte 2021-2027, riapertura dello sportello a partire dalle\nore\n9:00 del 13 ottobre 2026\n.\n"
+      },
+      {
+        "evidence_id": "ev_3b96b5db53dac68776e5178893df0a102854632d9b41be531cbc6ba05e52d4ae",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 1354,
+        "end": 2855,
+        "quote": "Con riferimento allo strumento finanziario combinato\n\u201cDigitalizzazione delle imprese\u201d\n(CUP J15H23000030009), a valere sull\u2019Azione I.1ii.2 del PR FESR Piemonte 2021-2027, riapertura dello sportello a partire dalle\nore\n9:00 del 13 ottobre 2026\n.\nI\nsuddetti sportelli resteranno aperti sino alle ore 12:00 del 29 ottobre 2028\nfatta salva la possibilit\u00e0 in capo a Finpiemonte s.p.a., in qualit\u00e0 di gestore dei suddetti strumenti finanziari combinati, di disporre eventuali sospensioni dei medesimi sportelli nel caso in cui la rispettiva dotazione finanziaria risulti temporaneamente esaurita o in fase di esaurimento; di tale eventuale sospensione anticipata verr\u00e0 data comunicazione attraverso il sito istituzionale della Regione Piemonte e attraverso quello di Finpiemonte.\nTutti gli atti riferiti a questa misura sono disponibili\nqui\n.\n_________________________________________________________________________________________________________\nIl bando mira a sostenere programmi organici di investimento attuati da piccole medie imprese (PMI), piccole imprese a media capitalizzazione e imprese a media capitalizzazione, che consistano in progetti organici di digitalizzazione o di efficientamento produttivo, finalizzati a:\nrealizzare prodotti maggiormente sostenibili;\nrendere il processo pi\u00f9 efficiente anche dal punto di vista ambientale (ad esempio per quanto riguarda l\u2019uso dell\u2019acqua e materie prime);\nelevare il livello di sicurezza nei luoghi di lavoro al di sopra degli standard obbligatori.\n"
+      },
+      {
+        "evidence_id": "ev_f7b74421713b20183b06be502dfe201b818dca9c51d70bdf37b242d382c26c6a",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 2190,
+        "end": 3783,
+        "quote": "_________________________________________________________________________________________________________\nIl bando mira a sostenere programmi organici di investimento attuati da piccole medie imprese (PMI), piccole imprese a media capitalizzazione e imprese a media capitalizzazione, che consistano in progetti organici di digitalizzazione o di efficientamento produttivo, finalizzati a:\nrealizzare prodotti maggiormente sostenibili;\nrendere il processo pi\u00f9 efficiente anche dal punto di vista ambientale (ad esempio per quanto riguarda l\u2019uso dell\u2019acqua e materie prime);\nelevare il livello di sicurezza nei luoghi di lavoro al di sopra degli standard obbligatori.\nL\u2019agevolazione \u00e8 costituita:\nper le PMI: da una quota di finanziamento, per il 70% a tasso zero a valere su fondi del PR FESR 2021/2027 e per il 30% su fondi bancari, ed una quota di contributo a fondo perduto;\nper le piccole imprese a media capitalizzazione e per le imprese a media capitalizzazione: esclusivamente da un finanziamento, per il 70% a tasso zero a valere su fondi del PR FESR 2021/2027 e per il 30% su fondi bancari.\nChi pu\u00f2 partecipare\nPiccole medie imprese (PMI), piccole imprese a media capitalizzazione e imprese a media capitalizzazione.\nDotazione finanziaria\nATTENZIONE\nLa riapertura degli sportelli \u201cDigitalizzazione delle imprese e efficientamento produttivo\u201d \u00e8 disposta a valere sulle economie registratesi sui rispettivi strumenti finanziari combinati nonch\u00e9 sui rientri derivanti dalle rate di restituzione dei finanziamenti agevolati concessi alle imprese beneficiarie delle due linee di intervento.\n"
+      },
+      {
+        "evidence_id": "ev_eb6f1a00cf8b39093c36ad318e9633526b2ac9b71e2eae8b2a65e626ec3713a3",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 3414,
+        "end": 4877,
+        "quote": "Dotazione finanziaria\nATTENZIONE\nLa riapertura degli sportelli \u201cDigitalizzazione delle imprese e efficientamento produttivo\u201d \u00e8 disposta a valere sulle economie registratesi sui rispettivi strumenti finanziari combinati nonch\u00e9 sui rientri derivanti dalle rate di restituzione dei finanziamenti agevolati concessi alle imprese beneficiarie delle due linee di intervento.\n________________________________________________________________________________________________________________________\nEuro 80.000.000,00 (dotazione complessiva iniziale).\nCon\nD.G.R. del 20 dicembre 2024, n. 43-621\ne successiva\nDeterminazione Dirigenziale n. 573 del 30 dicembre 2024\n\u00e8 stata ridotta la dotazione finanziaria complessiva dell\u2019azione I.1ii.2 \"Promuovere la transizione digitale del sistema imprenditoriale\" - strumento finanziario combinato \"Digitalizzazione delle imprese\" per un importo pari a euro 20.000.000,00, rideterminandola in euro 30.000.000,00 ed \u00e8 stata aumentata la dotazione finanziaria dell\u2019Azione I.1iii.1. \"Supporto alla competitivit\u00e0 e alla transizione sostenibile del sistema produttivo regionale\" - strumento finanziario combinato \"Efficientamento produttivo delle imprese\" per un importo pari a euro 11.000.000,00, rideterminandola in euro 41.000.000,00.\n- Con\nDeterminazione Dirigenziale n. 616 dell'11 dicembre 2025\n\u00e8 stata incrementata la dotazione dello strumento finanziario combinato \"Digitalizzazione delle imprese\" per ulteriori euro 7.000.000,00.\n"
+      },
+      {
+        "evidence_id": "ev_93c64bd2eb6a06e79550f1eb424c2624115b675942f03ff7be858f48c4c380d3",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 4713,
+        "end": 6225,
+        "quote": "616 dell'11 dicembre 2025\n\u00e8 stata incrementata la dotazione dello strumento finanziario combinato \"Digitalizzazione delle imprese\" per ulteriori euro 7.000.000,00.\nCome presentare domanda\nLe domande relative alla Linea B potranno essere presentate a partire dalle ore 9:00 del giorno 07/07/2026 e le domande relative alla Linea A potranno essere presentate a partire dalle ore 9:00 del giorno 13/10/2026, tramite accesso alla procedura informatizzata, compilando il modulo telematico reperibile all\u2019indirizzo:\nhttps://servizi.regione.piemonte.it/catalogo/bandi-por-fesrfinanziamenti-domande\n.\nStruttura di riferimento\nSettore Promozione dello sviluppo economico e accesso al credito per le imprese\nContatti\nInformazioni e chiarimenti sui contenuti del Bando e sugli adempimenti ad esso connessi potranno essere richiesti a Finpiemonte, tramite il form di richiesta presente all\u2019indirizzo web\nwww.finpiemonte.it/urp\n, oppure chiamando il numero 011/57.17.777 dal luned\u00ec al venerd\u00ec, dalle ore 9:30 alle ore 12:30.\nAllegato testo procedura\nBando aggiornato con DD n. 228/A1912A del 19 maggio 2026\nDocumento PDF - 761.33 KB\nBando aggiornato con DD n. 228/A1912A del 19 maggio 2026 \u201cPR FESR Piemonte 2021-2027 \u2013 RSO1.2 Azione I.1ii.2 e RSO1.3 Azione I.1iii.1 \u2013 Strumenti finanziari combinati \u201cDigitalizzazione delle imprese\u201d (CUP J15H23000030009) e \u201cEfficientamento produttivo delle imprese\u201d (CUP J15H23000040009) \u2013 Disposizioni in merito alla riapertura degli sportelli per la presentazione delle domande.\nCon DD n. "
+      },
+      {
+        "evidence_id": "ev_54c605b890413ecf65af39b76f783626bd575773bfbb45e58ad62032e944dfb0",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 6215,
+        "end": 7397,
+        "quote": "Con DD n. 228/A1912A del 19 maggio 2026 \u00e8 stata:\n-\napprovata la versione aggiornata del bando \u201cDigitalizzazione e efficientamento produttivo delle imprese\u201d e relativi allegati, riportato in allegato (Allegato A) alla determinazione;\n- disposta la riapertura degli sportelli riferiti al bando \u201cDigitalizzazione delle imprese e efficientamento produttivo\u201d, a valere sulle economie registratesi sui rispettivi strumenti finanziari combinati nonch\u00e9 sui rientri derivanti dalle rate di restituzione dei finanziamenti agevolati concessi alle imprese beneficiarie delle due linee di intervento;\n- stabilita, con riferimento allo strumento finanziario combinato \u201cEfficientamento produttivo delle imprese\u201d (CUP J15H23000040009), a valere sull\u2019Azione I.1iii.1 del PR FESR Piemonte 2021-2027, la riapertura dello sportello a\npartire dalle ore 9:00 del 7 luglio 2026;\n- stabilita, con riferimento allo strumento finanziario combinato \u201cDigitalizzazione delle imprese\u201d (CUP J15H23000030009), a valere sull\u2019Azione I.1ii.2 del PR FESR Piemonte 2021-2027, la riapertura dello sportello\na partire dalle ore 9:00 del 13 ottobre 2026;\n- disposto che i suddetti sportelli resteranno aperti sino alle h.\n"
+      },
+      {
+        "evidence_id": "ev_4d5bfe510ae81d8ebbf7553f2eaa99552a7edd67187dce9691cfbecd97062bec",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 6225,
+        "end": 7397,
+        "quote": "228/A1912A del 19 maggio 2026 \u00e8 stata:\n-\napprovata la versione aggiornata del bando \u201cDigitalizzazione e efficientamento produttivo delle imprese\u201d e relativi allegati, riportato in allegato (Allegato A) alla determinazione;\n- disposta la riapertura degli sportelli riferiti al bando \u201cDigitalizzazione delle imprese e efficientamento produttivo\u201d, a valere sulle economie registratesi sui rispettivi strumenti finanziari combinati nonch\u00e9 sui rientri derivanti dalle rate di restituzione dei finanziamenti agevolati concessi alle imprese beneficiarie delle due linee di intervento;\n- stabilita, con riferimento allo strumento finanziario combinato \u201cEfficientamento produttivo delle imprese\u201d (CUP J15H23000040009), a valere sull\u2019Azione I.1iii.1 del PR FESR Piemonte 2021-2027, la riapertura dello sportello a\npartire dalle ore 9:00 del 7 luglio 2026;\n- stabilita, con riferimento allo strumento finanziario combinato \u201cDigitalizzazione delle imprese\u201d (CUP J15H23000030009), a valere sull\u2019Azione I.1ii.2 del PR FESR Piemonte 2021-2027, la riapertura dello sportello\na partire dalle ore 9:00 del 13 ottobre 2026;\n- disposto che i suddetti sportelli resteranno aperti sino alle h.\n"
+      },
+      {
+        "evidence_id": "ev_8f40dd33d5b8b54674367c77e35a9454bad0704f6dafb84e847f6c7ab8dd8e74",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 7397,
+        "end": 8958,
+        "quote": "12:00 del 29 ottobre 2028\nfatta salva la possibilit\u00e0 in capo a Finpiemonte s.p.a., in qualit\u00e0 di gestore dei suddetti strumenti finanziari combinati, di disporre eventuali sospensioni dei medesimi sportelli nel caso in cui la rispettiva dotazione finanziaria risulti temporaneamente esaurita o in fase di esaurimento; di tale eventuale sospensione anticipata verr\u00e0 data comunicazione attraverso il sito istituzionale della Regione Piemonte e attraverso quello di Finpiemonte.\nALL. 1 - Trattamento dei dati personali\nDocumento PDF - 91.26 KB\nALL. 2 - Principali definizioni\nDocumento PDF - 102.23 KB\nALL. 3 - Principali riferimenti normativi\nDocumento PDF - 99.21 KB\nALL. 4 - Attivit\u00e0 ed interventi esclusi\nDocumento PDF - 96.25 KB\nALL. 5 - Tipologie di investimenti ammissibili\nDocumento PDF - 108.56 KB\nALL. 6 - Griglia dei criteri di valutazione\nDocumento PDF - 112.39 KB\nALL. 7 - Schema di relazione tecnico - economica\nDocumento PDF - 252.22 KB\nALL. 8 - Immunizzazione dagli effetti del clima\nDocumento PDF - 102.06 KB\nAltri link\nD.G.R. n. 22-8172 del 12 febbraio 2024\nD.G.R. n. 27-7122 del 26 giugno 2023\nD.D. n. 234 del 1 giugno 2023\nD.G.R. n. 32-6637 del 21 marzo 2023\nLink Sito Finpiemonte dedicato al bando - Linea A\nLink Sito Finpiemonte dedicato al bando - Linea B\nMenu strumenti\nAgevolazioni imprese\nBandi Enti Locali\nBollettino Ufficiale\nOsservatorio lavori pubblici\nSCR\nFinpiemonte\nContatti\nSede Istituzionale\nPiazza Piemonte 1\u00a0Torino\n011 432 1111 (Centralino)\nPartita Iva 02843860012\nCodice fiscale 80087670016\nURP\nVia Arsenale 14/G, Torino\ntel. "
+      },
+      {
+        "evidence_id": "ev_14274b34bfcac8816c864a59875333d6852e96fe31ac5a9436f038b3414df23f",
+        "source_id": "s2",
+        "content_version": "5fb4858916073e9c3a05e73665f13b32b6bf5367ce9ef94727cb6b7a965d70d1",
+        "anchor": "text:1",
+        "start": 8547,
+        "end": 9038,
+        "quote": "32-6637 del 21 marzo 2023\nLink Sito Finpiemonte dedicato al bando - Linea A\nLink Sito Finpiemonte dedicato al bando - Linea B\nMenu strumenti\nAgevolazioni imprese\nBandi Enti Locali\nBollettino Ufficiale\nOsservatorio lavori pubblici\nSCR\nFinpiemonte\nContatti\nSede Istituzionale\nPiazza Piemonte 1\u00a0Torino\n011 432 1111 (Centralino)\nPartita Iva 02843860012\nCodice fiscale 80087670016\nURP\nVia Arsenale 14/G, Torino\ntel. 011-4321647\nfax\u00a0011-4323683\nurp@regione.piemonte.it\nCall Center\nNumero verde\nda "
+      }
+    ],
+    "omitted_characters": 1939,
+    "coverage": [
+      {
+        "source_id": "s1",
+        "anchor": "text:1",
+        "characters": 10962,
+        "omitted_characters": 1939
+      },
+      {
+        "source_id": "s2",
+        "anchor": "text:1",
+        "characters": 9038,
+        "omitted_characters": 0
+      }
+    ]
+  }
+}

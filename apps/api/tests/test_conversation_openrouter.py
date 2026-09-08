@@ -543,7 +543,7 @@ def test_profile_and_comparison_use_shared_instructions_and_local_validation(
     catalog = build_catalog([source()], "synthetic-run")
     from pathlib import Path
     path = (Path(__file__).parents[3] /
-            "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+            "evaluation/opportunity-research/v0/synthetic-generation-comparison.json")
     synthetic = json.loads(path.read_text(encoding="utf-8-sig").replace(
         "EV_SYNTHETIC", catalog.entries[0].evidence_id))
     calls, replies = wire
@@ -569,6 +569,9 @@ def test_profile_and_comparison_use_shared_instructions_and_local_validation(
         )
     if mode == "json_schema":
         assert calls[0]["response_format"]["json_schema"]["strict"] is True
+        from test_conversation_research_generation import assert_wire_schema
+        assert_wire_schema(calls[1]["response_format"]["json_schema"]["schema"],
+                           catalog.model_dump(mode="json"))
 
 
 def test_invalid_json_schema_result_is_not_repaired_or_retried(wire):
