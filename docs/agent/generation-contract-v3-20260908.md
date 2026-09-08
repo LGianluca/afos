@@ -119,3 +119,30 @@ di proiezione); dopo l'aggiunta delle asserzioni sul wire,
 8 casi dei due adapter; 181 boundary; 11 test probe. Nessuna full suite locale.
 Il controllo CI completo del nuovo diff resta da eseguire in CI; nessuna inferenza
 e autorizzata implicitamente da questi risultati. Budget e ledger invariati.
+
+## Correzione del gate script CI 34249458813
+
+Il run era sullo SHA `437b6a62029bd775a57c7cafa5625421327bc50c`.
+Installazione, Ruff e pr-ready harness passavano; il primo step fallito era
+`python -m unittest discover -s ../../scripts -p "test_*.py"`, da `apps/api`.
+Pytest API era saltato. I messaggi di errore simulati dai test dell'harness
+(`SystemExit(7)`, executable unavailable) non erano la causa del fallimento.
+
+Due test FullCapture fornivano ancora la fixture sintetica v2 al confronto v3:
+la risposta veniva correttamente rifiutata prima della risoluzione, producendo
+un report con sole fonti, anziche raggiungere il percorso positivo o il controllo
+negativo CONFLICT. Anche il helper full-smoke salvava e verificava ancora lo
+schema statico v2. Il precedente controllo mirato ai soli test probe non copriva
+questa integrazione.
+
+Correzione confinata agli script: fixture sintetica v3; CONFLICT negativo ancora
+con una sola evidenza distinta; cattura del tipo esatto passato a `_structured`
+per salvare lo schema e diagnosticare la risposta. Nessuna modifica ai validatori,
+alle catture storiche o al contratto applicativo. Le regressioni confrontano lo
+schema salvato con quello del catalogo e, in json_schema, con il wire effettivo;
+verificano replay esatto anche in json_object, senza falsa diagnosi di schema v2.
+
+Riproduzione locale dello stesso comando: 27 test, stessi due fallimenti prima
+della correzione; 28 test passati dopo, incluso il nuovo caso json_object.
+Nessuna full suite API locale, chiamata live, grant o accesso al ledger; nessun
+intervento sui processi runtime.

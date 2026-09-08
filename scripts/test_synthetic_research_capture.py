@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as temporary:
 '''
         subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent, check=True)
 
-    def exercise(self, invalid=False, unrelated=False):
+    def exercise(self, invalid=False, unrelated=False, mode="json_schema"):
         seed = json.loads(probe.FIXTURE.read_text(encoding="utf-8"))
         full_path = probe.ROOT / "evaluation/opportunity-research/v0/synthetic-smoke-profile.json"
         full = json.loads(full_path.read_text(encoding="utf-8"))
@@ -59,19 +59,18 @@ with tempfile.TemporaryDirectory() as temporary:
                     "url": source.requested_url, "title": source.title,
                 }]})
             body = json.loads(request.content)
-            name = body["response_format"]["json_schema"]["name"]
+            payload = json.loads(body["messages"][-1]["content"])
             value = profile
-            if name != "Profile":
-                payload = json.loads(body["messages"][-1]["content"])
+            if isinstance(payload, dict) and "catalog" in payload:
                 path = (probe.ROOT /
-                        "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+                        "evaluation/opportunity-research/v0/synthetic-generation-comparison.json")
                 value = json.loads(path.read_text(encoding="utf-8-sig").replace(
                     "EV_SYNTHETIC", payload["catalog"]["entries"][0]["evidence_id"]))
                 if invalid:
                     # Synthetic contradiction has only one distinct reference.
-                    fact = dict(value["opportunities"][0]["claims"][0])
-                    fact.pop("field")
-                    value["opportunities"][0]["temporal"]["conflicts"] = [fact]
+                    fact = dict(value["opportunities"][0]["facts"][0])
+                    fact["kind"] = "conflict"
+                    value["opportunities"][0]["facts"].append(fact)
             return probe.httpx2.Response(200, json={"model": probe.openrouter.PAID_MODEL,
                 "choices": [{"finish_reason": "stop", "message": {
                     "role": "assistant", "content": json.dumps(value),
@@ -82,7 +81,7 @@ with tempfile.TemporaryDirectory() as temporary:
                 kwargs.setdefault("transport", probe.httpx2.MockTransport(response))
                 super().__init__(**kwargs)
         config = {"AFOS_ENV": "local", "AFOS_RESEARCH_DISCOVERY_PROVIDER": "exa",
-                  "AFOS_OPENROUTER_STRUCTURED_OUTPUT": "json_schema",
+                  "AFOS_OPENROUTER_STRUCTURED_OUTPUT": mode,
                   "OPENROUTER_API_KEY": "model-secret", "EXA_API_KEY": "exa-secret"}
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary) / "capture"
@@ -94,7 +93,7 @@ with tempfile.TemporaryDirectory() as temporary:
                 model = probe.openrouter.OpenRouterClient(
                     "model-secret", probe.openrouter.PAID_MODEL, 100, endpoint="streamlake/fp8")
                 provider = probe.OpenRouterResearchProvider(
-                    model, ExaWebDiscovery("exa-secret", 100), "json_schema")
+                    model, ExaWebDiscovery("exa-secret", 100), mode)
                 runner = probe.research.ResearchRunner(provider, capture.IsolatedSourceReader(),
                     probe.research.ResearchLimits(timeout_seconds=330, text_characters=20000))
                 with capture.capture_synthetic_research(directory, config):
@@ -115,6 +114,24 @@ with tempfile.TemporaryDirectory() as temporary:
                          "report-input.json", "report-validation.json"):
                 self.assertTrue((directory / name).exists(), name)
             self.assertEqual((directory / "report.json").exists(), not invalid)
+            # Diagnostics must use the exact current catalog-bound type, even
+            # when json_object has no schema in response_format.
+            from app.services.research_evidence import Catalog
+            from app.services.research_generation import generation_schema
+            wire = json.loads((directory / "request-body.json").read_bytes())
+            payload = json.loads(wire["messages"][-1]["content"])
+            catalog = Catalog.model_validate(payload["catalog"])
+            expected_schema = generation_schema(catalog).model_json_schema()
+            saved = json.loads((directory / "schemas.json").read_text())
+            self.assertEqual(saved["comparison"], expected_schema)
+            self.assertEqual(payload["schema_version"], "afos.opportunity-comparison/v3")
+            if mode == "json_schema":
+                self.assertEqual(wire["response_format"]["json_schema"]["schema"], expected_schema)
+            else:
+                self.assertEqual(wire["response_format"], {"type": "json_object"})
+            # Both responses pass the generation schema. The negative case must
+            # fail at the report's distinct-evidence CONFLICT check, not earlier.
+            self.assertFalse((directory / "comparison-validation.json").exists())
             for file in directory.iterdir():
                 self.assertNotIn(b"model-secret", file.read_bytes())
                 self.assertNotIn(b"exa-secret", file.read_bytes())
@@ -128,7 +145,7 @@ with tempfile.TemporaryDirectory() as temporary:
                 return probe.httpx2.Response(200, content=body)
             outcome = asyncio.run(probe.run_probe(replay_dir, fixture,
                 probe.CaptureTransport(probe.httpx2.MockTransport(replay_response), replay_dir),
-                "offline", None))
+                "offline", None, mode))
             self.assertEqual(outcome["status"], "failed" if invalid else "validated")
             if invalid:
                 self.assertEqual(outcome["audit"]["calls"][-1]["validation_error_code"],
@@ -136,6 +153,9 @@ with tempfile.TemporaryDirectory() as temporary:
 
     def test_full_capture_and_exact_replay(self):
         self.exercise()
+
+    def test_json_object_capture_keeps_catalog_bound_schema_and_exact_replay(self):
+        self.exercise(mode="json_object")
 
     def test_rejection_keeps_capture_without_valid_report(self):
         self.exercise(invalid=True)

@@ -12,7 +12,6 @@ from app.adapters import openrouter
 from app.adapters.openrouter_research import OpenRouterResearchProvider
 from app.adapters.research_sources import IsolatedSourceReader
 from app.services import conversation_orchestrator, opportunity_research, research_drafting
-from app.services.research_semantics import SemanticComparison as ComparisonDraft
 from comparison_report_probe import ROOT, CaptureTransport, write_json
 
 ACTIVE = ContextVar("synthetic_smoke_capture", default=False)
@@ -38,6 +37,7 @@ def capture_synthetic_research(output: Path, config: dict):
     secrets = [config[k] for k in ("OPENROUTER_API_KEY", "EXA_API_KEY") if config.get(k)]
     claimed = False
     captured_result = None
+    comparison_schema = None
     fixture = {}
 
     def save(name, value):
@@ -50,6 +50,7 @@ def capture_synthetic_research(output: Path, config: dict):
     runner_generate = opportunity_research.ResearchRunner.generate
     discover = OpenRouterResearchProvider.discover
     compare = research_drafting.ResearchDrafting.compare
+    structured = OpenRouterResearchProvider._structured
     read = IsolatedSourceReader.read
     report_type = opportunity_research.ResearchReport
     final_validate = conversation_orchestrator._validated_research_result
@@ -74,8 +75,6 @@ def capture_synthetic_research(output: Path, config: dict):
             "report_schema": opportunity_research.VERSION,
             "fixture_reference": "evaluation/opportunity-research/v0/synthetic-smoke-profile.json",
         })
-        save("schemas.json", {"comparison": ComparisonDraft.model_json_schema(),
-                              "report": report_type.model_json_schema()})
         token = ACTIVE.set(True)
         try:
             result = await runner_generate(self, messages)
@@ -111,6 +110,14 @@ def capture_synthetic_research(output: Path, config: dict):
             save(f"reader-{index}.json", source.model_dump(mode="json"))
         return source
 
+    async def structured_capture(self, schema, instructions, payload):
+        nonlocal comparison_schema
+        if ACTIVE.get() and COMPARING.get():
+            comparison_schema = schema
+            save("schemas.json", {"comparison": schema.model_json_schema(),
+                                  "report": report_type.model_json_schema()})
+        return await structured(self, schema, instructions, payload)
+
     async def comparison(self, profile, sources):
         if not ACTIVE.get():
             return await compare(self, profile, sources)
@@ -141,7 +148,7 @@ def capture_synthetic_research(output: Path, config: dict):
                     response = json.loads(response_path.read_bytes())
                     content = response["choices"][0]["message"]["content"]
                     save("model-output.json", content)
-                    ComparisonDraft.model_validate_json(content)
+                    comparison_schema.model_validate_json(content)
                 except Exception as error:
                     save("comparison-validation.json", {
                         "type": type(error).__name__,
@@ -190,6 +197,7 @@ def capture_synthetic_research(output: Path, config: dict):
         for target, name, replacement in (
             (opportunity_research.ResearchRunner, "generate", generate),
             (OpenRouterResearchProvider, "discover", discovery),
+            (OpenRouterResearchProvider, "_structured", structured_capture),
             (research_drafting.ResearchDrafting, "compare", comparison),
             (IsolatedSourceReader, "read", source_read),
             (opportunity_research, "ResearchReport", CapturedReport),
