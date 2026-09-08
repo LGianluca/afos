@@ -206,6 +206,13 @@ MISSING = {
 }
 
 
+class WebDiscovery(Protocol):
+    async def discover(
+        self, profile: Profile, limits: ResearchLimits,
+    ) -> tuple[list[SearchHit], dict]:
+        ...
+
+
 class ResearchRunner:
     def __init__(self, provider: ResearchProvider, reader: SourceReader, limits: ResearchLimits):
         self.provider, self.reader, self.limits = provider, reader, limits

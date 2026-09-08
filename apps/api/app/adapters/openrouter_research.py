@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from app.adapters.openrouter import OpenRouterClient
 from app.services.llm_provider import ProviderFailure
-from app.services.opportunity_research import ResearchLimits, SearchHit
+from app.services.opportunity_research import ResearchLimits, SearchHit, WebDiscovery
 from app.services.research_drafting import GUARD, ResearchDrafting
 
 
@@ -90,7 +90,7 @@ class OpenRouterResearchProvider(ResearchDrafting):
     def __init__(
         self,
         client: OpenRouterClient,
-        discovery: OpenRouterWebDiscovery,
+        discovery: WebDiscovery,
         structured_mode: str = "json_object",
     ):
         if structured_mode not in {"json_object", "json_schema"}:

@@ -1,5 +1,19 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Implementazione Exa diretta — 8 settembre 2026
+
+Branch feat/pr74-exa-direct-discovery, base 73da277; conserva edf77adc e tutti
+i checkpoint precedenti. Discovery server-side Exa indipendente, query dal
+profilo, credenziale separata, ledger per servizio con storico immutato;
+reader/provenienza e report riutilizzati. [ADR](../architecture/adr-exa-direct-discovery.md)
+e [runbook con preflight e prove separate](exa-direct-runbook.md).
+Nessun live, grant o modifica runtime: residuo **0 POST/0 ricerche**, turno
+esaurito preservato. L'implementazione non dichiara risolto il protocollo del
+vecchio server tool. Passati 170 test API pertinenti (contratto Exa, OpenRouter,
+ledger, reader e scadenza) e 4 test launcher/probe; Ruff verde. La fixture body
+sovradimensionato ha richiesto ID breve per Windows; rieseguiti solo i casi
+interessati. Nessuna full suite locale. CI del candidato riportata nella PR.
+
 ## Discovery isolata e verifica completamento — 2026-09-08
 
 [Esito e limite della diagnosi](openrouter-isolated-discovery-completion.md):

@@ -357,8 +357,9 @@ class OpenRouterClient:
         if input_bytes > MAX_INPUT_BYTES:
             raise ProviderFailure("context_limit")
         meta["input_bytes"] = input_bytes
+        reservation = None
         if self.budget is not None:
-            self.budget.consume(searches)
+            reservation = self.budget.consume(searches)
         # No tools/tool_choice for ordinary inference: do not require native tool support.
         try:
             async with asyncio.timeout(self.timeout):
@@ -521,6 +522,8 @@ class OpenRouterClient:
             raise ProviderFailure("provider_error", meta["request_id"], audit=meta) from None
         finally:
             meta["duration_ms"] = max(0, int((monotonic() - started) * 1000))
+            if reservation is not None and hasattr(self.budget, "observe"):
+                self.budget.observe(reservation, meta)
             # Only bounded allowlisted metadata: never body, reasoning, headers or error text.
             logger.info("openrouter_call %s", json.dumps(meta))
 

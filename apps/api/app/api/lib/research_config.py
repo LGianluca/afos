@@ -76,19 +76,34 @@ def research_from_env(environ: Mapping[str, str], *, openrouter_budget=None):
                 OpenRouterWebDiscovery,
             )
 
-            # Paid web tools are not enabled by possession of an inference key.
-            if environ.get("AFOS_OPENROUTER_WEB_SEARCH", "disabled") != "exa":
+            discovery_service = environ.get("AFOS_RESEARCH_DISCOVERY_PROVIDER", "openrouter")
+            if discovery_service not in {"openrouter", "exa"}:
                 return None, None
             client = OpenRouterClient(
                 key, model, provider_timeout, budget=openrouter_budget,
                 endpoint=environ.get("AFOS_OPENROUTER_ENDPOINT", PAID_ENDPOINT),
             )
+            if discovery_service == "exa":
+                from app.adapters.exa_discovery import ExaWebDiscovery
+
+                if openrouter_budget is not None and not callable(
+                    getattr(openrouter_budget, "reserve_exa", None)
+                ):
+                    return None, None
+                discovery = ExaWebDiscovery(environ.get("EXA_API_KEY", ""), provider_timeout,
+                                            budget=openrouter_budget)
+            else:
+                # Paid web tools are not enabled by possession of an inference key.
+                if environ.get("AFOS_OPENROUTER_WEB_SEARCH", "disabled") != "exa":
+                    return None, None
+                discovery = OpenRouterWebDiscovery(client, True, tuple(OFFICIAL_DOMAINS | domains))
             research_provider = OpenRouterResearchProvider(
-                client,
-                OpenRouterWebDiscovery(client, True, tuple(OFFICIAL_DOMAINS | domains)),
+                client, discovery,
                 environ.get("AFOS_OPENROUTER_STRUCTURED_OUTPUT", "json_object"),
             )
         else:
+            if environ.get("AFOS_RESEARCH_DISCOVERY_PROVIDER", "openai") != "openai":
+                return None, None
             research_provider = OpenAIResearchProvider(
                 key, model, timeout=provider_timeout,
                 official_domains=tuple(OFFICIAL_DOMAINS | domains),

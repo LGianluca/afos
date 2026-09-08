@@ -70,6 +70,7 @@ def create_app(
     governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
     deployment_environ: Mapping[str, str] | None = None,
     llm_environ: Mapping[str, str] | None = None,
+    smoke_budget=None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -204,7 +205,7 @@ def create_app(
                         llm_settings = llm_settings_from_env(llm_environment)
                         from app.adapters.openrouter import smoke_budget_from_env
 
-                        openrouter_budget = (
+                        openrouter_budget = smoke_budget if smoke_budget is not None else (
                             smoke_budget_from_env(llm_environment)
                             if "openrouter" in {
                                 llm_environment.get("AFOS_LLM_PROVIDER", "").strip(),
@@ -375,7 +376,9 @@ def _configured_registry_path(source: Mapping[str, str], variable: str) -> Path 
         raise RegistryAdapterError(RegistryAdapterErrorCode.PATH_INVALID) from None
 
 
-def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
+def create_configured_app(
+    environ: Mapping[str, str] | None = None, *, smoke_budget=None,
+) -> FastAPI:
     source = os.environ if environ is None else environ
     registry_path = _configured_registry_path(source, REGISTRY_PATH_ENVIRONMENT_VARIABLE)
     governed_registry_path = _configured_registry_path(
@@ -412,6 +415,7 @@ def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
         database_environ=environ,
         deployment_environ=environ,
         llm_environ=environ,
+        smoke_budget=smoke_budget,
     )
 
 
