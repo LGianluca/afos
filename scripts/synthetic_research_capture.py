@@ -12,6 +12,7 @@ from app.adapters import openrouter
 from app.adapters.openrouter_research import OpenRouterResearchProvider
 from app.adapters.research_sources import IsolatedSourceReader
 from app.services import conversation_orchestrator, opportunity_research, research_drafting
+from app.services.research_evidence import ComparisonDraft
 from comparison_report_probe import ROOT, CaptureTransport, write_json
 
 ACTIVE = ContextVar("synthetic_smoke_capture", default=False)
@@ -68,11 +69,12 @@ def capture_synthetic_research(output: Path, config: dict):
         save("manifest.json", {
             "head": head, "kind": "explicit-synthetic-full-smoke",
             "comparison_prompt": research_drafting.COMPARISON_PROMPT,
+            "comparison_schema": research_drafting.DRAFT_VERSION,
             "structured_mode": config.get("AFOS_OPENROUTER_STRUCTURED_OUTPUT", "json_object"),
             "report_schema": opportunity_research.VERSION,
             "fixture_reference": "evaluation/opportunity-research/v0/synthetic-smoke-profile.json",
         })
-        save("schemas.json", {"comparison": opportunity_research.Comparison.model_json_schema(),
+        save("schemas.json", {"comparison": ComparisonDraft.model_json_schema(),
                               "report": report_type.model_json_schema()})
         token = ACTIVE.set(True)
         try:
@@ -130,6 +132,8 @@ def capture_synthetic_research(output: Path, config: dict):
                 request = json.loads(request_path.read_bytes())
                 payload = json.loads(request["messages"][-1]["content"])
                 fixture["as_of"] = payload["as_of"]
+                fixture["catalog_run_id"] = payload["catalog"]["run_id"]
+                save("catalog.json", payload["catalog"])
                 save("fixture.json", fixture)
             response_path = output / "response-body.bin"
             if response_path.exists():
@@ -137,7 +141,7 @@ def capture_synthetic_research(output: Path, config: dict):
                     response = json.loads(response_path.read_bytes())
                     content = response["choices"][0]["message"]["content"]
                     save("model-output.json", content)
-                    opportunity_research.Comparison.model_validate_json(content)
+                    ComparisonDraft.model_validate_json(content)
                 except Exception as error:
                     save("comparison-validation.json", {
                         "type": type(error).__name__,

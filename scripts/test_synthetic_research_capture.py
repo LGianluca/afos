@@ -50,8 +50,7 @@ with tempfile.TemporaryDirectory() as temporary:
         if unrelated:
             profile = {"facts": []}
         draft = seed["expected_comparison"]
-        if invalid:
-            draft["opportunities"][0]["claims"][0]["evidence"][0]["quote"] = "invented"
+
         source = probe.research.Source.model_validate(seed["sources"][0])
         calls = []
         def response(request):
@@ -62,7 +61,18 @@ with tempfile.TemporaryDirectory() as temporary:
                 }]})
             body = json.loads(request.content)
             name = body["response_format"]["json_schema"]["name"]
-            value = profile if name == "Profile" else draft
+            value = profile
+            if name != "Profile":
+                payload = json.loads(body["messages"][-1]["content"])
+                value = json.loads(json.dumps(draft))
+                value["schema_version"] = "afos.opportunity-comparison/v1"
+                for opportunity in value["opportunities"]:
+                    for claim in opportunity["claims"]:
+                        claim.pop("evidence")
+                        claim["evidence_ids"] = [payload["catalog"]["entries"][0]["evidence_id"]]
+                if invalid:
+                    # Synthetic semantic/structural error after faithful resolution.
+                    value["opportunities"][0]["temporal_status"] = "CONFLICT"
             return probe.httpx2.Response(200, json={"model": probe.openrouter.PAID_MODEL,
                 "choices": [{"finish_reason": "stop", "message": {
                     "role": "assistant", "content": json.dumps(value),
@@ -123,7 +133,7 @@ with tempfile.TemporaryDirectory() as temporary:
             self.assertEqual(outcome["status"], "failed" if invalid else "validated")
             if invalid:
                 self.assertEqual(outcome["audit"]["calls"][-1]["validation_error_code"],
-                                 "evidence_not_literal")
+                                 "conflict_evidence_not_distinct")
 
     def test_full_capture_and_exact_replay(self):
         self.exercise()

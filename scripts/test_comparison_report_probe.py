@@ -32,7 +32,8 @@ class ProbeContracts(unittest.TestCase):
                 return probe.httpx2.Response(200, json=body)
             transport = probe.CaptureTransport(probe.httpx2.MockTransport(respond), directory)
             outcome = asyncio.run(probe.run_probe(directory, fixture, transport,
-                                                  "secret-placeholder", None))
+                                                  "secret-placeholder", None,
+                                                  contract="opportunity-comparison-v0.2"))
             self.assertEqual(len(calls), 1)
             request = json.loads((directory / "request-body.json").read_bytes())
             self.assertEqual(request["max_tokens"], 4000)
@@ -58,7 +59,7 @@ class ProbeContracts(unittest.TestCase):
             replayed = asyncio.run(probe.run_probe(
                 replay, fixture,
                 probe.CaptureTransport(probe.httpx2.MockTransport(replay_response), replay),
-                "offline", None,
+                "offline", None, contract="opportunity-comparison-v0.2",
             ))
             self.assertEqual(replayed["status"], outcome["status"])
             if outcome["status"] == "validated":
@@ -182,10 +183,12 @@ class ProbeContracts(unittest.TestCase):
             capture.mkdir()
             transport = probe.CaptureTransport(probe.httpx2.MockTransport(
                 lambda request: probe.httpx2.Response(200, json=body)), capture)
-            asyncio.run(probe.run_probe(capture, fixture, transport, "offline", None))
+            asyncio.run(probe.run_probe(capture, fixture, transport, "offline", None,
+                                         contract="opportunity-comparison-v0.2"))
             probe.write_json(capture / "fixture.json", fixture)
             probe.write_json(capture / "manifest.json", {
                 "head": "synthetic-head", "structured_mode": "json_schema",
+                "comparison_prompt": "opportunity-comparison-v0.2",
             })
             argv = ["probe", "--expected-head", "synthetic-head", "--output", str(output),
                     "--replay", str(capture)]
@@ -197,6 +200,40 @@ class ProbeContracts(unittest.TestCase):
                 probe.main()
             result = json.loads((output / "outcome.json").read_text())
             self.assertEqual(result["status"], "validated")
+
+class CatalogProbeContracts(unittest.TestCase):
+    def test_synthetic_v1_unknown_id_retains_only_sources_and_audit(self):
+        fixture = json.loads(probe.FIXTURE.read_text(encoding="utf-8"))
+        for invalid in (False, True):
+            with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                calls = []
+                def respond(request, calls=calls, invalid=invalid):
+                    calls.append(request)
+                    payload = json.loads(json.loads(request.content)["messages"][-1]["content"])
+                    draft = {"schema_version": "afos.opportunity-comparison/v1", "opportunities": [{
+                        "temporal_status": "UNKNOWN", "questions": [], "claims": [{
+                            "field": "conditions", "text": "Synthetic output, not live evidence",
+                            "nature": "SOURCE_FACT", "evidence_ids": ["ev_unknown" if invalid else
+                                payload["catalog"]["entries"][0]["evidence_id"]]}]}]}
+                    return probe.httpx2.Response(200, json={"model": probe.openrouter.PAID_MODEL,
+                        "choices": [{"finish_reason": "stop", "message": {
+                            "role": "assistant", "content": json.dumps(draft)}}]})
+                outcome = asyncio.run(probe.run_probe(directory, fixture,
+                    probe.CaptureTransport(probe.httpx2.MockTransport(respond), directory),
+                    "offline", None))
+                self.assertEqual(len(calls), 1)
+                self.assertTrue((directory / "catalog.json").exists())
+                report = json.loads((directory / "report.json").read_text())
+                if invalid:
+                    self.assertEqual(report["opportunities"], [])
+                    self.assertEqual(report["status"], "PARTIAL")
+                    self.assertTrue(any(a.get("validation_error_code") ==
+                        "invalid_evidence_reference" for a in outcome["audit"]["calls"]))
+                else:
+                    self.assertEqual(outcome["status"], "validated")
+                    quote = report["opportunities"][0]["claims"][0]["evidence"][0]["quote"]
+                    self.assertEqual(quote, fixture["sources"][0]["passages"][0]["text"])
 
 
 if __name__ == "__main__":

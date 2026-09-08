@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/api"))
 
 import httpx2  # noqa: E402
+import legacy_comparison_v02  # noqa: E402
 from app.adapters import openrouter  # noqa: E402
 from app.adapters.openrouter_research import OpenRouterResearchProvider  # noqa: E402
 from app.services import opportunity_research as research  # noqa: E402
@@ -24,6 +25,8 @@ from app.services.conversation_orchestrator import (  # noqa: E402
 )
 from app.services.conversations import ConversationService  # noqa: E402
 from app.services.llm_provider import LLMMessage, ProviderFailure  # noqa: E402
+from app.services.research_evidence import ComparisonDraft  # noqa: E402
+from legacy_comparison_v02 import LegacyComparison  # noqa: E402
 from openrouter_local_api import configuration, ledger_lock  # noqa: E402
 from openrouter_smoke_ledger import PersistentSmokeBudget  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
@@ -111,7 +114,8 @@ class CaptureTransport(httpx2.AsyncBaseTransport):
         await self.inner.aclose()
 
 
-async def run_probe(directory, fixture, transport, key, budget, mode="json_schema"):
+async def run_probe(directory, fixture, transport, key, budget, mode="json_schema",
+                    contract="afos.opportunity-comparison/v1"):
     """Real compare + runner assembly + conversation final validators; preceding phases fixed."""
     if "profile" in fixture:
         profile = research.Profile.model_validate(fixture["profile"])
@@ -127,9 +131,21 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
         comparison_completed = False
 
         async def compare(self, profile, sources):
-            result = await super().compare(profile, sources)
+            if contract == "opportunity-comparison-v0.2":
+                result = await LegacyComparison.compare(self, profile, sources)
+            elif contract == "afos.opportunity-comparison/v1":
+                result = await super().compare(profile, sources)
+            else:
+                raise ValueError("Unknown comparison contract")
             self.comparison_completed = True
             return result
+
+        async def _structured(self, schema, instructions, payload):
+            if "catalog" in payload:
+                fixture["catalog_run_id"] = payload["catalog"]["run_id"]
+                write_json(directory / "catalog.json", payload["catalog"])
+                write_json(directory / "fixture.json", fixture)
+            return await super()._structured(schema, instructions, payload)
 
         async def profile(self, messages):
             return profile, {"synthetic_fixture": True}
@@ -152,6 +168,7 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
         def now(cls, tz=None):
             return datetime.fromisoformat(fixture["as_of"])
 
+    run_id = fixture.get("catalog_run_id") or str(research_drafting.uuid4())
     real_report = research.ResearchReport
 
     def report_with_local_diagnostics(**kwargs):
@@ -176,6 +193,8 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
     try:
         with patch.object(openrouter.httpx2, "AsyncClient", client_factory), \
              patch.object(research_drafting, "datetime", FixedDate), \
+             patch.object(legacy_comparison_v02, "datetime", FixedDate), \
+             patch.object(research_drafting, "uuid4", return_value=run_id), \
              patch.object(research, "ResearchReport", report_with_local_diagnostics):
             async with asyncio.timeout(340):
                 result = await runner.generate((
@@ -202,7 +221,9 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
                 parsed = json.loads(body_path.read_bytes())
                 content = parsed["choices"][0]["message"]["content"]
                 write_json(directory / "model-output.json", content, key)
-                research.Comparison.model_validate_json(content)
+                schema = (research.Comparison if contract == "opportunity-comparison-v0.2"
+                          else ComparisonDraft)
+                schema.model_validate_json(content)
             except ValidationError as error:
                 write_json(directory / "comparison-validation-errors.json",
                            error.errors(include_url=False), key)
@@ -218,6 +239,7 @@ def main():
     parser.add_argument("--config", type=Path)
     parser.add_argument("--ledger", type=Path)
     parser.add_argument("--epoch")
+    parser.add_argument("--captured-inputs", type=Path)
     parser.add_argument("--expected-head", required=True)
     parser.add_argument("--output", type=Path, required=True)
     group = parser.add_mutually_exclusive_group()
@@ -235,6 +257,11 @@ def main():
     if args.replay:
         capture = args.replay.resolve()
         metadata = json.loads((capture / "manifest.json").read_text())
+        contract = metadata.get("comparison_schema")
+        if contract is None and metadata.get("comparison_prompt") == "opportunity-comparison-v0.2":
+            contract = "opportunity-comparison-v0.2"
+        if contract not in {"opportunity-comparison-v0.2", research_drafting.DRAFT_VERSION}:
+            raise SystemExit("Unknown captured comparison contract")
         if metadata["head"] != head:
             raise SystemExit("Replay requires captured code version")
         fixture = json.loads((capture / "fixture.json").read_text(encoding="utf-8"))
@@ -254,9 +281,19 @@ def main():
         inner = httpx2.MockTransport(replay)
         output.mkdir(parents=True, exist_ok=False)
         result = asyncio.run(run_probe(output, fixture, CaptureTransport(inner, output),
-                                       "offline-placeholder", None, metadata["structured_mode"]))
+                                       "offline-placeholder", None, metadata["structured_mode"],
+                                       contract))
         print(json.dumps({"mode": "offline-replay", "status": result["status"]}))
         return
+    if args.captured_inputs:
+        fixture = json.loads((args.captured_inputs / "fixture.json").read_text(encoding="utf-8"))
+        sources = json.loads((args.captured_inputs / "comparison-sources.json").read_text(
+            encoding="utf-8"))
+        if fixture["sources"] != sources:
+            raise SystemExit("Captured sources mismatch")
+        # New execution: reuse acquired facts/sources, never old evidence IDs or old as_of.
+        fixture.pop("catalog_run_id", None)
+        fixture["as_of"] = datetime.now().astimezone().isoformat()
     if not all((args.config, args.ledger, args.epoch)):
         raise SystemExit("Config, existing ledger and epoch required")
     config = configuration(args.config, live=True)
@@ -277,12 +314,16 @@ def main():
         # Durable single-run claim, never remove to retry.
         output.mkdir(parents=True, exist_ok=False)
         write_json(output / "fixture.json", fixture)
-        write_json(output / "schemas.json", {"comparison": research.Comparison.model_json_schema(),
+        write_json(output / "schemas.json", {"comparison": ComparisonDraft.model_json_schema(),
                                              "report": research.ResearchReport.model_json_schema()})
         write_json(output / "manifest.json", {
             "head": head, "fixture": str(FIXTURE.relative_to(ROOT)),
             "fixture_sha256": hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),
             "comparison_prompt": research_drafting.COMPARISON_PROMPT,
+            "comparison_schema": research_drafting.DRAFT_VERSION,
+            "captured_inputs": str(args.captured_inputs) if args.captured_inputs else None,
+            "input_sha256": hashlib.sha256(
+                json.dumps(fixture, sort_keys=True).encode()).hexdigest(),
             "report_schema": research.VERSION, "structured_mode": mode,
             "state": "claimed", "maximum_posts": 1, "maximum_exa": 0,
         })
