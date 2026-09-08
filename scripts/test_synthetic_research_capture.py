@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +15,29 @@ from app.adapters.exa_discovery import ExaWebDiscovery
 
 
 class FullCapture(unittest.TestCase):
+    def test_fresh_process_can_construct_research_with_capture(self):
+        # A fresh interpreter is essential: other tests may already import the SDK.
+        code = '''
+import tempfile
+from pathlib import Path
+import comparison_report_probe as probe
+from synthetic_research_capture import capture_synthetic_research
+from app.api.lib.research_config import research_from_env
+config = {"AFOS_ENV":"local", "AFOS_RESEARCH_PROVIDER":"openrouter",
+          "AFOS_RESEARCH_MODEL":probe.openrouter.PAID_MODEL,
+          "AFOS_OPENROUTER_ENDPOINT":"streamlake/fp8",
+          "AFOS_RESEARCH_DISCOVERY_PROVIDER":"exa", "AFOS_OPENROUTER_WEB_SEARCH":"disabled",
+          "OPENROUTER_API_KEY":"synthetic", "EXA_API_KEY":"synthetic-exa"}
+with tempfile.TemporaryDirectory() as temporary:
+    output=Path(temporary)/"not-created"
+    with capture_synthetic_research(output, config):
+        runner, settings=research_from_env(config)
+        assert runner is not None and settings is not None
+        assert type(runner.provider.discovery).__name__ == "ExaWebDiscovery"
+        assert not output.exists()
+'''
+        subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent, check=True)
+
     def exercise(self, invalid=False, unrelated=False):
         seed = json.loads(probe.FIXTURE.read_text(encoding="utf-8"))
         full_path = probe.ROOT / "evaluation/opportunity-research/v0/synthetic-smoke-profile.json"
@@ -43,9 +68,10 @@ class FullCapture(unittest.TestCase):
                     "role": "assistant", "content": json.dumps(value),
                 }}]})
         real_client = probe.httpx2.AsyncClient
-        def client(**kwargs):
-            kwargs.setdefault("transport", probe.httpx2.MockTransport(response))
-            return real_client(**kwargs)
+        class client(real_client):
+            def __init__(self, **kwargs):
+                kwargs.setdefault("transport", probe.httpx2.MockTransport(response))
+                super().__init__(**kwargs)
         config = {"AFOS_ENV": "local", "AFOS_RESEARCH_DISCOVERY_PROVIDER": "exa",
                   "AFOS_OPENROUTER_STRUCTURED_OUTPUT": "json_schema",
                   "OPENROUTER_API_KEY": "model-secret", "EXA_API_KEY": "exa-secret"}

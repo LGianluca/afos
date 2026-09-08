@@ -21,6 +21,10 @@ COMPARING = ContextVar("synthetic_smoke_comparing", default=False)
 @contextmanager
 def capture_synthetic_research(output: Path, config: dict):
     """Capture at most one exact synthetic message; other requests never enter the capture."""
+    # Resolve SDK HTTP subclasses before the local transport factory is installed.
+    # research_from_env imports this adapter lazily during API lifespan startup.
+    from app.adapters.openai_research import OpenAIResearchProvider  # noqa: F401
+
     output = output.resolve()
     if output.exists() or any((p / ".git").exists() for p in (output, *output.parents)):
         raise ValueError("Capture must be a new directory outside Git")
