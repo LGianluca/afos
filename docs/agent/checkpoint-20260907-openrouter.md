@@ -1,5 +1,14 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Preparazione autorizzata del retry — 2026-09-08
+
+[Stato operativo e gate CI](openrouter-discovery-retry-preparation.md): PostgreSQL
+esistente riavviato, hash SQL/audit identici alla chiusura; turno ricerca con due
+tentativi su tre e sessioni valide. Grant esplicito +2 POST/+1 ricerca registrato
+una sola volta: **residuo corrente 3 POST / 1 ricerca**. Storico e consumi intatti.
+Il nuovo supporto ledger deve essere incluso nella versione con CI verde prima
+dell'avvio API/web. Il vecchio launcher non va riutilizzato sul ledger esteso.
+
 ## Ripresa diagnostica — 2026-09-08
 
 [Confronto ufficiale discovery e correzione offline](openrouter-discovery-compatibility-20260908.md):

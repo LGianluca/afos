@@ -79,3 +79,59 @@ def test_second_one_post_grant_preserves_history_and_is_idempotent(tmp_path):
         resumed.consume(0)
     with pytest.raises(ValueError):
         resumed.grant_one_post("unapproved-third-grant")
+
+
+def test_discovery_grant_preserves_spent_search_and_survives_resume(tmp_path):
+    path = tmp_path / "budget.json"
+    historical = {
+        "sha": "epoch", "initial_posts": 4, "initial_searches": 1,
+        "reservations": [{"at": str(i), "searches": int(i == 5)} for i in range(6)],
+        "grants": [
+            {"id": "plus2", "at": "first", "posts": 2, "searches": 0},
+            {"id": "plus1", "at": "second", "posts": 1, "searches": 0},
+        ],
+    }
+    path.write_text(json.dumps(historical))
+    budget = Budget(path, "epoch")
+    assert (budget.requests, budget.searches) == (1, 0)
+    with pytest.raises(ValueError):
+        budget.grant_discovery_retry("plus1")
+    budget.grant_discovery_retry("discovery-plus2-plus1")
+    granted = path.read_bytes()
+    data = json.loads(granted)
+    assert data["reservations"] == historical["reservations"]
+    assert data["grants"][:2] == historical["grants"]
+    assert data["initial_posts"] == 4 and data["initial_searches"] == 1
+    resumed = Budget(path, "epoch")
+    assert (resumed.requests, resumed.searches) == (3, 1)
+    for action, grant_id in [
+        (resumed.grant_two_posts, "plus2"), (resumed.grant_one_post, "plus1"),
+        (resumed.grant_discovery_retry, "discovery-plus2-plus1"),
+    ]:
+        action(grant_id)
+        assert path.read_bytes() == granted
+    with pytest.raises(ValueError):
+        resumed.grant_discovery_retry("unapproved-fourth")
+    with pytest.raises(ProviderFailure):
+        resumed.consume(2)
+    assert path.read_bytes() == granted
+    for searches in (0, 1, 0):
+        resumed.consume(searches)
+        resumed = Budget(path, "epoch")
+    assert (resumed.requests, resumed.searches) == (0, 0)
+    exhausted = path.read_bytes()
+    resumed.grant_discovery_retry("discovery-plus2-plus1")
+    with pytest.raises(ProviderFailure):
+        resumed.consume(0)
+    assert path.read_bytes() == exhausted
+
+
+def test_discovery_grant_rejects_missing_predecessors(tmp_path):
+    path = tmp_path / "budget.json"
+    path.write_text(json.dumps({"sha": "epoch", "initial_posts": 4,
+                               "initial_searches": 1, "reservations": []}))
+    budget = Budget(path, "epoch")
+    original = path.read_bytes()
+    with pytest.raises(ValueError):
+        budget.grant_discovery_retry("premature")
+    assert path.read_bytes() == original
