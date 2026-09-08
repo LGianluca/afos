@@ -69,7 +69,7 @@ def audit(capture: Path, output: Path):
         "message": {"role": "assistant", "content": synthetic.model_dump_json()}}]}
     result = asyncio.run(probe.run_probe(new, fixture, probe.CaptureTransport(
         probe.httpx2.MockTransport(lambda request: probe.httpx2.Response(200, json=response)), new),
-        "offline", None, metadata["structured_mode"]))
+        "offline", None, metadata["structured_mode"], "afos.opportunity-comparison/v1"))
     assert result["status"] == "validated"
     expected = (new / "request-body.json").read_bytes()
     replay = output / "synthetic-v1-replay"
@@ -81,7 +81,7 @@ def audit(capture: Path, output: Path):
 
     replayed = asyncio.run(probe.run_probe(replay, fixture, probe.CaptureTransport(
         probe.httpx2.MockTransport(replay_response), replay), "offline", None,
-        metadata["structured_mode"]))
+        metadata["structured_mode"], "afos.opportunity-comparison/v1"))
     assert replayed["status"] == "validated"
     summary = {
         "note": "v1 output is synthetic; no inference or semantic attestation",

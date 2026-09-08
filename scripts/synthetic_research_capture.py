@@ -12,7 +12,7 @@ from app.adapters import openrouter
 from app.adapters.openrouter_research import OpenRouterResearchProvider
 from app.adapters.research_sources import IsolatedSourceReader
 from app.services import conversation_orchestrator, opportunity_research, research_drafting
-from app.services.research_evidence import ComparisonDraft
+from app.services.research_semantics import SemanticComparison as ComparisonDraft
 from comparison_report_probe import ROOT, CaptureTransport, write_json
 
 ACTIVE = ContextVar("synthetic_smoke_capture", default=False)

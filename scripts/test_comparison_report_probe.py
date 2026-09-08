@@ -221,7 +221,7 @@ class CatalogProbeContracts(unittest.TestCase):
                             "role": "assistant", "content": json.dumps(draft)}}]})
                 outcome = asyncio.run(probe.run_probe(directory, fixture,
                     probe.CaptureTransport(probe.httpx2.MockTransport(respond), directory),
-                    "offline", None))
+                    "offline", None, contract="afos.opportunity-comparison/v1"))
                 self.assertEqual(len(calls), 1)
                 self.assertTrue((directory / "catalog.json").exists())
                 report = json.loads((directory / "report.json").read_text())
@@ -234,6 +234,27 @@ class CatalogProbeContracts(unittest.TestCase):
                     self.assertEqual(outcome["status"], "validated")
                     quote = report["opportunities"][0]["claims"][0]["evidence"][0]["quote"]
                     self.assertEqual(quote, fixture["sources"][0]["passages"][0]["text"])
+
+
+class CapturedInputContracts(unittest.TestCase):
+    def test_isolated_sources_are_bound_to_the_sent_catalog(self):
+        fixture = json.loads(probe.FIXTURE.read_text(encoding="utf-8"))
+        fixture["catalog_run_id"] = "synthetic-input-capture"
+        sources = [probe.research.Source.model_validate(s) for s in fixture["sources"]]
+        cat = probe.research_drafting.build_catalog(sources, fixture["catalog_run_id"])
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            probe.write_json(directory / "fixture.json", fixture)
+            probe.write_json(directory / "manifest.json", {
+                "comparison_schema": "afos.opportunity-comparison/v1"})
+            probe.write_json(directory / "catalog.json", cat.model_dump())
+            probe.write_json(directory / "request-body.json", {"messages": [{
+                "content": json.dumps({"catalog": cat.model_dump()})}]})
+            self.assertEqual(probe.load_captured_inputs(directory), fixture)
+            fixture["sources"][0]["passages"][0]["text"] += " altered"
+            probe.write_json(directory / "fixture.json", fixture)
+            with self.assertRaisesRegex(ValueError, "catalog/source mismatch"):
+                probe.load_captured_inputs(directory)
 
 
 if __name__ == "__main__":

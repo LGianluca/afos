@@ -49,7 +49,6 @@ with tempfile.TemporaryDirectory() as temporary:
                                           "investment": "ERP"}.items()]}
         if unrelated:
             profile = {"facts": []}
-        draft = seed["expected_comparison"]
 
         source = probe.research.Source.model_validate(seed["sources"][0])
         calls = []
@@ -64,15 +63,15 @@ with tempfile.TemporaryDirectory() as temporary:
             value = profile
             if name != "Profile":
                 payload = json.loads(body["messages"][-1]["content"])
-                value = json.loads(json.dumps(draft))
-                value["schema_version"] = "afos.opportunity-comparison/v1"
-                for opportunity in value["opportunities"]:
-                    for claim in opportunity["claims"]:
-                        claim.pop("evidence")
-                        claim["evidence_ids"] = [payload["catalog"]["entries"][0]["evidence_id"]]
+                path = (probe.ROOT /
+                        "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+                value = json.loads(path.read_text(encoding="utf-8-sig").replace(
+                    "EV_SYNTHETIC", payload["catalog"]["entries"][0]["evidence_id"]))
                 if invalid:
-                    # Synthetic semantic/structural error after faithful resolution.
-                    value["opportunities"][0]["temporal_status"] = "CONFLICT"
+                    # Synthetic contradiction has only one distinct reference.
+                    fact = dict(value["opportunities"][0]["claims"][0])
+                    fact.pop("field")
+                    value["opportunities"][0]["temporal"]["conflicts"] = [fact]
             return probe.httpx2.Response(200, json={"model": probe.openrouter.PAID_MODEL,
                 "choices": [{"finish_reason": "stop", "message": {
                     "role": "assistant", "content": json.dumps(value),
