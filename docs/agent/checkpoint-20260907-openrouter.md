@@ -1,5 +1,30 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Prova A riuscita e preparazione B autorizzata — 8 settembre 2026
+
+Prova A eseguita una volta su 09a8a012e4c23e5c7e697422da88847dc931c493 dopo
+CI 34215377507 verde: Exa HTTP 200, 1596 ms, tre SearchHit, una richiesta ricerca
+attestata, zero OpenRouter. estimated_cost_usd=0.007, costo effettivo null.
+Request ID 8d7a68ea000cc79e9260a03ea719186a. Titoli/URL restano piste non acquisite;
+nessuna opportunità fissata nel codice. Residuo dopo A 0/0/0.
+
+Integrato 51ef2b81cd00ce089ec1ebdad4ef4ad5af362fcf tramite cherry-pick 1564aa3:
+albero identico verificato, nessun conflitto o differenza applicativa, quindi
+nessun test ripetuto. Branch separato e documento preparatorio conservati.
+Registrato una sola volta il grant autorizzato exa-smoke-B-09a8a01-once:
++2 POST OpenRouter/+1 POST Exa/+1 ricerca. Residuo verificato **2/1/1**;
+grant, prenotazione e osservazione A preservati, storico precedente immutato.
+Budget monetario operativo USD 0,10 invariato, non tetto garantito da AFOS.
+
+Applicazione locale subordinata alla CI verde del nuovo HEAD pubblicato.
+Alla preparazione API ferma, PostgreSQL porta 55439 e web precedente porta 3000
+attivi; nessun servizio modificato. Nessun invio B o nuova conversazione creati.
+Dopo CI: applicare candidato, avviare API col ledger esistente e web con
+scripts/smoke_b_web.py (370 s espliciti), verificare sessione/config/residui;
+creare nuova conversazione sul progetto smoke e predisporre il content della
+fixture synthetic-smoke-profile.json per un solo invio manuale Cerca bandi.
+I turni esauriti restano invariati. Stato CI e HEAD esatti riportati nella PR.
+
 ## Guard smoke B su branch separato — 8 settembre 2026
 
 Base 09a8a012e4c23e5c7e697422da88847dc931c493, branch
