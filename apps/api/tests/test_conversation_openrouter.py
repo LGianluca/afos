@@ -111,7 +111,7 @@ def test_large_comparison_fails_with_audit_without_truncating_sources(wire):
     c = OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL, budget=budget)
     provider = OpenRouterResearchProvider(c, OpenRouterWebDiscovery(c, False))
     s = source().model_copy(update={"passages": [
-        Passage(anchor=f"page:{i}", text="€" * 12000) for i in range(4)
+        Passage(anchor=f"page:{i}", text=("\u20ac" * 1500 + ". ") * 7) for i in range(4)
     ]})
     original = s.model_dump_json()
     with pytest.raises(ProviderFailure) as caught:
@@ -534,12 +534,24 @@ def test_invalid_or_incomplete_response_cannot_succeed(wire, mode, code):
 
 
 @pytest.mark.parametrize("mode", ["json_object", "json_schema"])
-def test_profile_and_comparison_use_shared_instructions_and_local_validation(wire, mode):
+def test_profile_and_comparison_use_shared_instructions_and_local_validation(
+    wire, mode, monkeypatch,
+):
+    from app.services import research_drafting
+    from app.services.research_evidence import build_catalog
+    monkeypatch.setattr(research_drafting, "uuid4", lambda: "synthetic-run")
+    catalog = build_catalog([source()], "synthetic-run")
+    synthetic = comparison().model_dump()
+    synthetic["schema_version"] = "afos.opportunity-comparison/v1"
+    for opportunity in synthetic["opportunities"]:
+        for claim in opportunity["claims"]:
+            claim.pop("evidence")
+            claim["evidence_ids"] = [catalog.entries[0].evidence_id]
     calls, replies = wire
     replies.extend(
         [
             reply(completion(profile().model_dump_json())),
-            reply(completion(comparison().model_dump_json())),
+            reply(completion(json.dumps(synthetic))),
         ]
     )
     c = client()
@@ -547,7 +559,7 @@ def test_profile_and_comparison_use_shared_instructions_and_local_validation(wir
     p, meta = asyncio.run(adapter.profile((MESSAGE,)))
     assert p == profile() and meta["structured_mode"] == mode
     value, _ = asyncio.run(adapter.compare(p, [source()]))
-    assert value == comparison()
+    assert value.opportunities[0].claims[0].evidence[0].quote == catalog.entries[0].quote
     for body in calls:
         assert body["response_format"]["type"] == mode
         assert "tools" not in body and body["provider"]["require_parameters"] is True
@@ -700,8 +712,9 @@ def test_full_research_reads_sources_then_rejects_invented_citation(wire):
         reader,
         ResearchLimits(),
     )
-    with pytest.raises((ValueError, ProviderFailure)):
-        asyncio.run(runner.generate((MESSAGE,)))
+    result = asyncio.run(runner.generate((MESSAGE,)))
+    assert result.research_report["status"] == "PARTIAL"
+    assert result.research_report["opportunities"] == []
     assert len(calls) == 3
     reader.read.assert_awaited_once()
 

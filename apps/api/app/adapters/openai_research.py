@@ -25,6 +25,22 @@ class OpenAIResearchProvider(ResearchDrafting):
         self.official_domains = official_domains
 
     async def _call(self, instructions: str, payload: object, **options):
+        body = dict(
+            model=self.model, instructions=GUARD + instructions,
+            input=json.dumps(payload, ensure_ascii=False), store=False, stream=False,
+            truncation="disabled", max_output_tokens=6000, **options,
+        )
+        # Match the SDK HTTP JSON encoding; wire tests pin the complete body bytes,
+        # including schema/instructions and nested JSON escapes, before any request.
+        input_bytes = len(json.dumps(
+            body, ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8"))
+        if input_bytes > 100000:
+            raise ProviderFailure("context_limit", audit={
+                "provider": "openai", "http_requests": 0, "input_bytes": input_bytes,
+                "input_limit_bytes": 100000,
+                "validation_error_code": "serialized_payload_exceeds_limit",
+            })
         try:
             async with AsyncOpenAI(
                 api_key=self._key,
@@ -32,16 +48,7 @@ class OpenAIResearchProvider(ResearchDrafting):
                 timeout=self.timeout,
                 max_retries=0,
             ) as client:
-                response = await client.responses.create(
-                    model=self.model,
-                    instructions=GUARD + instructions,
-                    input=json.dumps(payload, ensure_ascii=False),
-                    store=False,
-                    stream=False,
-                    truncation="disabled",
-                    max_output_tokens=6000,
-                    **options,
-                )
+                response = await client.responses.create(**body)
             if response.status != "completed" or response.error is not None:
                 raise ProviderFailure("incomplete_output")
             return response, {
@@ -52,6 +59,7 @@ class OpenAIResearchProvider(ResearchDrafting):
                 "input_tokens": response.usage.input_tokens if response.usage else None,
                 "output_tokens": response.usage.output_tokens if response.usage else None,
                 "max_output_tokens": 6000,
+                "input_bytes": input_bytes,
             }
         except APITimeoutError:
             raise ProviderFailure("timeout") from None

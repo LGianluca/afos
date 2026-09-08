@@ -369,6 +369,12 @@ class ResearchRunner:
                             audit.append(meta | {"phase": "comparison"})
                             require_time(phase_deadline)
                             opportunities = comparison.opportunities
+                            if meta.get("catalog_omitted", 0):
+                                status = "PARTIAL"
+                                limitations.append(
+                                    "Catalogo evidenze incompleto: alcuni estratti non sono "
+                                    "rappresentabili entro i limiti di contesto/payload."
+                                )
                 except (TimeoutError, ProviderFailure) as error:
                     failure_audit = (
                         error.audit if isinstance(error, ProviderFailure) else
