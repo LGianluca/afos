@@ -1,0 +1,42 @@
+{
+  "fixture_version": "synthetic-comparison-v1",
+  "as_of": "2026-09-08T12:00:00+00:00",
+  "message_id": "synthetic-comparison-user-v1",
+  "message": "Caso sintetico, non Yepa: piccola impresa manifatturiera, 12 addetti; investimento ERP e formazione a Torino, Piemonte, Italia; 40.000 EUR; avvio gennaio 2027.",
+  "facts": {
+    "territory": "Torino, Piemonte, Italia",
+    "activity": "manifatturiera",
+    "size": "piccola impresa",
+    "investment": "ERP e formazione",
+    "amount": "40.000 EUR",
+    "timing": "gennaio 2027"
+  },
+  "sources": [
+    {
+      "source_id": "fixture-s1",
+      "requested_url": "https://authority.example/synthetic-erp",
+      "final_url": "https://authority.example/synthetic-erp",
+      "title": "Misura ERP Alfa — fonte interamente sintetica",
+      "acquired_at": "2026-09-08T12:00:00+00:00",
+      "status": "READ",
+      "http_status": 200,
+      "official_basis": "Autorità fittizia dichiarata esclusivamente per il test offline/sintetico",
+      "passages": [
+        {"anchor": "fixture:p1", "text": "Misura ERP Alfa: esempio interamente sintetico. Domande aperte dal 1 settembre al 30 settembre 2026. Destinatari: piccole imprese manifatturiere con investimento a Torino. Spese: ERP e formazione. Non sono specificati importi concedibili o date ammesse di avvio dell'investimento."}
+      ]
+    }
+  ],
+  "expected_comparison": {
+    "opportunities": [{
+      "temporal_status": "OPEN",
+      "questions": ["Verificare importo concedibile e compatibilità dell'avvio a gennaio 2027."],
+      "claims": [{
+        "field": "temporal_status",
+        "text": "La misura sintetica è aperta alla data di riferimento del test.",
+        "nature": "SOURCE_FACT",
+        "evidence": [{"source_id": "fixture-s1", "anchor": "fixture:p1", "quote": "Domande aperte dal 1 settembre al 30 settembre 2026."}]
+      }]
+    }]
+  },
+  "reject_cases": ["invented_quote", "unknown_source", "wrong_anchor", "unofficial_temporal", "conflict_one_reference", "conflict_duplicate_reference", "unsupported_claim", "incomplete_response"]
+}
