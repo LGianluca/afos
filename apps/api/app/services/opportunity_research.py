@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.services.llm_provider import LLMMessage, LLMResult, ProviderCancelled, ProviderFailure
 
@@ -19,6 +19,29 @@ Text = Annotated[str, Field(min_length=1, max_length=1600)]
 URL = Annotated[str, Field(min_length=1, max_length=2048)]
 VERSION = "afos.opportunity-research/v0"
 PROMPT = "opportunity-research-v0.2"
+
+# Only application-owned messages may become diagnostic codes. Never serialize
+# ValidationError input, context, arbitrary locations, or untrusted exception text.
+REPORT_ERRORS = {
+    "duplicate source": "duplicate_source",
+    "unsupported claim": "unsupported_claim",
+    "unread source": "unread_source",
+    "invented evidence": "evidence_not_literal",
+    "unverified temporal status": "unverified_temporal_status",
+    "conflict requires distinct temporal evidence": "conflict_evidence_not_distinct",
+    "report limit": "report_size_limit",
+    "invalid research text": "invalid_research_text",
+}
+
+
+def report_validation_code(error: ValidationError) -> str:
+    for item in error.errors(include_input=False, include_url=False):
+        cause = item.get("ctx", {}).get("error")
+        if isinstance(cause, ValueError):
+            code = REPORT_ERRORS.get(str(cause))
+            if code:
+                return code
+    return "report_schema_invalid"
 
 
 def validate_jsonb_text(value: object) -> None:
@@ -301,9 +324,20 @@ class ResearchRunner:
                         hits = hits[: self.limits.results]
                         for hit in hits[: self.limits.sources]:
                             require_time(phase_deadline)
+                            read_started = loop.time()
                             source = await self.reader.read(
                                 hit, f"s{len(sources) + 1}", self.limits
                             )
+                            # Bounded metadata survives a later report rejection. No
+                            # URL/query/title/quote or source text enters this audit.
+                            audit.append({
+                                "phase": "source_acquisition",
+                                "source_index": len(sources),
+                                "duration_ms": int((loop.time() - read_started) * 1000),
+                                "source_status": source.status,
+                                "http_status": source.http_status,
+                                "text_characters": sum(len(p.text) for p in source.passages),
+                            })
                             require_time(phase_deadline)
                             remaining = self.limits.text_characters - sum(
                                 len(p.text) for s in sources for p in s.passages
@@ -323,6 +357,9 @@ class ResearchRunner:
                                     }
                                 )
                             sources.append(source)
+                            audit[-1]["retained_text_characters"] = sum(
+                                len(p.text) for p in source.passages
+                            )
                         readable = [s for s in sources if s.passages]
                         if hits and not readable:
                             raise ProviderFailure("incomplete_output")
@@ -357,18 +394,28 @@ class ResearchRunner:
                         "non prova l’assenza di opportunità."
                     )
         require_time()
-        report = ResearchReport(
-            status=status,
-            profile=profile,
-            profile_hash=sha256(profile.model_dump_json().encode()).hexdigest(),
-            started_at=started,
-            finished_at=datetime.now(UTC),
-            missing_information=missing,
-            hits=hits,
-            sources=sources,
-            opportunities=opportunities,
-            limitations=limitations,
-        )
+        validation_started = loop.time()
+        try:
+            report = ResearchReport(
+                status=status,
+                profile=profile,
+                profile_hash=sha256(profile.model_dump_json().encode()).hexdigest(),
+                started_at=started,
+                finished_at=datetime.now(UTC),
+                missing_information=missing,
+                hits=hits,
+                sources=sources,
+                opportunities=opportunities,
+                limitations=limitations,
+            )
+        except ValidationError as error:
+            audit.append({
+                "phase": "report_validation",
+                "validation_error_code": report_validation_code(error),
+                "duration_ms": int((loop.time() - validation_started) * 1000),
+                "http_requests": 0,
+            })
+            raise ProviderFailure("invalid_output") from None
         content = (
             (
                 "Per cercare opportunità pertinenti, servono queste informazioni:\n"

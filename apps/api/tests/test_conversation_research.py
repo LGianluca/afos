@@ -316,6 +316,62 @@ def test_conflicts_retain_both_evidences():
     assert len(ResearchReport.model_validate(report).opportunities[0].claims) == 2
 
 
+@pytest.mark.parametrize("mutation,code", [
+    ("quote", "evidence_not_literal"),
+    ("anchor", "evidence_not_literal"),
+    ("source", "unread_source"),
+    ("unsupported", "unsupported_claim"),
+    ("unofficial", "unverified_temporal_status"),
+    ("conflict", "conflict_evidence_not_distinct"),
+])
+def test_report_rejection_keeps_bounded_diagnostic_and_reader_metadata(mutation, code):
+    # Synthetic fixtures, NOT a reconstruction of the lost smoke B response.
+    r = runner()
+    draft = comparison().model_dump()
+    claim = draft["opportunities"][0]["claims"][0]
+    if mutation == "quote":
+        claim["evidence"][0]["quote"] = "secret-untrusted-fabricated-text"
+    elif mutation == "anchor":
+        claim["evidence"][0]["anchor"] = "secret-untrusted-anchor"
+    elif mutation == "source":
+        claim["evidence"][0]["source_id"] = "secret-untrusted-source"
+    elif mutation == "unsupported":
+        claim["evidence"] = []
+    elif mutation == "unofficial":
+        r.reader.read.return_value = source().model_copy(update={"official_basis": ""})
+    else:
+        draft["opportunities"][0]["temporal_status"] = "CONFLICT"
+    r.provider.compare.return_value = (Comparison.model_validate(draft), {"http_status": 200})
+    with pytest.raises(ProviderFailure) as caught:
+        asyncio.run(r.generate((MESSAGE,)))
+    assert caught.value.code == "invalid_output"
+    calls = caught.value.audit["calls"]
+    assert calls[-1]["phase"] == "report_validation"
+    assert calls[-1]["validation_error_code"] == code
+    assert calls[-1]["http_requests"] == 0
+    assert calls[-1]["duration_ms"] >= 0
+    assert calls[-2] == {"phase": "comparison", "http_status": 200}
+    acquired = next(a for a in calls if a["phase"] == "source_acquisition")
+    assert acquired["source_index"] == 0 and acquired["source_status"] == "READ"
+    assert acquired["text_characters"] == acquired["retained_text_characters"]
+    assert acquired["text_characters"] == len(source().passages[0].text)
+    encoded = json.dumps(caught.value.audit)
+    assert "secret-untrusted" not in encoded
+    assert source().requested_url not in encoded
+    assert source().passages[0].text not in encoded
+    r.provider.profile.assert_awaited_once()
+    r.provider.discover.assert_awaited_once()
+    r.provider.compare.assert_awaited_once()
+
+
+def test_report_diagnostic_does_not_forward_arbitrary_schema_error_input():
+    from app.services.opportunity_research import report_validation_code
+
+    with pytest.raises(ValidationError) as caught:
+        ResearchReport.model_validate({"secret-untrusted-key": "secret-untrusted-value"})
+    assert report_validation_code(caught.value) == "report_schema_invalid"
+
+
 @pytest.mark.parametrize("case", ["single", "duplicate", "wrong_anchor", "invented", "unread"])
 def test_conflict_requires_two_distinct_valid_temporal_references(case):
     report = asyncio.run(runner().generate((MESSAGE,))).research_report
