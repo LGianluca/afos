@@ -127,6 +127,51 @@ def count(value: object) -> int | None:
     return value if type(value) is int and 0 <= value <= 2_147_483_647 else None
 
 
+def response_diagnostics(parsed: dict) -> dict:
+    """Fixed keys, enums and counts only; never content, arbitrary keys or tool arguments."""
+    def shape(parent, key):
+        if key not in parent:
+            return "missing"
+        value = parent[key]
+        if value is None:
+            return "null"
+        return {dict: "object", list: "array", str: "string", int: "integer",
+                bool: "boolean"}.get(type(value), "other")
+
+    def reason(parent, key):
+        if key not in parent:
+            return "missing"
+        value = parent[key]
+        if value is None:
+            return "null"
+        allowed = {"stop", "length", "tool_calls", "function_call", "content_filter",
+                   "error", "cancelled", "end_turn", "max_tokens", "tool_use"}
+        return value if isinstance(value, str) and value in allowed else "other"
+
+    usage = parsed.get("usage")
+    usage = usage if isinstance(usage, dict) else {}
+    tools = usage.get("server_tool_use")
+    tools = tools if isinstance(tools, dict) else {}
+    choices = parsed.get("choices")
+    choice = choices[0] if isinstance(choices, list) and len(choices) == 1 else {}
+    choice = choice if isinstance(choice, dict) else {}
+    message = choice.get("message")
+    message = message if isinstance(message, dict) else {}
+    annotations = message.get("annotations")
+    return {
+        "usage_shape": shape(parsed, "usage"),
+        "server_tool_use_shape": shape(usage, "server_tool_use"),
+        "web_search_requests_shape": shape(tools, "web_search_requests"),
+        "finish_reason": reason(choice, "finish_reason"),
+        "native_finish_reason": reason(choice, "native_finish_reason"),
+        "content_shape": shape(message, "content"),
+        "content_chars": count(len(message["content"]))
+        if isinstance(message.get("content"), str) else None,
+        "annotations_shape": shape(message, "annotations"),
+        "annotation_count": count(len(annotations)) if isinstance(annotations, list) else None,
+    }
+
+
 def cost(value: object) -> str | None:
     if value is None or isinstance(value, bool):
         return None
@@ -263,6 +308,7 @@ class OpenRouterClient:
                 tool_choice="auto",
                 max_tool_calls=searches,
             )
+            meta["requested_tool_choice"] = body["tool_choice"]
         # Bound the complete serialized payload, including trusted schema/tools.
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
         input_bytes = len(payload)
@@ -313,6 +359,7 @@ class OpenRouterClient:
             parsed = json.loads(data, parse_float=Decimal)
             if not isinstance(parsed, dict):
                 raise ProviderFailure("invalid_output")
+            meta.update(response_diagnostics(parsed))
             usage = parsed.get("usage")
             usage = usage if isinstance(usage, dict) else {}
             details = usage.get("completion_tokens_details") or {}
@@ -348,6 +395,7 @@ class OpenRouterClient:
                 raise ProviderFailure("invalid_output")
             choice = choices[0]
             if choice.get("finish_reason") != "stop":
+                meta["validation_error_code"] = "finish_reason_not_stop"
                 raise ProviderFailure("incomplete_output")
             message = choice.get("message")
             if (
@@ -369,6 +417,11 @@ class OpenRouterClient:
                 meta["web_search_requests"] is not None
                 and 1 <= meta["web_search_requests"] <= searches
             ):
+                meta["validation_error_code"] = (
+                    "search_usage_missing_or_invalid" if meta["web_search_requests"] is None
+                    else "search_not_executed" if meta["web_search_requests"] == 0
+                    else "search_usage_exceeds_limit"
+                )
                 raise ProviderFailure("incomplete_output")
             if (
                 self.model.endswith(":free")

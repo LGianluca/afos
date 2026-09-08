@@ -77,8 +77,10 @@ class OpenRouterWebDiscovery:
                     break
             # Missing annotations cannot prove that discovery returned zero results.
             if not hits:
+                meta["validation_error_code"] = "discovery_no_https_citations"
                 raise ProviderFailure("incomplete_output", meta["request_id"], audit=meta)
         except (ValueError, TypeError, KeyError, AttributeError):
+            meta["validation_error_code"] = "discovery_invalid_annotations"
             raise ProviderFailure("invalid_output", meta["request_id"], audit=meta) from None
         hits.sort(key=lambda hit: urlsplit(hit.url).hostname not in self.official_domains)
         return hits, meta | {"query": query, "annotation_count": len(annotations)}

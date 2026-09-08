@@ -77,6 +77,33 @@ def client():
     return OpenRouterClient("synthetic-openrouter-key", INITIAL_MODEL)
 
 
+@pytest.mark.parametrize("usage,shape,counter_shape", [
+    ({}, "missing", "missing"),
+    ({"server_tool_use": None}, "null", "missing"),
+    ({"server_tool_use": "private prompt"}, "string", "missing"),
+    ({"server_tool_use": {"web_search_requests": "private key"}}, "object", "string"),
+])
+def test_response_diagnostics_are_bounded_shapes_not_payloads(usage, shape, counter_shape):
+    from app.adapters.openrouter import response_diagnostics
+
+    secret = "sk-synthetic-secret"
+    parsed = {"usage": usage, secret: "private", "choices": [{
+        "finish_reason": secret, "native_finish_reason": "private" * 10000,
+        "message": {"content": secret, "annotations": [
+            {"url_citation": {"url": f"https://example.org/?token={secret}"}},
+        ], "tool_calls": [{"arguments": secret}]},
+    }]}
+    meta = response_diagnostics(parsed)
+    assert meta["server_tool_use_shape"] == shape
+    assert meta["web_search_requests_shape"] == counter_shape
+    assert meta["finish_reason"] == meta["native_finish_reason"] == "other"
+    assert meta["annotation_count"] == 1
+    serialized = json.dumps(meta)
+    assert len(serialized) < 512
+    assert secret not in serialized and "private" not in serialized
+    assert "https:" not in serialized and "arguments" not in serialized
+
+
 def test_outer_timeout_preserves_partial_http_audit_at_finalization(wire):
     from datetime import UTC, datetime
     from types import SimpleNamespace

@@ -54,6 +54,60 @@ def test_literal_synthetic_profile_passes_actual_runner():
     provider.discover.assert_awaited_once()
 
 
+@pytest.mark.parametrize("case,diagnostic", [
+    ("valid", None),
+    ("usage_missing", "search_usage_missing_or_invalid"),
+    ("finish_length", "finish_reason_not_stop"),
+    ("citations_missing", "discovery_no_https_citations"),
+])
+def test_isolated_discovery_from_synthetic_profile(wire, case, diagnostic):  # noqa: F811
+    """Isolated probe fixture; previous phases substituted, never an end-to-end smoke."""
+    from app.adapters.openrouter import OpenRouterCallBudget
+
+    calls, replies = wire
+    data = completion("Synthetic discovery only", searches=1, annotations=[{
+        "type": "url_citation",
+        "url_citation": {"url": "https://example.org/synthetic", "content": "untrusted"},
+    }])
+    data["model"] = PAID_MODEL
+    if case in {"usage_missing", "finish_length"}:
+        # Two possible shapes compatible with the limited historical audit.
+        # Neither shape is claimed to be the lost live payload.
+        data["usage"].pop("server_tool_use")
+    if case == "finish_length":
+        data["choices"][0]["finish_reason"] = "length"
+    if case == "citations_missing":
+        data["choices"][0]["message"]["annotations"] = []
+    replies.append(reply(data))
+    budget = OpenRouterCallBudget(1, 1)
+    client = OpenRouterClient("synthetic-openrouter-key", PAID_MODEL, 100,
+                              endpoint="streamlake/fp8", budget=budget)
+    discovery = OpenRouterWebDiscovery(client, True)
+    call = discovery.discover(Profile(facts=facts()), ResearchLimits(tool_calls=1, results=3))
+    if diagnostic:
+        with pytest.raises(ProviderFailure) as caught:
+            asyncio.run(call)
+        assert caught.value.code == "incomplete_output"
+        meta = caught.value.audit
+        assert meta["validation_error_code"] == diagnostic
+    else:
+        hits, meta = asyncio.run(call)
+        assert len(hits) == 1 and not hasattr(hits[0], "passages")
+    assert meta["http_status"] == 200 and meta["response_complete"] is True
+    assert meta["phase"] == "discovery" and len(calls) == 1
+    assert meta["requested_tool_choice"] == "auto"
+    from app.services.conversation_orchestrator import _validated_provider_audit
+    assert _validated_provider_audit({"calls": [meta]}) == {"calls": [meta]}
+    assert (budget.requests, budget.searches) == (0, 0)
+    assert calls[0]["tool_choice"] == "auto"
+    assert calls[0]["model"] == PAID_MODEL and calls[0]["max_tokens"] == 4000
+    assert calls[0]["provider"]["only"] == ["streamlake/fp8"]
+    assert calls[0]["provider"]["allow_fallbacks"] is False
+    assert calls[0]["max_tool_calls"] == 1
+    assert calls[0]["tools"][0]["parameters"]["engine"] == "exa"
+    assert "Torino" in calls[0]["messages"][1]["content"]
+
+
 @pytest.mark.parametrize("field,normalized", [
     ("amount", "40000 EUR"), ("amount", "40.000 €"),
     ("timing", "2027-01"), ("timing", "1 gennaio 2027"),

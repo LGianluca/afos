@@ -1,5 +1,15 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Terzo tentativo ricerca — 2026-09-08
+
+[Diagnosi e verifica discovery isolata](openrouter-third-research-failure.md):
+runtime edf1eef, profilo passato; discovery auto HTTP 200 in 46,499 s ma risposta
+rifiutata incomplete_output nel client. Conteggio ricerca sconosciuto e
+finish_reason storico non acquisito: distinguere i due guard con nuova diagnostica.
+Fonti/report non raggiunti, turno esaurito invariato; **residuo 1 POST / 0 ricerche**.
+Nessun nuovo live. Probe della sola discovery preparato offline, non end-to-end;
+richiederebbe 1 POST/1 ricerca e autorizzazione separata. Storico seguente conservato.
+
 ## Preparazione autorizzata del retry — 2026-09-08
 
 [Stato operativo e gate CI](openrouter-discovery-retry-preparation.md): PostgreSQL
