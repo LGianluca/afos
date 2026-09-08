@@ -181,8 +181,23 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(  #
         assert (
             audits[0]["cost_usd"] is None and audits[0]["upstream_provider"] == "SyntheticEndpoint"
         )
-        assert len(audits[-2]["calls"]) == 3
-        assert audits[-2]["calls"][1]["web_search_requests"] == 1
+        events = audits[-2]["calls"]
+        assert [event["phase"] for event in events] == [
+            "profile", "discovery", "source_acquisition", "comparison",
+        ]
+        provider_calls = [event for event in events if event["phase"] != "source_acquisition"]
+        assert len(provider_calls) == 3
+        assert sum(event["http_requests"] for event in provider_calls) == 3
+        assert provider_calls[1]["web_search_requests"] == 1
+        reader = events[2]
+        assert reader["duration_ms"] >= 0
+        assert reader == {
+            "phase": "source_acquisition", "source_index": 0,
+            "source_status": "READ", "http_status": source().http_status,
+            "duration_ms": reader["duration_ms"],
+            "text_characters": sum(len(p.text) for p in source().passages),
+            "retained_text_characters": sum(len(p.text) for p in source().passages),
+        }
 
 
 def test_invalid_output_persists_usage_and_retry_does_not_duplicate_message(setup, wire):  # noqa: F811

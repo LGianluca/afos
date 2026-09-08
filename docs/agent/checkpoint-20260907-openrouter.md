@@ -1,5 +1,40 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Correzione gate API 34225277091 — 8 settembre
+
+Run su 57defcef6beb8384e1d807b3d2e7316aa6591074: artifact api-pytest-junit
+e log API concordano, 4 failure / 0 error / 2 skip su 3857 casi.
+Tutti i fallimenti sono in tests/test_conversation_openrouter_persistence.py,
+test_configured_app_chat_clarification_research_reload_and_private_audit,
+nelle quattro combinazioni timeout ricerca 45/330 e modello
+deepseek/deepseek-v4-flash:free / deepseek/deepseek-v4-flash.
+Traceback comune alla riga 184: assert len(audits[-2]["calls"]) == 3;
+AssertionError: assert 4 == 3. Nessun altro test fallito nel JUnit.
+
+Riprodotti tutti e quattro localmente, prima della modifica, con identico
+traceback su PostgreSQL 17 temporaneo separato (porta 55440, database
+afos_ci_repro). Il database dello smoke non è stato usato dalle fixture.
+Causa: aspettativa obsoleta del test dopo 0ad180c, che aggiunge un evento
+source_acquisition ai tre eventi provider. Non flakiness, problema ambiente
+o quarta chiamata modello. Il comportamento applicativo è corretto.
+
+Correzione minima nel solo test: sequenza esatta profile/discovery/
+source_acquisition/comparison; esattamente tre eventi provider e tre POST;
+discovery con una ricerca; metadati reader persistiti controllati esattamente
+(stato/HTTP/indice, durata non negativa, caratteri acquisiti e conservati).
+Invariati controlli su cinque richieste totali, budget, reload senza nuove
+richieste, autorizzazione e privacy audit. Nessuna assertion eliminata per
+accettare un comportamento scorretto; distinzione esplicita degli eventi.
+
+Verifica dopo modifica: 4 casi prima falliti +6 regressioni reader/report,
+10 passed, zero skip, Ruff e diff --check verdi. Nessuna full suite locale.
+Fixture PostgreSQL temporanea arrestata dopo la verifica; dati di test e
+artifact CI conservati in artifacts/smoke-resume/ci34225277091-*.
+API smoke ancora ferma; ledger SHA256 invariato
+376ed78df682811f899d0eab89f8d28d4d9a57b74206eb396a01bc61de64a6bc,
+residuo 0/0/0. Nessun grant o avvio live. Preparazione autorizzata ma sospesa
+fino al candidato verde; nuovo HEAD e CI riportati nella PR, senza polling.
+
 ## Isolata confronto riuscita; completo con cattura ancora da eseguire — 8 settembre
 
 Consolidati 0ad180c (diagnostica rifiuto report/reader) e c08a3ec (probe e
