@@ -541,12 +541,11 @@ def test_profile_and_comparison_use_shared_instructions_and_local_validation(
     from app.services.research_evidence import build_catalog
     monkeypatch.setattr(research_drafting, "uuid4", lambda: "synthetic-run")
     catalog = build_catalog([source()], "synthetic-run")
-    synthetic = comparison().model_dump()
-    synthetic["schema_version"] = "afos.opportunity-comparison/v1"
-    for opportunity in synthetic["opportunities"]:
-        for claim in opportunity["claims"]:
-            claim.pop("evidence")
-            claim["evidence_ids"] = [catalog.entries[0].evidence_id]
+    from pathlib import Path
+    path = (Path(__file__).parents[3] /
+            "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+    synthetic = json.loads(path.read_text(encoding="utf-8-sig").replace(
+        "EV_SYNTHETIC", catalog.entries[0].evidence_id))
     calls, replies = wire
     replies.extend(
         [

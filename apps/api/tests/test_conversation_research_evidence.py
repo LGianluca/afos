@@ -114,18 +114,22 @@ def test_context_bounds_and_unavailable_text_are_explicit():
 def test_adapter_resolution_is_shared_and_no_legacy_fallback(monkeypatch):
     from app.adapters.openai_research import OpenAIResearchProvider
     from app.adapters.openrouter_research import OpenRouterResearchProvider
-
+    from app.services.research_semantics import SemanticComparison
     sources = captured_sources()
     monkeypatch.setattr(research_drafting, "uuid4", lambda: "execution-a")
     catalog = build_catalog(sources, "execution-a")
+    path = (Path(__file__).parents[3] /
+            "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+    synthetic = SemanticComparison.model_validate_json(path.read_text(encoding="utf-8-sig").replace(
+        "EV_SYNTHETIC", catalog.entries[0].evidence_id))
     for cls in (OpenAIResearchProvider, OpenRouterResearchProvider):
         adapter = object.__new__(cls)
-        adapter._structured = AsyncMock(return_value=(draft([catalog.entries[0].evidence_id]), {}))
+        adapter._structured = AsyncMock(return_value=(synthetic, {}))
         result, meta = asyncio.run(adapter.compare(profile(), sources))
-        assert result == resolve(draft([catalog.entries[0].evidence_id]), catalog, sources)
-        assert meta["comparison_schema"] == "afos.opportunity-comparison/v1"
+        assert result.opportunities[0].claims[0].evidence[0].quote == catalog.entries[0].quote
+        assert meta["comparison_schema"] == "afos.opportunity-comparison/v2"
         schema, _, payload = adapter._structured.call_args.args
-        assert schema is ComparisonDraft
+        assert schema is SemanticComparison
         assert "passages" not in payload["sources"][0]
         assert payload["catalog"] == catalog.model_dump(mode="json")
 

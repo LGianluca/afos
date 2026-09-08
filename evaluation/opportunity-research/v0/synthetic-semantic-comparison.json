@@ -1,0 +1,9 @@
+{
+  "schema_version": "afos.opportunity-comparison/v2",
+  "opportunities": [{
+    "claims": [{"field": "conditions", "text": "Output sintetico per test del contratto, non prodotto dal modello.", "nature": "SOURCE_FACT", "evidence_ids": ["EV_SYNTHETIC"]}],
+    "beneficiaries": {"categories": [], "requirements": [], "limitations": [], "coverage": "INCOMPLETE"},
+    "temporal": {"opening": null, "closing": null, "suspensions": [], "early_closures": [], "conditions": [], "conflicts": [], "unresolved": true},
+    "questions": ["Verificare condizioni e riferimenti: output sintetico."]
+  }]
+}

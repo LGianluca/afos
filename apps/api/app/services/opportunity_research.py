@@ -369,6 +369,15 @@ class ResearchRunner:
                             audit.append(meta | {"phase": "comparison"})
                             require_time(phase_deadline)
                             opportunities = comparison.opportunities
+                            if meta.get("research_as_of"):
+                                limitations.append(
+                                    "Data di riferimento del confronto: " + meta["research_as_of"]
+                                )
+                            if meta.get("semantic_incomplete"):
+                                status = "PARTIAL"
+                                limitations.append(
+                                    "Requisiti dei beneficiari non verificati integralmente."
+                                )
                             if meta.get("catalog_omitted", 0):
                                 status = "PARTIAL"
                                 limitations.append(

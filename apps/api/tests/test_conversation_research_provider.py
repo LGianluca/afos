@@ -36,12 +36,12 @@ def test_responses_wire_and_failure_contract(monkeypatch, mode):
             text = '{"facts":[]}' if mode == "profile" else '{"secret":"x"}'
             if mode == "comparison":
                 payload = json.loads(body["input"])
-                assert body["text"]["format"]["name"] == "ComparisonDraft"
-                text = json.dumps({"schema_version": "afos.opportunity-comparison/v1",
-                    "opportunities": [{"temporal_status": "UNKNOWN", "questions": [],
-                        "claims": [{"field": "conditions", "text": "Synthetic claim",
-                            "nature": "SOURCE_FACT", "evidence_ids": [
-                                payload["catalog"]["entries"][0]["evidence_id"]]}]}]})
+                assert body["text"]["format"]["name"] == "SemanticComparison"
+                from pathlib import Path
+                path = (Path(__file__).parents[3] /
+                        "evaluation/opportunity-research/v0/synthetic-semantic-comparison.json")
+                text = path.read_text(encoding="utf-8-sig").replace(
+                    "EV_SYNTHETIC", payload["catalog"]["entries"][0]["evidence_id"])
             output = [
                 {
                     "type": "message",
