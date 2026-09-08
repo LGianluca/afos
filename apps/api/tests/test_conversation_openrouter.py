@@ -489,11 +489,14 @@ def test_web_server_tool_limits_and_annotations_are_only_discovery(wire, mode):
     replies.append(reply(data))
     discovery = OpenRouterWebDiscovery(client(), True)
     call = discovery.discover(profile(), ResearchLimits(tool_calls=1, results=3))
-    if mode == "success":
+    if mode in {"success", "no_usage"}:
         hits, meta = asyncio.run(call)
         assert len(hits) == 1 and hits[0].snippet == "untrusted snippet"
         assert not hasattr(hits[0], "passages")
-        assert meta["cost_usd"] == "0.007" and meta["web_search_requests"] == 1
+        assert meta["cost_usd"] == "0.007"
+        assert meta["web_search_requests"] == (1 if mode == "success" else None)
+        assert meta["search_attested"] is True
+        assert meta["search_count_known"] is (mode == "success")
     else:
         with pytest.raises(ProviderFailure):
             asyncio.run(call)
@@ -512,7 +515,7 @@ def test_web_server_tool_limits_and_annotations_are_only_discovery(wire, mode):
 
 
 @pytest.mark.parametrize("searches", [1, 0, None, 2])
-def test_streamlake_auto_discovery_requires_measured_search_without_retry(wire, searches):
+def test_streamlake_auto_discovery_requires_attested_search_without_retry(wire, searches):
     from app.adapters.openrouter import PAID_MODEL, OpenRouterCallBudget
 
     calls, replies = wire
@@ -539,10 +542,12 @@ def test_streamlake_auto_discovery_requires_measured_search_without_retry(wire, 
     call = OpenRouterWebDiscovery(transport, True).discover(
         profile(), ResearchLimits(tool_calls=1, results=3),
     )
-    if searches == 1:
+    if searches in (1, None):
         hits, audit = asyncio.run(call)
         assert len(hits) == 1 and not hasattr(hits[0], "passages")
-        assert audit["web_search_requests"] == 1
+        assert audit["web_search_requests"] == searches
+        assert audit["search_attested"] is True
+        assert audit["search_count_known"] is (searches is not None)
     else:
         with pytest.raises(ProviderFailure) as caught:
             asyncio.run(call)

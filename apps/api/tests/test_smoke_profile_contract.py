@@ -56,7 +56,7 @@ def test_literal_synthetic_profile_passes_actual_runner():
 
 @pytest.mark.parametrize("case,diagnostic", [
     ("valid", None),
-    ("usage_missing", "search_usage_missing_or_invalid"),
+    ("usage_missing", None),
     ("finish_length", "finish_reason_not_stop"),
     ("citations_missing", "discovery_no_https_citations"),
 ])
@@ -106,6 +106,84 @@ def test_isolated_discovery_from_synthetic_profile(wire, case, diagnostic):  # n
     assert calls[0]["max_tool_calls"] == 1
     assert calls[0]["tools"][0]["parameters"]["engine"] == "exa"
     assert "Torino" in calls[0]["messages"][1]["content"]
+
+
+@pytest.mark.parametrize("case,expected", [
+    ("documented_optional_count", None), ("known_count", None),
+    ("empty_tool_usage", None), ("optional_usage", None), ("at_output_limit", None),
+    ("only_text_url_and_cost", "search_not_attested"),
+    ("malformed_counter", "search_usage_invalid"),
+    ("malformed_container", "search_usage_invalid"),
+    ("zero_counter_with_citation", "search_not_executed"),
+    ("counter_exceeds_cap", "search_usage_exceeds_limit"),
+    ("malformed_citation", "search_not_attested"),
+    ("unfinished_1537_tokens", "finish_reason_not_stop"),
+    ("missing_finish", "finish_reason_not_stop"),
+])
+def test_openrouter_documented_optional_count_contract(wire, case, expected):  # noqa: F811
+    from app.adapters.openrouter import OpenRouterCallBudget
+
+    fixture = json.loads((Path(__file__).parents[3] / (
+        "evaluation/opportunity-research/v0/openrouter-discovery-contract.json"
+    )).read_text())
+    assert fixture["provenance"]["kind"] == "synthetic_instance_of_documented_protocol"
+    data = fixture["response"]
+    message = data["choices"][0]["message"]
+    if case == "known_count":
+        data["usage"]["server_tool_use"] = {"web_search_requests": 1}
+    elif case == "empty_tool_usage":
+        data["usage"]["server_tool_use"] = {}
+    elif case == "optional_usage":
+        data.pop("usage")
+    elif case == "only_text_url_and_cost":
+        message.pop("annotations")
+        message["content"] = "I searched: https://example.org/synthetic-source"
+        data["usage"]["cost"] = "0.007"
+    elif case == "malformed_counter":
+        data["usage"]["server_tool_use"] = {"web_search_requests": "1"}
+    elif case == "malformed_container":
+        data["usage"]["server_tool_use"] = []
+    elif case == "zero_counter_with_citation":
+        data["usage"]["server_tool_use"] = {"web_search_requests": 0}
+    elif case == "counter_exceeds_cap":
+        data["usage"]["server_tool_use"] = {"web_search_requests": 2}
+    elif case == "malformed_citation":
+        message["annotations"][0]["url_citation"] = {"url": "https://"}
+    elif case == "unfinished_1537_tokens":
+        data["choices"][0]["finish_reason"] = "length"
+        data["usage"]["completion_tokens"] = 1537
+        data["usage"]["total_tokens"] = 1637
+    elif case == "missing_finish":
+        data["choices"][0].pop("finish_reason")
+    elif case == "at_output_limit":
+        data["usage"]["completion_tokens"] = 4000
+        data["usage"]["total_tokens"] = 4100
+    calls, replies = wire
+    replies.append(reply(data))
+    budget = OpenRouterCallBudget(1, 1)
+    transport = OpenRouterClient("synthetic-openrouter-key", PAID_MODEL, 100,
+                                 endpoint="streamlake/fp8", budget=budget)
+    call = OpenRouterWebDiscovery(transport, True).discover(
+        Profile(facts=facts()), ResearchLimits(tool_calls=1, results=3),
+    )
+    if expected:
+        with pytest.raises(ProviderFailure) as caught:
+            asyncio.run(call)
+        assert caught.value.audit["validation_error_code"] == expected
+    else:
+        hits, meta = asyncio.run(call)
+        assert len(hits) == 1 and not hasattr(hits[0], "passages")
+        assert meta["search_attested"] is True
+        assert meta["search_count_known"] is (case == "known_count")
+        assert meta["web_search_requests"] == (1 if case == "known_count" else None)
+        assert meta["search_evidence"] == (
+            "usage_count" if case == "known_count" else "url_citation"
+        )
+        assert meta["search_limit_requested"] == 1
+    assert len(calls) == 1 and (budget.requests, budget.searches) == (0, 0)
+    assert calls[0]["tools"][0]["parameters"]["max_uses"] == 1
+    assert calls[0]["max_tool_calls"] == 1
+    assert "stop_server_tools_when" not in calls[0]
 
 
 @pytest.mark.parametrize("field,normalized", [

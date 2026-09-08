@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from email.utils import format_datetime, parsedate_to_datetime
 from threading import Lock
 from time import monotonic
+from urllib.parse import urlsplit
 
 import httpx2
 
@@ -125,6 +126,29 @@ def validate_endpoint(endpoint: str) -> str:
 
 def count(value: object) -> int | None:
     return value if type(value) is int and 0 <= value <= 2_147_483_647 else None
+
+
+def has_search_citation(message: dict) -> bool:
+    """OpenRouter's structured search results, never URLs extracted from model text."""
+    annotations = message.get("annotations")
+    if not isinstance(annotations, list):
+        return False
+    for annotation in annotations:
+        if not isinstance(annotation, dict) or annotation.get("type") != "url_citation":
+            continue
+        citation = annotation.get("url_citation")
+        if not isinstance(citation, dict):
+            continue
+        url = citation.get("url")
+        if not isinstance(url, str) or any(ord(c) <= 32 for c in url):
+            continue
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme == "https" and parsed.hostname and not parsed.username:
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def response_diagnostics(parsed: dict) -> dict:
@@ -413,16 +437,35 @@ class OpenRouterClient:
             # Tool counts absent in ordinary inference are unknown, not assumed zero.
             if not searches and (meta["web_search_requests"] or 0) > 0:
                 raise ProviderFailure("invalid_output")
-            if searches and not (
-                meta["web_search_requests"] is not None
-                and 1 <= meta["web_search_requests"] <= searches
-            ):
-                meta["validation_error_code"] = (
-                    "search_usage_missing_or_invalid" if meta["web_search_requests"] is None
-                    else "search_not_executed" if meta["web_search_requests"] == 0
-                    else "search_usage_exceeds_limit"
-                )
-                raise ProviderFailure("incomplete_output")
+            if searches:
+                measured = meta["web_search_requests"]
+                meta.update(search_attested=False, search_count_known=measured is not None,
+                            search_limit_requested=searches)
+                if measured is None:
+                    # Both containers and the counter are optional in OpenRouter's schema.
+                    # Explicit malformed values must not be treated as merely absent.
+                    unknown = meta["usage_shape"] in {"missing", "null"} or (
+                        meta["usage_shape"] == "object" and (
+                            meta["server_tool_use_shape"] in {"missing", "null"} or (
+                                meta["server_tool_use_shape"] == "object"
+                                and meta["web_search_requests_shape"] in {"missing", "null"}
+                            )
+                        )
+                    )
+                    if not unknown or not has_search_citation(message):
+                        meta["validation_error_code"] = (
+                            "search_not_attested" if unknown else "search_usage_invalid"
+                        )
+                        raise ProviderFailure("incomplete_output")
+                    meta["search_evidence"] = "url_citation"
+                elif not 1 <= measured <= searches:
+                    meta["validation_error_code"] = (
+                        "search_not_executed" if measured == 0 else "search_usage_exceeds_limit"
+                    )
+                    raise ProviderFailure("incomplete_output")
+                else:
+                    meta["search_evidence"] = "usage_count"
+                meta["search_attested"] = True
             if (
                 self.model.endswith(":free")
                 and not searches

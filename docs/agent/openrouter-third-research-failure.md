@@ -1,5 +1,10 @@
 # Terzo tentativo ricerca: HTTP 200, risposta discovery rifiutata
 
+Aggiornamento successivo: [verifica del contratto ufficiale](openrouter-discovery-response-contract.md).
+Il conteggio è opzionale; il probe ora ammette conteggio sconosciuto solo con
+attestazione strutturata e limiti richiesti invariati. Le conclusioni seguenti
+descrivono il comportamento del runtime storico, non il connettore corretto.
+
 Runtime verificato (HEAD e hash del modulo caricato):
 `edf1eefecb5aa17a926e3840808d62e26669704b`.
 Conversazione 4a1fc5f6-d551-4849-b206-33fdd6526348, turno

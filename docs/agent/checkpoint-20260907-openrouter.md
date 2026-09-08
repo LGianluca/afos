@@ -1,5 +1,15 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Contratto discovery verificato — 2026-09-08
+
+[Normalizzazione della risposta e fonti ufficiali](openrouter-discovery-response-contract.md):
+il conteggio web_search_requests è opzionale nel protocollo. Corretto il rifiuto
+automatico quando mancante: servono comunque attestazioni url_citation strutturate;
+conteggio sconosciuto resta null, limite prenotato invariato. Diagnostica 9709477
+inclusa, 31 test pertinenti passati. Runtime non aggiornato, nessun probe live;
+**residuo 1 POST / 0 ricerche**, turno esaurito invariato. Aggiornato l'atteso del
+probe; il testo sotto conserva le conclusioni storiche precedenti alla verifica.
+
 ## Terzo tentativo ricerca — 2026-09-08
 
 [Diagnosi e verifica discovery isolata](openrouter-third-research-failure.md):
