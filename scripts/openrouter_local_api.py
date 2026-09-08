@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,9 +76,14 @@ def main() -> None:
     parser.add_argument("--enable-live", action="store_true")
     parser.add_argument("--ledger", type=Path)
     parser.add_argument("--epoch")
+    parser.add_argument("--synthetic-research-capture", type=Path)
     args = parser.parse_args()
     if args.enable_live and args.action != "api":
         parser.error("--enable-live only applies to api")
+    if args.synthetic_research_capture and (
+        args.action != "api" or not args.enable_live or not args.ledger
+    ):
+        parser.error("Synthetic capture requires explicit live API and existing ledger")
     try:
         data = configuration(args.config, args.enable_live)
         if bool(args.ledger) != bool(args.epoch):
@@ -110,12 +115,18 @@ def main() -> None:
         from app.main import create_configured_app
 
         def run(budget=None):
-            uvicorn.run(
-                create_configured_app(data, smoke_budget=budget),
-                host="127.0.0.1",
-                port=8000,
-                log_config=str(ROOT / "infra/config/openrouter-logging.json"),
-            )
+            capture = nullcontext()
+            if args.synthetic_research_capture:
+                from synthetic_research_capture import capture_synthetic_research
+
+                capture = capture_synthetic_research(args.synthetic_research_capture, data)
+            with capture:
+                uvicorn.run(
+                    create_configured_app(data, smoke_budget=budget),
+                    host="127.0.0.1",
+                    port=8000,
+                    log_config=str(ROOT / "infra/config/openrouter-logging.json"),
+                )
 
         if args.ledger:
             from openrouter_smoke_ledger import PersistentSmokeBudget

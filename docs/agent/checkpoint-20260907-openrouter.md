@@ -1,5 +1,39 @@
 # Checkpoint OpenRouter provider v0 — 2026-09-07
 
+## Isolata confronto riuscita; completo con cattura ancora da eseguire — 8 settembre
+
+Consolidati 0ad180c (diagnostica rifiuto report/reader) e c08a3ec (probe e
+chiarimenti prompt confronto) nel candidato PR74, preservando la base cdd645d.
+Non attribuire al prompt la soluzione del precedente rifiuto live B: il
+vincolo preciso rimane sconosciuto perché output e Source non furono conservati.
+
+Prova isolata autorizzata eseguita una volta su c08a3ec: HTTP 200, stop/native
+stop, 38759 ms, DeepSeek V4 Flash 0423 / StreamLake, input 1667/output 1657,
+reasoning 0, costo USD 0.000441346486. Request ID
+gen-1788869141-NDB13RGNW3vd8EzHTZmX. Report sintetico COMPLETED con una
+opportunità OPEN; confronto, trasformazione e validazione superati. Replay
+offline validated. Non è una ricerca completa né prova su fonti reali.
+
+Artefatti fuori Git, credenziali assenti verificate:
+C:\Users\lammi\AppData\Local\AFOS\openrouter-dev\comparison-report-isolated-01
+e C:\Users\lammi\AppData\Local\AFOS\openrouter-dev\comparison-report-replay-01.
+Grant isolated-comparison-c08a3ec-once applicato una volta e consumato.
+Residuo 0 OpenRouter / 0 Exa / 0 ricerche. Ledger SHA256
+376ed78df682811f899d0eab89f8d28d4d9a57b74206eb396a01bc61de64a6bc.
+
+API arrestata ordinatamente (CTRL+C alla sola console dedicata) prima del
+probe e lasciata ferma. PostgreSQL e web conservati; runtime cdd645d non
+aggiornato. Dati e audit applicativi invariati durante l'isolata. Nessun
+nuovo grant/avvio/inferenza nella preparazione del candidato successivo.
+
+Il prossimo smoke completo è predisposto con cattura sintetica esplicita,
+disattivata per default, e replay delle fonti effettivamente inviate al modello.
+Procedura: [full-smoke-capture-runbook.md](full-smoke-capture-runbook.md).
+Occorrono futura autorizzazione, CI verde sull'esatto HEAD e budget separato
+2 POST OpenRouter / 1 POST Exa / 1 ricerca. Un solo invio manuale in nuova
+conversazione, quindi verifica persistenza/reload; nessun retry automatico.
+Budget operativo USD 0,10 invariato, non tetto garantito da AFOS.
+
 ## Prova A riuscita e preparazione B autorizzata — 8 settembre 2026
 
 Prova A eseguita una volta su 09a8a012e4c23e5c7e697422da88847dc931c493 dopo

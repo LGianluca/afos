@@ -55,8 +55,9 @@ class OnePost:
 
 
 class CaptureStream(httpx2.AsyncByteStream):
-    def __init__(self, stream, directory, secret):
-        self.stream, self.directory, self.secret = stream, directory, secret
+    def __init__(self, stream, directory, secret, extra_secrets=()):
+        self.stream, self.directory = stream, directory
+        self.secrets = [s for s in (secret, *extra_secrets) if s]
         self.body = bytearray()
 
     async def __aiter__(self):
@@ -71,8 +72,8 @@ class CaptureStream(httpx2.AsyncByteStream):
 
     def save(self):
         data = bytes(self.body)
-        if self.secret:
-            data = data.replace(self.secret.encode(), b"[REDACTED]")
+        for secret in self.secrets:
+            data = data.replace(secret.encode(), b"[REDACTED]")
         (self.directory / "response-body.bin").write_bytes(data)
 
     async def aclose(self):
@@ -80,8 +81,9 @@ class CaptureStream(httpx2.AsyncByteStream):
 
 
 class CaptureTransport(httpx2.AsyncBaseTransport):
-    def __init__(self, inner, directory, secret=""):
+    def __init__(self, inner, directory, secret="", extra_secrets=()):
         self.inner, self.directory, self.secret = inner, directory, secret
+        self.extra_secrets = extra_secrets
         self.calls = 0
 
     async def handle_async_request(self, request):
@@ -89,6 +91,8 @@ class CaptureTransport(httpx2.AsyncBaseTransport):
         if self.calls != 1 or request.method != "POST" or str(request.url) != openrouter.ENDPOINT:
             raise RuntimeError("Probe allows exactly one OpenRouter comparison POST")
         body = await request.aread()
+        if any(s and s.encode() in body for s in (self.secret, *self.extra_secrets)):
+            raise RuntimeError("Credential detected in synthetic request; not captured or sent")
         parsed = json.loads(body)
         assert "tools" not in parsed and "tool_choice" not in parsed
         assert parsed["provider"]["only"] == ["streamlake/fp8"]
@@ -99,7 +103,8 @@ class CaptureTransport(httpx2.AsyncBaseTransport):
         write_json(self.directory / "http.json", {"status": response.status_code})
         write_json(self.directory / "stream.json", {"complete": False})
         return httpx2.Response(response.status_code, headers=response.headers,
-                               stream=CaptureStream(response.stream, self.directory, self.secret),
+                               stream=CaptureStream(response.stream, self.directory, self.secret,
+                                                    self.extra_secrets),
                                extensions=response.extensions)
 
     async def aclose(self):
@@ -108,10 +113,13 @@ class CaptureTransport(httpx2.AsyncBaseTransport):
 
 async def run_probe(directory, fixture, transport, key, budget, mode="json_schema"):
     """Real compare + runner assembly + conversation final validators; preceding phases fixed."""
-    profile = research.Profile(facts=[{
-        "field": field, "value": value, "quote": value,
-        "message_id": fixture["message_id"], "nature": "USER_DECLARED",
-    } for field, value in fixture["facts"].items()])
+    if "profile" in fixture:
+        profile = research.Profile.model_validate(fixture["profile"])
+    else:
+        profile = research.Profile(facts=[{
+            "field": field, "value": value, "quote": value,
+            "message_id": fixture["message_id"], "nature": "USER_DECLARED",
+        } for field, value in fixture["facts"].items()])
     sources = [research.Source.model_validate(s) for s in fixture["sources"]]
     assert all(f.quote in fixture["message"] for f in profile.facts)
     # The normal runner assigns s1, s2...; fixture IDs must be preserved by the stub reader.
@@ -127,6 +135,10 @@ async def run_probe(directory, fixture, transport, key, budget, mode="json_schem
             return profile, {"synthetic_fixture": True}
 
         async def discover(self, profile, limits):
+            if "hits" in fixture:
+                return [research.SearchHit.model_validate(h) for h in fixture["hits"]], {
+                    "synthetic_fixture": True,
+                }
             return [research.SearchHit(url=s.requested_url, title=s.title,
                                        query="synthetic fixture, no discovery", rank=i + 1)
                     for i, s in enumerate(sources)], {"synthetic_fixture": True}
