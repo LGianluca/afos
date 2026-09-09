@@ -4,7 +4,7 @@ import asyncio
 import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -161,11 +161,23 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(  #
         with pytest.raises(ProjectNotFoundError):
             service.get_report(actors[3], *scope[1:], UUID(research))
         extra = turn("Oltre il budget", "conversation")
-        denied = http.post(
-            path + f"/turns/{extra}/attempts", json={"idempotency_key": str(uuid4())},
-        )
+        budget = runtime.orchestrator.budget
+        remaining = (budget.requests, budget.searches)
+        with patch.object(budget, "consume", wraps=budget.consume) as reserve:
+            denied = http.post(
+                path + f"/turns/{extra}/attempts", json={"idempotency_key": str(uuid4())},
+            )
+        reserve.assert_not_called()
+        assert (budget.requests, budget.searches) == remaining
         assert denied.status_code == 200 and denied.json()["status"] == "FAILED"
-        assert denied.json()["error_code"] == "unavailable"
+        assert denied.json()["error_code"] == "budget_exhausted"
+        assert denied.json()["attempt_count"] == 0
+        with factory() as session:
+            assert session.scalar(
+                select(ConversationTurnAttempt.attempt_id).where(
+                    ConversationTurnAttempt.turn_id == UUID(extra)
+                )
+            ) is None
         assert len(calls) == 5
         http.cookies.clear()
         assert http.get(path + f"/turns/{research}/report").status_code == 401
@@ -181,7 +193,8 @@ def test_configured_app_chat_clarification_research_reload_and_private_audit(  #
         assert (
             audits[0]["cost_usd"] is None and audits[0]["upstream_provider"] == "SyntheticEndpoint"
         )
-        events = audits[-2]["calls"]
+        assert len(audits) == 3
+        events = audits[-1]["calls"]
         assert [event["phase"] for event in events] == [
             "profile", "discovery", "source_acquisition", "comparison",
         ]
