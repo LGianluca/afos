@@ -1,11 +1,16 @@
-# PR74: candidato conversazione, fonti salvate e budget
+# PR74: diagnosi storica del candidato conversazione
+
+La prova live successiva e stata eseguita. Stato operativo e risultati nel
+[checkpoint consolidato](checkpoint-pr74-session-close-20260908.md), che prevale
+su questa diagnosi storica. Nessun nuovo invio, grant o retry previsto.
 
 Base b60c67f451bb8367ad0da9186137a44d04dc489d. Worktree:
 `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/pr74-provider-diagnostics`.
 Branch di lavoro `fix/conversation-scroll-budget-diagnosis`; pubblicazione in
 `feat/openrouter-provider-v0`, head della PR #74. SHA finale e singola lettura CI
 sono registrati nel checkpoint operativo pubblicato nella PR dopo il push.
-Questo documento non dichiara concluso il test manuale ancora da eseguire.
+Questo documento conserva la diagnosi precedente alla prova live; non costituisce
+approvazione della PR o autorizzazione al merge.
 
 ## Diagnosi dai dati persistiti, senza inferenze
 
@@ -95,17 +100,18 @@ generale della risposta libera. Date non sostenute restano rifiutate nel
 confronto strutturato. Report PARTIAL e risposte che dichiarano lacune sono
 esiti utili, non motivo di ulteriori ottimizzazioni in questa PR.
 
-Proiezione offline sul caso reale: interi s1 e s2, s3 omessa esplicitamente,
-payload messaggi circa 24 KB sotto il limite adapter 100000 byte. Il percorso
-manuale richiede **un POST OpenRouter**, zero Exa/ricerche. Serve una distinta
-autorizzazione di +1 OR poiche il saldo e zero; nessuna inferenza preparatoria.
+Proiezione offline sul caso reale iniziale: interi s1 e s2, s3 omessa esplicitamente,
+payload messaggi circa 24 KB sotto il limite adapter 100000 byte. Confermata
+successivamente nell'audit dei due tentativi del quarto turno. La checklist
+successiva ha incluso s1/s3, omettendo il passaggio s2 per il contesto maggiore.
 
-## Stato di chiusura
+## Esito successivo e revisione
 
-Il candidato deve essere provato manualmente dall'utente prima di dichiarare
-conclusa l'integrazione. Il terzo turno esaurito non viene riaperto: un nuovo
-messaggio in modalita conversation avra un quarto turno, con propri tentativi.
-Dopo il test: leggere persistenza, audit, ledger e riaprire senza generazione;
-salvare checkpoint operativo con SHA/CI/saldo. Poi verificare assenza di
-elaborazioni e arrestare ordinatamente solo API/web smoke, preservando DB,
-configurazione, catture e ledger. Nessun merge, deploy o pulizia distruttiva.
+La prova live ha verificato riuso fonti, risposta persistita, continuita verso
+una checklist e reload senza inferenza. Tre chiamate OR complessive, saldo zero,
+nove messaggi univoci; quarto e quinto turno riusciti, terzo turno preservato.
+Primo tentativo troncato a 1500, retry riuscito dopo sola configurazione privata
+a 2000; default applicativo invariato. CI SUCCESS su 9437c880, distinta dalla
+successiva head documentale. Restano limiti semantici e di rendering documentati
+nel checkpoint, revisione umana e gate prima del merge. Servizi lasciati attivi;
+nessun nuovo invio, grant, retry, merge, deploy o pulizia distruttiva pianificato.

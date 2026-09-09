@@ -1,332 +1,173 @@
-# PR74: chiusura sessione e ripresa
+# PR74: prova live eseguita e passaggio alla revisione
 
-## Ripresa tecnica del 9 settembre 2026
+Stato consolidato del 9 settembre 2026. Questo checkpoint sostituisce i piani
+operativi precedenti, incluso il commento di chiusura dell'8 settembre.
+**Percorso tecnico live verificato; PR aperta, non approvata e non dichiarata
+pronta al merge.** Restano revisione umana e valutazione dei limiti sotto.
+Nessun nuovo invio, retry o grant previsto. Servizi locali lasciati attivi.
 
-Questo aggiornamento descrive lo stato corrente; la chiusura dell'8
-settembre sotto resta storica. Letti AGENTS.md del repository e del worktree,
-guida harness, runbook, checkpoint candidato e
-[commento definitivo](https://github.com/LGianluca/afos/pull/74#issuecomment-5591909610).
-PR **non conclusa**. Nessun grant, inferenza, invio, retry, merge o deploy.
+## Versioni, correzione CI e pubblicazione documentale
 
-### Git e correzione CI circoscritta
-
-- Percorso e branch verificati: worktree esatto indicato sotto,
-  `fix/conversation-scroll-budget-diagnosis`.
-- Precedente head documentale `fa716ec8fa2902527ccdf9013693804ae7a65f3f`; candidato applicativo
-  `10ec674cd271e5a848fdfda50e8e8a9e60ca29bf`. Fra i due SHA cambiano soltanto
-  questo checkpoint e il runbook (207 inserimenti, 59 rimozioni). Git inizialmente
-  pulito. Il commit di correzione contiene soltanto il test e questo checkpoint;
-  il codice applicativo resta quello del candidato. Prima della pubblicazione,
-  head PR e ls-remote confermano entrambi fa716ec8, uguale alla base locale:
-  nessuna divergenza. Destinazione esplicita HEAD:feat/openrouter-provider-v0,
-  senza force-push; il branch locale non ha upstream configurato.
-- Esito run `34277329818` assunto dalla lettura conclusa del coordinatore:
-  web SUCCESS; API FAILURE, 4 failed / 3903 passed / 2 skipped. Nessuna nuova
-  lettura dello stato, nessun polling; check della head documentale non letti.
-- Causa confermata nel codice: la claim controlla il budget prima di creare
-  attempt e restituisce FAILED/budget_exhausted. Il test parametrizzato
-  `test_configured_app_chat_clarification_research_reload_and_private_audit`
-  attendeva ancora unavailable e indicizzava gli audit contando il tentativo
-  preventivamente rifiutato, che ora non esiste.
-- Solo test modificato: atteso budget_exhausted, attempt_count zero, nessuna
-  riga attempt del turno rifiutato, consume mai invocato e saldo invariato;
-  conservata l'asserzione di cinque sole chiamate provider simulate. Tre audit
-  effettivi, verifica del report sull'ultimo audit. Identita verificata dal flusso:
-  chat, chiarimento e ricerca vengono eseguiti sequenzialmente; gli audit sono
-  ordinati per created_at. Il replay SUCCEEDED non aggiunge attempt e il turno
-  budget-blocked non ne crea. Quindi l'ultimo dei tre e la ricerca, non il
-  chiarimento. Restano le asserzioni sulle quattro fasi profile/discovery/
-  source_acquisition/comparison, tre richieste provider, una ricerca web e
-  contenuto completo dell'audit reader (stato, HTTP, durata, caratteri).
-  Nessun comportamento applicativo modificato, nessun ulteriore edit del test.
-- Eseguiti esclusivamente i quattro casi parametrizzati: **4 passed in 7.24s**,
-  zero skip, provider HTTP simulati e credenziali sintetiche. PostgreSQL dedicato
-  `afos_pr74_ci_20260909`, creato sul cluster locale; mai usato il database manuale
-  per le fixture downgrade/upgrade. Ambiente del test ripulito da credenziali
-  provider ereditate. JUnit ignorato: `artifacts/pr74-ci-targeted-20260909.xml`.
-  Ruff sul solo file modificato e git diff --check passati. Nessuna full suite
-  locale o ripetizione dei gate web. Test e Ruff non ripetuti alla pubblicazione:
-  file test invariato. Solo diff-check ripetuto per gli aggiornamenti documentali.
-  Una sola lettura CI prevista sul nuovo SHA dopo il push, senza attesa o polling;
-  SHA/run/stato osservato saranno nella consegna, senza un commit autoreferenziale
-  per incorporare l'esito CI. Nessun verde finale anticipato.
-
-### Servizi, preservazione e UI verificata
-
-- All'ingresso API/web senza listener; anche il cluster storico 55439 era fermo
-  (`pg_ctl status`: no server running), contrariamente allo stato dell'8 settembre.
-  Riavviato esclusivamente il cluster originale sotto
-  `afos-openrouter-provider-v0/artifacts/openrouter-smoke/data`, senza initdb,
-  migrazioni o bootstrap del DB manuale. Poi usati i comandi API/web del checkpoint
-  con configurazione, ledger ed epoch originali, enable-live e nessun capture-dir.
-- Listener finali: PostgreSQL **416904**, `127.0.0.1:55439`; API **425076**,
-  `127.0.0.1:8000`, GET /ready 200; web launcher **288104**, Next **420400**,
-  porta 3000. Servizi lasciati avviati per il percorso manuale.
-- Nuove evidenze private, senza sovrascrivere lo storico:
-  `C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/pr74-resume-20260909-technical-01/`:
-  before.json, after.json, final.json, no-consumption.json, ui-readiness.json,
-  ui-retry.png, services-start.json e log nuovi API/web/PostgreSQL.
-  Helper ignorati nel worktree: artifacts/pr74_resume_read.py e pr74_resume_ui.cjs.
-- Hash prima/dopo e rispetto alla chiusura precedente identici per configurazione,
-  ledger e tutte le righe di conversations/messages/turns/attempts, report e audit
-  inclusi: 11/14/10/16. Ledger SHA256 resta
-  `cadbb38c7a6ab3d78cd40ca6b66d0f38bef5c33b16c398584152aa5de8d2ad81`.
-  Saldo **0 OpenRouter / 0 Exa / 0 ricerche**. Zero turni PENDING/RUNNING,
-  zero attempt RUNNING; zero eventi openrouter_call, exa_discovery_call e
-  conversation_attempt_started nei nuovi log API. Nessuna nuova prenotazione.
-- Sessione browser diagnostica autenticata tramite normale login UI, poi chiusa;
-  nessuna sostituzione della sessione browser dell'utente. Consentiti GET/HEAD
-  locali e soltanto POST login. Nessun POST turns/attempts o accesso a fonti esterne.
-  Tre richieste diagnostiche Next dev /__nextjs_original-stack-frames bloccate
-  nel controllo finale; nessun pageerror. Helper corretto per selettori/attese
-  e confronto Unicode, senza modifiche applicative.
-- Report del secondo turno **PARTIAL**, fonti s1/s2/s3 leggibili dalla UI con
-  estratti espansi di 9237/8766/1997 caratteri; report identico dopo reload.
-  Quarto messaggio presente una sola volta anche dopo reload. Terzo turno
-  d03575ae resta FAILED/unavailable con tre tentativi, immutato.
-- Quarto turno c6e69a0c resta ultimo, intent **conversation**,
-  **FAILED/budget_exhausted**, attempt_count **0**, zero righe attempt,
-  nessuna prenotazione o risposta assistant. Testo effettivo salvato (manca
-  soltanto il punto finale rispetto alla domanda prevista; non modificato):
-
-  > Riprendi la mia domanda precedente sul Voucher digitalizzazione PMI 2026 usando le fonti salvate. Distingui documenti, tempi, intensità e informazioni non disponibili
-
-- UI iniziale: **Conversazione · approfondisci le fonti salvate**; un solo
-  pulsante **Riprova risposta**, visibile ma disabilitato per budget, invio
-  disabilitato. **Aggiorna cronologia e stato** e reload verificati senza inferenza.
-  Dopo un futuro grant autorizzato separatamente di +1 OR, zero Exa/ricerche,
-  usare Aggiorna cronologia e stato, verificare che il quarto turno sia ancora
-  ultimo e premere Riprova risposta una sola volta, esclusivamente a cura utente.
-  L'abilitazione dopo grant deriva dal codice di disponibilita corrente: non
-  simulata sul DB reale e non verificata live in questa sessione.
-- Stack verificato invariato: deepseek/deepseek-v4-flash, endpoint streamlake/fp8,
-  discovery Exa diretto, plugin web OpenRouter disabilitato, confronto v3 e
-  prompt v0.6. Il percorso conversation chiama una sola complete, senza discovery
-  o acquisizioni; trasporto senza retry automatici/redirect e allow_fallbacks false.
-  Nessuna integrazione Astra o modifica prompt. Il futuro +1 OR e compatibile
-  con tale percorso; non e stato concesso.
-- Resta da accertare live, dopo autorizzazione esplicita e retry dell'utente:
-  risposta sulle fonti salvate e relativo audit saved_research, persistenza,
-  reload senza inferenza, assenza duplicati e consumi esatti 1 OR / 0 Exa /
-  0 acquisizioni / 0 ricerche. Restano la prova live e i gate CI finali.
-
-### Grant preparato, NON autorizzato e NON eseguito
-
-Preflight read-only ripetuto prima della pubblicazione: saldo 0 OR / 0 Exa /
-0 ricerche; quarto turno e hash preservati; /ready 200 e listener invariati.
-La procedura locale ignorata `artifacts/pr74_grant_turn4.py` e pronta; eseguita
-soltanto senza argomenti (applied=false). Non usa configurazione con segreti,
-non scrive nel DB e non invoca provider. Non rieseguire il vecchio helper del
-secondo turno: contiene altre quantita e PID storici.
-
-Solo DOPO una nuova autorizzazione esplicita, dalla root di questo worktree:
-
-1. Ricontrollare identita/PID dell'API, zero elaborazioni attive e quarto turno
-   invariato. Arrestare ordinatamente solo l'API, attualmente PID 425076, tramite
-   helper console gia conservato; non riutilizzare il PID senza verifica:
-
-   ```powershell
-   C:/Python313/python.exe artifacts/local_console_signal.py 425076 --send
-   ```
-
-   Attestare shutdown completo, processo uscito e porta 8000 libera. Web e
-   PostgreSQL restano avviati. Nessun arresto e stato eseguito nella preparazione.
-2. Applicare una sola volta il comando pronto:
-
-   ```powershell
-   C:/Python313/python.exe artifacts/pr74_grant_turn4.py --apply
-   ```
-
-   Il comando acquisisce l'owner.lock originale, altrimenti fallisce: non puo
-   scrivere mentre l'API ne e proprietaria. Sotto lock carica il ledger esatto
-   indicato sotto con epoch `8e2a970ade3ed052fe09caa4090b564715cd46f0` e usa:
-
-   ```python
-   budget.grant_services(
-       "pr74-c6e69a0c-plus1or-once-20260909",
-       openrouter_posts=1, exa_posts=0, searches=0,
-   )
-   ```
-
-   ID fisso: se gia presente con le stesse quantita, restituisce no-op anche se
-   il credito e stato successivamente consumato; quantita discordanti bloccano
-   l'operazione. Non cambiare ID per ripetere il comando. Il lock interprocesso
-   evita corse fra due esecuzioni, oltre all'idempotenza di grant_services.
-   Per il primo inserimento richiede hash ledger originale e saldo 0/0/0,
-   quarto turno ultimo con zero tentativi e nessuna elaborazione attiva.
-   Dopo il grant verifica saldo 1/0/0 e ledger identico rimuovendo solo il nuovo
-   grant dal confronto: epoch, storico, prenotazioni e osservazioni conservati.
-   Hash delle quattro tabelle conversazionali verificati invariati; nessun reset.
-3. Riavviare soltanto l'API con il comando del checkpoint e nuova directory log,
-   stesso config/ledger/epoch. Verificare /ready e saldo 1/0/0. L'avvio non
-   esegue inferenze. Dalla UI usare Aggiorna cronologia e stato; il retry sul
-   quarto turno resta esclusivamente manuale, a cura utente.
-
-Preparazione e pubblicazione non autorizzano questa procedura. Il blocco della
-UI resta attivo a saldo zero; PR aperta e non conclusa.
-
-## Chiusura storica dell'8 settembre 2026
-
-Sessione dell'8 settembre 2026. PR aperta, **non conclusa**. Nessun nuovo grant,
-inferenza, retry, test, merge o deploy durante questa chiusura.
-Questo checkpoint sostituisce le istruzioni operative precedenti; la diagnosi
-storica resta in [checkpoint candidato](checkpoint-pr74-conversation-candidate.md).
-
-## Candidato, Git e CI
-
+- Worktree: `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/pr74-provider-diagnostics`.
+- Branch locale: `fix/conversation-scroll-budget-diagnosis`; head PR:
+  `feat/openrouter-provider-v0`, repository LGianluca/afos, PR #74.
 - Candidato applicativo: `10ec674cd271e5a848fdfda50e8e8a9e60ca29bf`.
-- Branch locale: `fix/conversation-scroll-budget-diagnosis`.
-- PR [#74](https://github.com/LGianluca/afos/pull/74), branch remoto
-  `feat/openrouter-provider-v0`; HEAD verificata uguale al candidato prima
-  della pubblicazione di questo aggiornamento esclusivamente documentale.
-- Worktree esatto:
-  `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/pr74-provider-diagnostics`.
-- Git pulito sul candidato prima degli edit documentali. Nessuna modifica
-  applicativa locale da consolidare: scroll e prosecuzione inclusi nel candidato.
-  SHA documentale distinto pubblicato nel commento finale della PR e nella
-  consegna; non cambia il codice del candidato.
-- Unica lettura CI di questa chiusura: run
-  [34277329818](https://github.com/LGianluca/afos/actions/runs/34277329818),
-  SHA `10ec674cd271e5a848fdfda50e8e8a9e60ca29bf`.
-  Web SUCCESS (20:52:39-20:54:47 UTC); API IN_PROGRESS (inizio 20:52:35 UTC).
-  Nessuna attesa o polling successivo. La CI dell'aggiornamento documentale
-  non viene riletta in questa sessione. Non e attestato il verde completo.
+- Precedente head documentale: `fa716ec8fa2902527ccdf9013693804ae7a65f3f`.
+- Correzione esclusivamente test/checkpoint:
+  `9437c8807e2c7d56bf422f42cbe76a0203a21ca7`.
+- **CI verificata su 9437c880**: unica lettura conclusiva in questa fase del
+  [run 34333334322](https://github.com/LGianluca/afos/actions/runs/34333334322),
+  COMPLETED/SUCCESS. Web SUCCESS (fine 09:13:56 UTC), API SUCCESS
+  (fine 09:41:17 UTC), nessun job fallito. Verificati gli step typecheck, build,
+  BFF, mutations, browser conversazioni, Ruff, harness e pytest completo con
+  PostgreSQL/JUnit. Nessun polling, rilancio o full suite locale.
+- Il vecchio run 34277329818 su 10ec674 aveva quattro fallimenti nella stessa
+  parametrizzazione: atteso unavailable anziche budget_exhausted. La correzione
+  verifica blocco prima di consume, saldo invariato, zero tentativi/righe attempt
+  e nessuna sesta richiesta provider. L'audit finale e quello della ricerca,
+  dopo chat e chiarimento; replay e blocco preventivo non aggiungono audit.
+  Restano le asserzioni su fasi, chiamate, ricerca e contenuto dell'audit reader.
+  Quattro casi passati in 7.24 s su DB isolato afos_pr74_ci_20260909; non ripetuti.
+- La successiva head pubblicata con questo checkpoint cambia **solo documenti**,
+  non il codice/test di 9437c880. SHA documentale nella consegna e nella descrizione
+  PR; non attribuire a tale SHA il verde del run precedente. CI della nuova head
+  documentale non letta in questa fase.
 
-## Ultimo blocco effettivamente persistito
+## Esiti persistiti della prova
 
 Conversazione `28a51fd1-0237-4bb8-bad4-3f1e6aafc7ea`, progetto
 `0f4adc34-d8c6-4c78-b8f4-8831d7a654e0`.
 
-| Turno | Input | Stato verificato |
+| Passo | Tentativo | Esito | Token input/output | Risposta |
+|---|---|---|---|---|
+| Quarto turno, primo tentativo | a7d553ec-ba8b-48f0-becc-e928bff26146 | FAILED/incomplete_output, HTTP 200, finish_reason=length | 7282 / 1500 | Nessuna assistant persistita |
+| Quarto turno, retry utente | 12c5f70c-6ea4-4644-aa81-89a75b7cad63 | SUCCEEDED, HTTP 200, finish_reason=stop | 7282 / 1615 | ad2a0786-b8d1-4739-93a9-8ca6872f3d2f, seq. 7 |
+| Quinto turno, checklist utente | 8d2ec480-7c5a-4252-ae02-cbf4121d99da | SUCCEEDED, HTTP 200, finish_reason=stop | 6965 / 790 | 2631eeed-b355-45e7-9945-9206bc7318ac, seq. 9 |
+
+Tutti e tre i tentativi hanno una sola richiesta OpenRouter, DeepSeek V4 Flash
+via StreamLake, reasoning_tokens dichiarati 0. Nessun retry automatico/fallback.
+
+- Quarto turno `c6e69a0c-94eb-4baa-82b0-af5c8500084b`, intent conversation,
+  SUCCEEDED, due tentativi. Input originale `cbf856a3-c4bc-4123-bc75-9cfc846dbdcd`,
+  seq. 6, mai reinviato o duplicato. Il precedente budget_exhausted a zero
+  tentativi era un blocco preventivo; non conta come chiamata live.
+- Al primo tentativo il config privato esplicitava 1500 token, parametro wire
+  max_tokens. Risposta HTTP completa ma generazione troncata; 5433 caratteri
+  attestati dall'audit, corpo integrale non catturato: utilita del testo non
+  verificabile. Nessuna accettazione di length o salvataggio del frammento.
+- Su autorizzazione, sola configurazione privata AFOS_LLM_MAX_OUTPUT_TOKENS
+  portata da 1500 a **2000**. Backup conservato, nessun'altra chiave cambiata;
+  **default applicativo ancora 1500**, massimo ammesso 2000. Il retry riuscito
+  attesta max_output_tokens=2000 nell'audit. Timeout provider/orchestratore/
+  deadline 100/110/125 s e BFF 140 s invariati; messaggio massimo 8000 caratteri /
+  32000 byte UTF-8. Nessun cambiamento a prompt, validatori o selezione fonti.
+- Quinto turno `46797f9f-c188-4e86-a6f0-d0f693a4994b`, conversation, SUCCEEDED,
+  un tentativo. Input `6e10e94c-d0ba-43aa-888f-cb4ef073960b`, seq. 8, chiede la
+  checklist breve e il controllo delle affermazioni su ordine cronologico ed
+  esaurimento risorse. Salvato 12:02:51 e risposta 12:03:12 Europe/Rome.
+- Terzo turno `d03575ae-88be-4e9d-9ea5-af2c21e5b7ab` preservato:
+  FAILED/unavailable con tre tentativi storici, mai resettato o riaperto.
+- **Nove messaggi univoci**, sequenze 1-9; nessun duplicato di input o risposte.
+  Reload e riapertura dalla UI verificati per entrambe le risposte riuscite:
+  stesso ID/testo/hash, tabelle conversazionali e ledger invariati, zero richieste
+  di generazione durante le letture. Sessione diagnostica separata da quella utente.
+
+| Risposta | Caratteri | SHA256 del testo |
 |---|---|---|
-| `c08e7110-2511-46d4-b4cc-135cbdaf222b` | seq. 1 | SUCCEEDED, chiarimento NEEDS_INFORMATION |
-| `cc772aa6-ccea-474c-aaf1-a9dd6ef394b7` | seq. 3 | SUCCEEDED, report PARTIAL con fonti, 2 tentativi |
-| `d03575ae-88be-4e9d-9ea5-af2c21e5b7ab` | seq. 5 | FAILED/unavailable, 3 tentativi esauriti, opportunity_research |
-| `c6e69a0c-94eb-4baa-82b0-af5c8500084b` | seq. 6 | FAILED/budget_exhausted, **0 tentativi**, conversation |
+| ad2a0786-b8d1-4739-93a9-8ca6872f3d2f | 5574 | b003b5182be7b4263337b6bfa665de4c8a09c21d733a319c8ae78638a4530c1c |
+| 2631eeed-b355-45e7-9945-9206bc7318ac | 2532 | cb8cb72798ab77f5d797bf9f43c6eccb4f1875047f9327fa19fc59c284798c2e |
 
-Il quarto messaggio **e stato salvato**, non e soltanto una bozza:
-`cbf856a3-c4bc-4123-bc75-9cfc846dbdcd`, 8 settembre 22:57:07.168485
-Europe/Rome (20:57:07 UTC). Il turno lo collega mediante input_message_id.
-Log API/BFF: POST turns 201, POST attempts 200; quest'ultimo e un rifiuto
-applicativo preventivo, senza creare righe attempt. Nessuna risposta assistant
-del quarto turno. Intent persistito `conversation`: il gesto fisico sul
-selettore non e ricostruibile dai soli log, il percorso backend si.
+## Contesto e fonti realmente inviati
 
-Saldo effettivo letto dal ledger: **0 POST OpenRouter / 0 POST Exa / 0 ricerche**.
-Totali storici concessi e prenotati: 24 OR / 5 Exa / 8 ricerche. Ultima
-prenotazione `5b7f589c-448d-4993-a652-c8ef6d909ac3` del confronto del secondo
-turno (20:22:20.442594 UTC). Nessuna prenotazione per il quarto turno; ledger
-identico alla preparazione precedente. Nessuna autorizzazione per nuovo budget.
-Il limite monetario operativo precedente non rappresenta credito residuo.
+Report PARTIAL del secondo turno `cc772aa6-ccea-474c-aaf1-a9dd6ef394b7`,
+report_sha256 `bd802827835a05da9a13e40a881e941c363982d560582420a6efe61577684e85`.
+La ricostruzione offline coincide con l'audit saved_research, hash e omissioni,
+e con conteggi/lunghezza dei messaggi del tentativo; non e una nuova inferenza.
 
-Il report visibile PARTIAL resta del secondo turno; il confronto ha ricevuto
-HTTP 200 completo ma e stato rifiutato a
-`evidence_resolution/date_not_in_selected_evidence`. La specifica data non
-e ricostruibile: manca la cattura integrale di quella risposta. Il vecchio
-"Tentativi esauriti" appartiene al terzo turno, non al quarto.
+| Tentativi | Messaggi | Estratti interi inclusi | Omissioni | Hash proiezione |
+|---|---|---|---|---|
+| Quarto turno, entrambi | Seq. 1-6, 22741 caratteri con proiezione | s1 text:1 (9237 caratteri), s2 text:1 (8766) | s3 text:1 | 18d00fd323b031ba8069cca6ba8a6897724e482bac07a3af3af0fe8d9ad8d8e1 |
+| Checklist, quinto turno | Seq. 1-8, 22323 caratteri con proiezione | s1 text:1 (9237), s3 text:1 (1997) | s2 text:1; restano solo i metadati di s2 | 7fd52b6a88ae0575056be6b73b3c06714a328938c42d85ea101bc006dbb830c9 |
 
-## Verificato e ancora da verificare
+s1: Voucher digitalizzazione PMI 2026, portale Regione Piemonte (READ).
+s2: IA e Cybersicurezza Alessandria-Asti, contributiregione.it (READ).
+s3: AI Match Torino 2026, Fondazione Piemonte Innova (PARTIAL).
 
-Gia verificato offline, senza ripetizioni in questa chiusura: regressioni
-mirate contesto/fonti/limiti/provenienza e isolamento tenant; replay dei rifiuti
-date; budget prima del conteggio tentativi; PostgreSQL su DB di test separato
-per risposta salvata, riapertura e idempotenza; browser per ciclo conversazionale,
-reload, assenza duplicati, blocco budget e scroll. Build/typecheck, BFF,
-mutations e Ruff gia eseguiti, dettagli nel checkpoint candidato.
+La risposta assistant precedente **ad2a0786, seq. 7, era inclusa nel contesto
+della checklist**. La maggiore cronologia ha modificato lo spazio per le fonti;
+non si assume che ogni turno riceva gli stessi estratti o tutto lo storico.
+Fonti/report restano UNTRUSTED_DATA; dichiarazioni assistant non sono prove.
+Nessuna nuova acquisizione di PDF/allegati, Exa o ricerca in questi tre tentativi.
 
-Scroll: correzione inclusa; verificate in precedenza rotella/gesti wheel,
-tastiera, viewport ridotta, report espansi, inizio cronologia e composer,
-conservazione bozza e lettura senza autoscroll. La simulazione wheel non
-certifica ogni periferica trackpad fisica. Nessun nuovo browser o invio oggi.
+## Consumi e stato operativo preservato
 
-Manca live: il quarto turno in Conversazione deve ricevere le fonti salvate,
-produrre una risposta, salvarla e riaprirla via GET senza nuova inferenza.
-Non esiste ancora un tentativo del quarto turno, quindi neppure un audit
-live che attesti la proiezione delle fonti per quel turno. Offline sul caso
-reale entrano s1 e s2 intere, s3 e omessa esplicitamente entro il limite.
+Il precedente +1 preparato non era applicato. L'utente ha autorizzato un massimo
+complessivo di 3 OR, inclusivo del +1; registrato una sola volta sotto owner.lock
+il grant `pr74-c6e69a0c-total3or-once-20260909`. Storico ed epoch preservati.
 
-Limiti semantici invariati: ultimo report precedente soltanto, fonti salvate
-UNTRUSTED_DATA, niente PDF/allegati non acquisiti o aggiornamento implicito.
-Report PARTIAL e lacune esplicite accettati; validatori non indeboliti.
-Sede legale/operativa non dimostrano sede investimento. Risposta libera non
-equivale a valutazione deterministica di ammissibilita. DeepSeek via StreamLake,
-Exa diretto, modello e contratto invariati.
+| Prenotazione OR | Tentativo | Evidenza |
+|---|---|---|
+| ea72ddbd-feec-4cb8-9bd2-1871bc03ec5a | Quarto, primo | 1 HTTP, risposta osservata, length |
+| 647605ef-05c8-4574-964a-95da5033fd3a | Quarto, secondo | 1 HTTP, risposta osservata, stop |
+| 315f886e-2a1d-4c17-9200-93dc553a6008 | Quinto, primo | 1 HTTP, risposta osservata, stop |
 
-## Percorsi conservati e servizi
+**Tre chiamate OR effettive**, tutte con osservazione finale; saldo finale
+**0 OR / 0 Exa / 0 ricerche**. Nessuna prenotazione attiva o senza osservazione,
+zero turni PENDING/RUNNING e zero attempt RUNNING. Il saldo non e dedotto dai
+soli messaggi: riconciliati ledger, audit e log provider. Nessun rimborso/reset.
 
-Configurazione privata:
-`C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/config.json`.
-Non stamparne i valori o copiarli nel repository.
+Il blocco UI a saldo zero e corretto anche in Conversazione: API restituisce
+generation_blocked_by_budget=true e research_blocked_by_budget=true. Aggiorna
+cronologia e stato non consuma budget. Ultimo turno riuscito: nessun retry da
+eseguire. Il piano di nuovi invii/grant e terminato; nessuna azione automatica.
 
-Ledger esatto:
-`C:/Users/lammi/Desktop/Projects/YepaResearch/afos-openrouter-provider-v0/artifacts/openrouter-smoke/resume-8e2a970/budget.json`.
-Epoch `8e2a970ade3ed052fe09caa4090b564715cd46f0`, non sostituirlo con lo SHA
-del candidato; conservare anche owner.lock. SHA256 ledger
-`cadbb38c7a6ab3d78cd40ca6b66d0f38bef5c33b16c398584152aa5de8d2ad81`.
+- API PID **436060**, porta 8000, readiness 200; Next **420400**, porta 3000;
+  PostgreSQL **416904**, porta 55439. Lasciati attivi per richiesta utente;
+  non riutilizzare PID senza una nuova identificazione.
+- Stack invariato: deepseek/deepseek-v4-flash, streamlake/fp8, discovery Exa
+  diretto per il percorso ricerca, confronto v3/prompt v0.6. Niente Astra.
+- Config privata: `C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/config.json`.
+- Ledger: `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-openrouter-provider-v0/artifacts/openrouter-smoke/resume-8e2a970/budget.json`.
+  Epoch `8e2a970ade3ed052fe09caa4090b564715cd46f0`; owner.lock conservato.
+  Hash finale `19bee04d5eb24f556a1709553c3add82fc71a4937f0fe2cdb9c473e437463157`.
+- Artefatti privati sotto `C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/`:
+  pr74-session-close-20260908, pr74-resume-20260909-technical-01,
+  pr74-manual-total3-20260909-01, pr74-output2000-20260909-01; backup config,
+  autorizzazione, snapshot, log, ledger-before, grant-result, evidenze UI.
+  Conservate anche tutte le catture precedenti e gli helper ignorati del worktree.
+  Nessuna credenziale, config privata, cattura o risposta completa in questo commit.
 
-Artefatti privati sotto `C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/`:
+## Limiti osservati e gate per la revisione
 
-- `pr74-session-close-20260908/`: last-block.json, preservation-before.json,
-  preservation-after.json, services.json e copia helper locali.
-- `pr74-conversation-candidate-01/`: runtime.json, readiness.json, log API
-  stdout/stderr e snapshot precedenti, conservati senza sovrascrittura.
-- `manual-ui-b60c67f-01/`: log web stdout/stderr e vecchio log API;
-  research-capture e manifest storici (prima ricerca di altra conversazione,
-  non cattura integrale del confronto del secondo turno qui esaminato).
-- `conversation-28a51fd1-resume-grant-01/`: autorizzazione e registrazione
-  storiche; non rieseguire la registrazione.
+Il successo tecnico **non dimostra correttezza o completezza dei contenuti**.
+La revisione deve valutare esplicitamente questi limiti, non considerarli risolti:
 
-Gli script diagnostici ignorati in `artifacts/` del worktree restano locali,
-inclusi local_console_signal.py, pr74_close_snapshot.py, pr74_close_read.py,
-pr74_runtime_snapshot.py e inspect_conversation_ui.cjs. Dati e catture ignorati
-non sono inclusi nel commit; conservare questo worktree e le directory private.
+1. s1 attesta solo "Procedura / Bando a sportello" e irrilevanza della data di
+   precaricamento per la graduatoria. La checklist riclassifica ordine cronologico
+   e chiusura anticipata come interpretazioni, ma mantiene "per la normativa FESR,
+   lo sportello implica cronologico" e "conseguenza logica": affermazioni non
+   dimostrate dagli estratti inviati. Correzione semantica **incompleta**.
+2. s1 applica il 30% alla **somma di consulenza e formazione**; la checklist lo
+   colloca accanto alla sola consulenza, con formulazione imprecisa.
+3. La UI mostra il Markdown come testo, inclusi i separatori della tabella.
+   La checklist e visibile come ultima risposta prima dei report, ma non viene
+   resa come tabella HTML. Nessuna modifica di rendering in questa fase.
+4. Solo ultimo report e passaggi entro budget; allegati non letti, fonte s3
+   parziale, nessuna attestazione di aggiornamento o ammissibilita. Gli audit
+   provano provenienza/proiezione, non un validatore semantico generale.
 
-Prima dello shutdown: zero turni PENDING/RUNNING e zero attempt RUNNING su
-tutto il DB. Arresto tramite Ctrl+C alle console identificate, senza kill
-forzato: API PID 380780 ha registrato Application shutdown complete;
-web launcher 392596, Next 392572/394020 e worker usciti. Il launcher Python
-web registra KeyboardInterrupt e cmd il prompt batch dopo il segnale;
-nessun processo della catena e rimasto. Porte 8000 e 3000 senza listener.
+Gate AGENTS.md ancora da soddisfare prima di dichiarare Done/merge:
 
-PostgreSQL preservato, PID 297128 su `127.0.0.1:55439`, DB
-`afos_openrouter_dev`, utente locale `afos_openrouter_dev`. Connessione read-only
-riuscita dopo lo shutdown. Snapshot prima/dopo identici per configurazione,
-ledger e tutte le righe delle quattro tabelle conversazionali, inclusi
-report/audit: 11 conversazioni, 14 messaggi, 10 turni, 16 tentativi.
-Nessuna pulizia, migrazione o reset.
+- "CI completa verde sull'HEAD consegnato": verificata su 9437c880; il successivo
+  commit solo documentale non ha una CI verificata qui. Non equiparare gli SHA.
+- "Merge e deploy richiedono autorizzazione esplicita e gate/revisione umana":
+  nessuna approvazione di revisione attestata; serve la decisione umana sul diff
+  e sui limiti osservati, poi eventuale autorizzazione distinta al merge.
+- "Un dossier esterno deve essere revisionato e rilasciato da una persona":
+  nessun dossier esterno rilasciato; la prova di conversazione non sostituisce
+  tale controllo ne una valutazione deterministica di ammissibilita.
 
-## Ripresa nella prossima sessione
-
-Leggere AGENTS.md, questo checkpoint e il runbook aggiornato. Verificare Git,
-CI corrente e saldo in sola lettura, preservando autorizzazioni e dati.
-Non rieseguire suite gia passate; non avviare grant/inferenze dalla preparazione.
-
-Comandi di avvio gia utilizzati e verificati sullo smoke, dalla root del
-worktree (PowerShell; nuova directory log per non sovrascrivere lo storico):
-
-```powershell
-$repo = 'C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/pr74-provider-diagnostics'
-$cfg = 'C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/config.json'
-$ledger = 'C:/Users/lammi/Desktop/Projects/YepaResearch/afos-openrouter-provider-v0/artifacts/openrouter-smoke/resume-8e2a970/budget.json'
-$ops = 'C:/Users/lammi/AppData/Local/AFOS/openrouter-dev/pr74-resume-' + (Get-Date -Format yyyyMMdd-HHmmss)
-New-Item -ItemType Directory -Path $ops -ErrorAction Stop
-Start-Process C:/Python313/python.exe -WorkingDirectory $repo -WindowStyle Hidden -ArgumentList @('scripts/openrouter_local_api.py','api','--config',$cfg,'--ledger',$ledger,'--epoch','8e2a970ade3ed052fe09caa4090b564715cd46f0','--enable-live') -RedirectStandardOutput "$ops/api.stdout.log" -RedirectStandardError "$ops/api.stderr.log" -PassThru
-Start-Process C:/Python313/python.exe -WorkingDirectory $repo -WindowStyle Hidden -ArgumentList @('scripts/smoke_b_web.py','--config',$cfg,'--start-web') -RedirectStandardOutput "$ops/web.stdout.log" -RedirectStandardError "$ops/web.stderr.log" -PassThru
-```
-
-Avvio senza grant o inferenze: il flag enable-live mantiene il provider
-configurato, non autorizza invii. Non ripassare capture-dir storico, non
-inizializzare il ledger. Il launcher web imposta API localhost:8000 e timeout
-BFF 140/370 secondi; esegue npm start (Next dev). Non reinstallare dipendenze.
-PostgreSQL e gia attivo: non avviare un secondo cluster.
-
-Aprire
-`http://localhost:3000/projects/0f4adc34-d8c6-4c78-b8f4-8831d7a654e0/conversations/28a51fd1-0237-4bb8-bad4-3f1e6aafc7ea`.
-Il messaggio seq. 6 esiste: **non reinviarlo**. Il piano futuro, solo dopo
-una nuova autorizzazione esplicita, richiede +1 POST OR, zero Exa/ricerche;
-nessun grant e richiesto o registrato adesso. Dopo aggiornamento saldo l'utente
-potra premere Riprova risposta una sola volta sul quarto turno c6e69a0c,
-che ha zero tentativi. Non riaprire il terzo turno esaurito. Prima del gesto
-ricontrollare che il quarto sia ancora l'ultimo e che il retry sia disponibile.
-Dopo il gesto utente verificare risposta, audit saved_research e prenotazione,
-poi riapertura senza provider. Senza questa prova live la PR resta incompleta.
+La verifica tecnica live richiesta e stata eseguita; la correzione semantica
+completa chiesta nell'ultimo messaggio non e dimostrata. Nessuna approvazione
+implicita dei limiti, modifica di risposte/prompt/validatori/fonti/rendering,
+ottimizzazione aggiuntiva, merge o deploy durante questa documentazione.

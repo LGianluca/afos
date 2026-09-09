@@ -1,43 +1,41 @@
-﻿# PR74: ripresa della prova manuale su fonti salvate
+# PR74: consultazione della prova eseguita e revisione
 
-Stato autoritativo: [checkpoint di chiusura](../agent/checkpoint-pr74-session-close-20260908.md).
-API/web arrestati; PostgreSQL e dati preservati. PR non conclusa.
-Nessun nuovo grant o inferenza autorizzato alla chiusura.
+Stato autoritativo: [checkpoint consolidato](../agent/checkpoint-pr74-session-close-20260908.md).
+La prova live e stata eseguita. PR aperta per revisione, non approvata e non
+pronta al merge per il solo successo tecnico. Servizi locali lasciati attivi.
+Questo runbook sostituisce i precedenti piani di grant, nuovo invio e retry.
 
-## Percorso concreto da riprendere
+## Consultazione senza generazione
 
-1. Leggere AGENTS.md e checkpoint, verificare Git, CI e saldo corrente in sola
-   lettura. Usare i comandi di avvio del checkpoint, senza inizializzare ledger,
-   ripetere test o sovrascrivere log/catture.
-2. Aprire la conversazione `28a51fd1-0237-4bb8-bad4-3f1e6aafc7ea` nel progetto
+1. Aprire la conversazione `28a51fd1-0237-4bb8-bad4-3f1e6aafc7ea` nel progetto
    `0f4adc34-d8c6-4c78-b8f4-8831d7a654e0` su localhost:3000.
-3. Il quarto messaggio, sequenza 6, e gia salvato. Turno
-   `c6e69a0c-94eb-4baa-82b0-af5c8500084b`, intent conversation,
-   FAILED/budget_exhausted, zero tentativi. Non reinviarlo. Il terzo turno
-   esaurito resta intatto; il report PARTIAL appartiene al secondo.
-4. Saldo alla chiusura: 0 OR / 0 Exa / 0 ricerche. Solo dopo una nuova
-   autorizzazione esplicita registrare una sola volta il necessario +1 OR,
-   zero Exa/ricerche, con limite operativo concordato e zero retry automatici.
-   Questa istruzione non e un'autorizzazione. Non usare il grant storico.
-5. Aggiornare cronologia e stato senza inferenza; verificare che il quarto
-   turno sia ancora l'ultimo e che Riprova risposta sia disponibile.
-   Soltanto l'utente premera il pulsante una volta su quel turno.
-6. Attendere l'esito senza nuovi invii o retry. Informazioni mancanti dichiarate
-   sono accettabili; allegati mai acquisiti non possono essere presentati come letti.
+2. La risposta di approfondimento del quarto turno e gia persistita:
+   `ad2a0786-b8d1-4739-93a9-8ca6872f3d2f`, sequenza 7.
+3. La checklist e l'ultima risposta, sequenza 9:
+   `2631eeed-b355-45e7-9945-9206bc7318ac`, turno
+   `46797f9f-c188-4e86-a6f0-d0f693a4994b`, SUCCEEDED con un tentativo.
+   Cercare con Ctrl+F "Ecco la checklist breve" nella cronologia prima dei report.
+   Il Markdown e attualmente mostrato come testo, non come tabella HTML.
+4. Aggiorna cronologia e stato, reload e riapertura sono letture: gia verificati
+   stesso ID/testo/hash, nove messaggi univoci e nessun consumo aggiuntivo.
+   Non reinviare messaggi, premere retry, resettare turni o applicare grant.
+5. Saldo 0 OR / 0 Exa / 0 ricerche, tre chiamate OR riconciliate con prenotazioni
+   e osservazioni; nessuna prenotazione/elaborazione attiva. Il blocco UI e
+   corretto. Il terzo turno storico esaurito resta preservato.
 
-## Verifica dopo il gesto utente
+## Materiale per la revisione
 
-- Stesso messaggio/turno, primo tentativo effettivo conversation, risposta
-  assistant salvata una volta e associata a turno/tentativo.
-- Audit saved_research: turno del report, hash report/proiezione/sorgenti,
-  anchor incluse e omissioni. Una chiamata conversation, zero Exa/ricerche.
-- Riapertura GET: risposta e report persistiti senza nuova inferenza o duplicati.
-  Preservare bozza, posizione di lettura e sessione browser dell'utente.
-- Ledger: una nuova prenotazione OR e osservazione se disponibile; nessun reset,
-  rimborso o tentativo aggiuntivo sui turni storici esauriti.
-- In caso di blocco, conservarlo e diagnosticarlo senza retry autonomo.
-  Non dichiarare conclusa la PR senza prova live e gate CI richiesti.
-
-Le regressioni offline e scroll sono gia passate: non ripeterle senza nuovi
-cambiamenti o difetti. Il checkpoint distingue cio che e gia verificato dalla
-prova live ancora mancante. Nessun merge o deploy autorizzato.
+- CI SUCCESS sul commit `9437c8807e2c7d56bf422f42cbe76a0203a21ca7`, run
+  [34333334322](https://github.com/LGianluca/afos/actions/runs/34333334322).
+  La successiva head documentale va distinta; nessuna nuova lettura CI qui.
+- Il checkpoint documenta primo output troncato a 1500, sola configurazione
+  privata a 2000, retry completo, checklist riuscita, persistenza e reload.
+- Contesto verificato per ciascun tentativo: s1/s2 nell'approfondimento;
+  s1/s3 nella checklist, s2 senza passaggi. La precedente risposta assistant
+  era inclusa nella checklist. Omissioni e hash conservati nell'audit.
+- Limiti da valutare: correzione semantica incompleta su ordine cronologico /
+  esaurimento, formulazione del 30% consulenza+formazione, Markdown testuale.
+  Successo tecnico distinto dalla correttezza/completezza del contenuto.
+- Prima del merge restano decisione di revisione umana, CI richiesta sull'HEAD
+  consegnato e autorizzazione esplicita. Nessun nuovo test live, grant o invio
+  pianificato da questo runbook; nessun arresto servizi o deploy autorizzato.
