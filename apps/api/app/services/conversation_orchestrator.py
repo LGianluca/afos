@@ -288,15 +288,24 @@ class ConversationTurnService(ConversationService):
                 )
                 tx.put_turn(turn)
                 return turn, None, ()
-            context = bounded_context(
-                tx.context(conversation_id, turn.input_sequence, settings.context_messages),
-                settings,
-            )
-            if turn.intent == "conversation":
-                context = attach_saved_research(
-                    context, tx.prior_report(conversation_id, turn.input_sequence),
-                    settings.context_characters,
+            try:
+                context = bounded_context(
+                    tx.context(conversation_id, turn.input_sequence, settings.context_messages),
+                    settings,
                 )
+                if turn.intent == "conversation":
+                    context = attach_saved_research(
+                        context, tx.prior_report(conversation_id, turn.input_sequence),
+                        settings.context_characters,
+                    )
+            except ProviderFailure as error:
+                if error.code != "context_limit":
+                    raise
+                # Like budget preflight: persist the cause within the authorized
+                # transaction, without starting or consuming a provider attempt.
+                turn = replace(turn, status="FAILED", error_code="context_limit", updated_at=now)
+                tx.put_turn(turn)
+                return turn, None, ()
             attempt = AttemptRecord(
                 self._new_id(),
                 turn_id,

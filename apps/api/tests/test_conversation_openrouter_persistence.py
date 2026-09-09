@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -20,6 +21,7 @@ from test_conversation_research import MESSAGE, comparison, profile, source
 from alembic import command
 from app.adapters.openrouter import INITIAL_MODEL, PAID_MODEL, OpenRouterLLMProvider
 from app.api.lib.runtime_state import CONVERSATION_RUNTIME_STATE_KEY
+from app.api.v1.schemas.conversations import TurnRead
 from app.core.security import session_token_digest
 from app.db.models.conversations import ConversationMessage, ConversationTurnAttempt
 from app.db.models.user_session import UserSession
@@ -28,6 +30,100 @@ from app.services.authentication import AuthenticationRequiredError
 from app.services.conversation_orchestrator import ConversationOrchestrator
 from app.services.llm_provider import GenerationSettings
 from app.services.projects import ProjectConflictError, ProjectNotFoundError
+
+
+def test_full_saved_context_http_preflight_and_manual_retry(setup, wire):  # noqa: F811
+    from test_conversation_research import runner
+
+    from app.services.llm_provider import ProviderFailure
+
+    factory, service, scope, _, _ = setup
+    calls, replies = wire
+    research = runner()
+    first = service.create_turn(*scope, uuid4(), MESSAGE.content, "opportunity_research")
+    p, meta = research.provider.profile.return_value
+    research.provider.profile.return_value = (p.model_copy(update={"facts": [
+        f.model_copy(update={"message_id": str(first.input_message_id)}) for f in p.facts
+    ]}), meta)
+    research.provider.compare.side_effect = ProviderFailure("invalid_output")
+    settings = GenerationSettings(PAID_MODEL)
+    asyncio.run(ConversationOrchestrator(
+        service, None, None, research, settings,
+    ).generate(*scope, first.turn_id, uuid4()))
+    report = service.get_report(*scope, first.turn_id)
+    assert report.status == "PARTIAL" and report.sources
+    token = "synthetic-context-limit-session-00000000000000000000"
+    with factory() as session:
+        session.execute(update(UserSession).where(
+            UserSession.session_id == scope[0].session_id,
+        ).values(token_digest=session_token_digest(token)))
+        session.commit()
+    app = create_configured_app({
+        "AFOS_RUNTIME_PROFILE": "research",
+        "AFOS_DATABASE_URL": os.environ["AFOS_TEST_DATABASE_URL"],
+        "AFOS_SESSION_COOKIE_SECURE": "false",
+        "AFOS_LLM_PROVIDER": "openrouter", "AFOS_LLM_MODEL": PAID_MODEL,
+        "OPENROUTER_API_KEY": "synthetic-openrouter-key",
+        "AFOS_LLM_CONTEXT_CHARACTERS": "8000",
+        "AFOS_OPENROUTER_SMOKE_BUDGET": "5-posts-1-search",
+    })
+    with TestClient(app) as http:
+        http.cookies.set("afos_session", token)
+        path = f"/v1/organizations/{scope[1]}/workspaces/{scope[2]}/conversations/{scope[3]}"
+        payload = {"content": "x" * 8000, "intent": "conversation",
+                   "idempotency_key": str(uuid4())}
+        created = http.post(path + "/turns", json=payload)
+        assert created.status_code == 201
+        tid = created.json()["turn_id"]
+        attempts_path = path + f"/turns/{tid}/attempts"
+        messages = http.get(path + "/messages").json()
+        runtime = getattr(app.state, CONVERSATION_RUNTIME_STATE_KEY)
+        budget = runtime.orchestrator.budget
+        balance = (budget.requests, budget.searches)
+        key = str(uuid4())
+        with patch.object(budget, "consume", wraps=budget.consume) as reserve:
+            # Initial generation, replay, and a new manual retry share the preflight.
+            for attempt_key in (key, key, str(uuid4())):
+                response = http.post(attempts_path, json={"idempotency_key": attempt_key})
+                assert response.status_code == 200, response.json()
+                failed = response.json()
+                assert (failed["status"], failed["error_code"], failed["attempt_count"]) == (
+                    "FAILED", "context_limit", 0,
+                )
+                assert failed["turn_id"] == tid
+                reloaded = http.get(path + "/turns").json()["items"][0]
+                assert TurnRead.model_validate(reloaded, strict=False) == (
+                    TurnRead.model_validate(failed, strict=False)
+                )
+            reserve.assert_not_called()
+        assert not calls and not replies
+        assert (budget.requests, budget.searches) == balance
+        assert http.get(path + "/messages").json() == messages
+        assert service.get_report(*scope, first.turn_id) == report
+        with factory() as session:
+            assert session.scalar(select(ConversationTurnAttempt.attempt_id).where(
+                ConversationTurnAttempt.turn_id == UUID(tid),
+            )) is None
+        assert http.post(path + "/turns", json=payload).json()["turn_id"] == tid
+        # A separately configured larger context permits the same turn's manual retry.
+        runtime.orchestrator.settings = replace(runtime.orchestrator.settings,
+                                                context_characters=24000)
+        replies.append(reply(completion()))
+        done = http.post(attempts_path, json={"idempotency_key": str(uuid4())})
+        assert done.status_code == 200 and done.json()["status"] == "SUCCEEDED", done.json()
+        assert done.json()["attempt_count"] == 1
+        assert len(calls) == 1 and budget.requests == balance[0] - 1
+        assert budget.searches == balance[1]
+        saved = http.get(path + "/messages").json()
+        assert len(saved["items"]) == len(messages["items"]) + 1
+        assert saved["items"][:-1] == messages["items"]
+        assert http.get(path + "/messages").json() == saved
+        reloaded = http.get(path + "/turns").json()["items"][0]
+        assert TurnRead.model_validate(reloaded, strict=False) == (
+            TurnRead.model_validate(done.json(), strict=False)
+        )
+        assert service.get_report(*scope, first.turn_id) == report
+        assert len(calls) == 1
 
 
 @pytest.mark.parametrize("selected_model", [INITIAL_MODEL, PAID_MODEL])
