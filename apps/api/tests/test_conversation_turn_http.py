@@ -25,6 +25,7 @@ def boundary():
         user=SimpleNamespace(user_id=user), session_id=session
     )
     orchestrator = SimpleNamespace(provider=None, research_runner=None,
+                                   budget_blocked=lambda intent: False,
                                    generate=AsyncMock(return_value=turn))
     app = FastAPI()
     app.include_router(
@@ -59,6 +60,21 @@ def test_turn_dispatch_recovery_and_no_provider_metadata(boundary):
     response = client.post(path + f"/turns/{tid}/attempts", json={"idempotency_key": str(uuid4())})
     assert response.status_code == 200
     orchestrator.generate.assert_awaited_once()
+
+
+def test_current_budget_blocks_ui_availability_without_rewriting_historical_turns(boundary):
+    client, service, orchestrator, path, _ = boundary
+    orchestrator.provider = object()
+    orchestrator.research_runner = object()
+    orchestrator.budget_blocked = lambda intent: intent == "opportunity_research"
+    response = client.get(path + "/turns")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["generation_available"] and not body["generation_blocked_by_budget"]
+    assert not body["research_available"] and body["research_blocked_by_budget"]
+    assert body["items"][0]["attempt_count"] == 0
+    orchestrator.generate.assert_not_awaited()
+    service.create_turn.assert_not_called()
 
 
 @pytest.mark.parametrize(

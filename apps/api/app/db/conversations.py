@@ -38,6 +38,17 @@ def _message(row: ConversationMessage) -> MessageRecord:
 
 
 class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
+    def prior_report(self, conversation_id, before_sequence):
+        row = self._scalar(
+            select(ConversationTurn)
+            .where(ConversationTurn.conversation_id == conversation_id,
+                   ConversationTurn.input_sequence < before_sequence,
+                   ConversationTurn.status == "SUCCEEDED",
+                   ConversationTurn.research_report.is_not(None))
+            .order_by(ConversationTurn.input_sequence.desc()).limit(1)
+        )
+        return self._record(row, TurnRecord)
+
     def creation(
         self, organization_id: UUID, workspace_id: UUID, user_id: UUID, key: UUID
     ) -> ConversationRecord | None:

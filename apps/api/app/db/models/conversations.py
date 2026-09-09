@@ -171,6 +171,10 @@ class ConversationTurnAttempt(Base):
         UniqueConstraint("claim_token", name="uq_attempt_claim"),
         CheckConstraint("status IN ('RUNNING', 'SUCCEEDED', 'FAILED')", name="attempt_status"),
         CheckConstraint("number BETWEEN 1 AND 3", name="attempt_number"),
+        CheckConstraint(
+            "provider_audit IS NULL OR (jsonb_typeof(provider_audit) = 'object' AND "
+            "octet_length(provider_audit::text) <= 65536)", name="provider_audit_bound",
+        ),
     )
     attempt_id: Mapped[UUID] = mapped_column(primary_key=True)
     turn_id: Mapped[UUID] = mapped_column()
@@ -195,3 +199,4 @@ class ConversationTurnAttempt(Base):
     input_tokens: Mapped[int | None] = mapped_column(BigInteger)
     output_tokens: Mapped[int | None] = mapped_column(BigInteger)
     duration_ms: Mapped[int | None] = mapped_column(BigInteger)
+    provider_audit: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))

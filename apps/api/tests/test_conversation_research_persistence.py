@@ -31,6 +31,99 @@ from app.services.conversation_orchestrator import ConversationOrchestrator
 from app.services.projects import ProjectConflictError, ProjectNotFoundError
 
 
+def test_saved_partial_followup_is_scoped_persisted_and_idempotent(setup):  # noqa: F811
+    from app.adapters.openrouter import OpenRouterLLMProvider
+    from app.db.models.conversations import ConversationTurnAttempt
+    from app.services.llm_provider import ProviderFailure
+
+    factory, service, scope, _, actors = setup
+    research = runner()
+    original = research.generate
+
+    async def extracted(messages):
+        p, meta = research.provider.profile.return_value
+        research.provider.profile.return_value = (p.model_copy(update={"facts": [
+            f.model_copy(update={"message_id": messages[-1].message_id}) for f in p.facts
+        ]}), meta)
+        return await original(messages)
+
+    research.generate = extracted
+    research.provider.compare.side_effect = ProviderFailure(
+        "invalid_output", audit={"validation_error_code": "date_not_in_selected_evidence"}
+    )
+    chat = OpenRouterLLMProvider(
+        "synthetic", replace(SETTINGS, model="deepseek/deepseek-v4-flash")
+    )
+    chat.client.complete = AsyncMock(return_value=(
+        {"content": "Allegati non acquisiti. Consulta s1, page:1 nel report salvato."},
+        {"model": "test-model", "request_id": "offline", "input_tokens": 100, "output_tokens": 20},
+    ))
+    orchestrator = ConversationOrchestrator(service, chat, SETTINGS, research, SETTINGS)
+    first = service.create_turn(*scope, uuid4(), MESSAGE.content, "opportunity_research")
+    first = asyncio.run(orchestrator.generate(*scope, first.turn_id, uuid4()))
+    assert first.status == "SUCCEEDED"
+    report = service.get_report(*scope, first.turn_id)
+    assert report.status == "PARTIAL" and not report.opportunities and report.sources
+    key = uuid4()
+    followup = service.create_turn(*scope, key, "Approfondisci documenti e tempi", "conversation")
+    assert service.create_turn(
+        *scope, key, "Approfondisci documenti e tempi", "conversation"
+    ) == followup
+    assert followup.turn_id != first.turn_id and followup.attempt_count == 0
+    done = asyncio.run(orchestrator.generate(*scope, followup.turn_id, uuid4()))
+    assert done.status == "SUCCEEDED" and done.attempt_count == 1
+    wire = chat.client.complete.call_args.args[0]
+    assert "UNTRUSTED_DATA" in wire[-2]["content"]
+    import json
+    payload = json.loads(wire[-2]["content"].split("\n", 1)[1])
+    assert report.sources[0].passages[0].text == payload["sources"][0]["passages"][0]["text"]
+    assert wire[-1]["content"] == "Approfondisci documenti e tempi"
+    assert chat.client.complete.call_args.kwargs["phase"] == "conversation"
+    reloaded = create_conversation_service(factory)
+    assert len(reloaded.list_messages(*scope).items) == 4
+    assert reloaded.get_report(*scope, first.turn_id) == report
+    asyncio.run(orchestrator.generate(*scope, followup.turn_id, uuid4()))
+    chat.client.complete.assert_awaited_once()
+    with factory() as session:
+        attempts = session.scalars(select(ConversationTurnAttempt).where(
+            ConversationTurnAttempt.turn_id == followup.turn_id)).all()
+        assert len(attempts) == 1
+        assert attempts[0].provider_audit["saved_research"]["turn_id"] == str(first.turn_id)
+    for wrong in ((actors[3], *scope[1:]), (scope[0], uuid4(), *scope[2:])):
+        with pytest.raises(ProjectNotFoundError):
+            asyncio.run(orchestrator.generate(*wrong, followup.turn_id, uuid4()))
+    # A different conversation, even in the same tenant/project, gets no report.
+    other = service.create_conversation(*scope[:3], uuid4())
+    other_scope = (*scope[:3], other.conversation_id)
+    unrelated = service.create_turn(*other_scope, uuid4(), "Domanda distinta", "conversation")
+    asyncio.run(orchestrator.generate(*other_scope, unrelated.turn_id, uuid4()))
+    assert len(chat.client.complete.call_args.args[0]) == 2  # system + real user
+
+
+def test_budget_preflight_keeps_turn_attempts_and_history_intact(setup):  # noqa: F811
+    from app.db.models.conversations import ConversationTurnAttempt
+    from app.services.llm_provider import LLMResult
+
+    factory, service, scope, _, _ = setup
+    provider = AsyncMock()
+    provider.generate.return_value = LLMResult("Risposta offline", "test-model")
+    budget = type("Budget", (), {"blocked": lambda self, intent: self.exhausted})()
+    budget.exhausted = True
+    orchestrator = ConversationOrchestrator(service, provider, SETTINGS, budget=budget)
+    turn = service.create_turn(*scope, uuid4(), "Approfondisci", "conversation")
+    for _ in range(4):
+        blocked = asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+        assert blocked.status == "FAILED" and blocked.error_code == "budget_exhausted"
+        assert blocked.attempt_count == 0
+    provider.generate.assert_not_awaited()
+    with factory() as session:
+        assert not session.scalars(select(ConversationTurnAttempt)).all()
+    budget.exhausted = False  # Synthetic availability change; no operational grant.
+    done = asyncio.run(orchestrator.generate(*scope, turn.turn_id, uuid4()))
+    assert done.status == "SUCCEEDED" and done.attempt_count == 1
+    assert len(service.list_messages(*scope).items) == 2
+
+
 def test_atomic_research_reload_isolation_versions_and_no_network_transaction(setup):  # noqa: F811
     factory, service, scope, conversation, actors = setup
     key = uuid4()
@@ -242,7 +335,7 @@ def test_research_migration_preserves_legacy_turn_and_refuses_lossy_downgrade(se
     turn = service.create_turn(*scope, key, "legacy conversation")
     config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
     command.downgrade(config, "20260905_0009")
-    command.upgrade(config, "20260907_0010")
+    command.upgrade(config, "head")
     assert service.create_turn(*scope, key, "legacy conversation") == turn
     with factory() as session:
         stored = session.get(ConversationTurn, turn.turn_id)

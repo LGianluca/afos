@@ -274,11 +274,17 @@ def create_conversation_router(
             return _error(error)
         response.headers.update(SECURITY_HEADERS)
         orchestrator = getattr(runtime, "orchestrator", None)
+        chat_budget = bool(orchestrator and orchestrator.budget_blocked("conversation"))
+        research_budget = bool(orchestrator and orchestrator.budget_blocked("opportunity_research"))
         return TurnList(
             items=tuple(_public(r, TurnRead) for r in page.items),
             next_cursor=page.next_cursor,
-            generation_available=bool(orchestrator and orchestrator.provider),
-            research_available=bool(orchestrator and orchestrator.research_runner),
+            generation_available=bool(orchestrator and orchestrator.provider and not chat_budget),
+            research_available=bool(
+                orchestrator and orchestrator.research_runner and not research_budget
+            ),
+            generation_blocked_by_budget=chat_budget,
+            research_blocked_by_budget=research_budget,
         )
 
     @router.get(

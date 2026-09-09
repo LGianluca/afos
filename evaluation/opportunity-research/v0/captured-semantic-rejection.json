@@ -1,0 +1,149 @@
+{
+  "note": "Minimized real v1 capture; draft and selected excerpts unchanged. v2 outputs in tests are synthetic, not live.",
+  "response_sha256": "4e7d095230d816a96582eccee83d949b6bee3cc0afea41be697e36a7b5fb3b44",
+  "catalog_sha256": "e16ac0bb7dadeedf9c3f8ae67ea49a4c7d0212748a485850898006f5fe838a65",
+  "as_of": "2026-09-08T16:55:08.388605+02:00",
+  "draft": {
+    "opportunities": [
+      {
+        "claims": [
+          {
+            "evidence_ids": [
+              "ev_c6593fde6026e69ce645139f6c902a647cfb590b222db8c8830b8852ed98a55d"
+            ],
+            "field": "measure",
+            "nature": "SOURCE_FACT",
+            "text": "PR FESR 21-27 Digitalizzazione e efficientamento produttivo delle imprese 2026 - Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity"
+          },
+          {
+            "evidence_ids": [
+              "ev_c6593fde6026e69ce645139f6c902a647cfb590b222db8c8830b8852ed98a55d"
+            ],
+            "field": "authority",
+            "nature": "SOURCE_FACT",
+            "text": "Regione Piemonte attraverso Finpiemonte"
+          },
+          {
+            "evidence_ids": [
+              "ev_c6593fde6026e69ce645139f6c902a647cfb590b222db8c8830b8852ed98a55d"
+            ],
+            "field": "territory",
+            "nature": "SOURCE_FACT",
+            "text": "Piemonte"
+          },
+          {
+            "evidence_ids": [
+              "ev_267421096612d70fd8f9fc18cf97113af116c1db0ee6f1072805d00a900ae29a"
+            ],
+            "field": "beneficiaries",
+            "nature": "SOURCE_FACT",
+            "text": "PMI e imprese a media capitalizzazione (mid-cap) con sede operativa in Piemonte"
+          },
+          {
+            "evidence_ids": [
+              "ev_f48f4a3a45adf3f766ef988f867f757ca820e2fcc9901bf4087cf31f1d85dc19"
+            ],
+            "field": "investment",
+            "nature": "SOURCE_FACT",
+            "text": "Sostiene la digitalizzazione attraverso interventi in infrastrutture digitali, cybersecurity, sistemi integrati (come ERP, MES, CRM), commercio elettronico e tecnologie emergenti"
+          },
+          {
+            "evidence_ids": [
+              "ev_f48f4a3a45adf3f766ef988f867f757ca820e2fcc9901bf4087cf31f1d85dc19"
+            ],
+            "field": "amounts",
+            "nature": "SOURCE_FACT",
+            "text": "Investimento minimo 50.000 \u20ac per micro e piccole imprese, massimo 3.000.000 \u20ac"
+          },
+          {
+            "evidence_ids": [
+              "ev_88f93bebd2d7876fe8e807c178f81df35d9fdcfae833e57af315a7dc002f0969"
+            ],
+            "field": "support",
+            "nature": "SOURCE_FACT",
+            "text": "Agevolazione fino al 100% dei costi ammissibili: finanziamento agevolato (70% tasso zero fondi regionali e 30% fondi bancari) e contributo a fondo perduto per le PMI"
+          },
+          {
+            "evidence_ids": [
+              "ev_88f93bebd2d7876fe8e807c178f81df35d9fdcfae833e57af315a7dc002f0969"
+            ],
+            "field": "conditions",
+            "nature": "SOURCE_FACT",
+            "text": "Progetti devono rispettare il principio DNSH, contribuire alla Strategia regionale di sviluppo sostenibile e dimostrare effetto di incentivazione (presentati prima dell'avvio dei lavori)"
+          },
+          {
+            "evidence_ids": [
+              "ev_4b5fa10bdcc0737102e8b6741ad5b5f8a3be37cbb179a497070c820151255dfa"
+            ],
+            "field": "dates",
+            "nature": "SOURCE_FACT",
+            "text": "Domande Linea A dal 13/10/2026 ore 9:00 al 29/10/2028 ore 12:00"
+          }
+        ],
+        "questions": [
+          "Il sistema ERP e la formazione sono coperti tra le spese ammissibili per software, licenze e formazione?",
+          "L'impresa con 12 addetti \u00e8 classificabile come piccola impresa ai fini del bando?",
+          "L'avvio previsto a gennaio 2027 rispetta il requisito di presentare la domanda prima dell'avvio dei lavori?"
+        ],
+        "temporal_status": "OPEN"
+      }
+    ],
+    "schema_version": "afos.opportunity-comparison/v1"
+  },
+  "selected_excerpts": [
+    {
+      "evidence_id": "ev_c6593fde6026e69ce645139f6c902a647cfb590b222db8c8830b8852ed98a55d",
+      "source_id": "s1",
+      "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+      "anchor": "text:1",
+      "start": 0,
+      "end": 1460,
+      "quote": "PR FESR 21-27 Digitalizzazione e efficientamento produttivo delle imprese 2026 - Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity | Finpiemonte\nSalta al contenuto principale\nRegione Piemonte\nITA\n|\nENG\nCerca\nchiudi\nCerca\nNavigazione principale\nSociet\u00e0\nChi siamo\nPartecipate\nAgevolazioni e incentivi\nVAI AL MOTORE DI RICERCA\nScarica la Guida alle agevolazioni\nModulistica e procedure\nIntermediari cofinanziatori\nAssistenza beneficiari\nProgetti strategici\nComitati e associazioni\nFinanza per lo sviluppo\nOperazioni di finanza alternativa\nProgetti Europei\nNews\nComunicazione\nComunicati stampa\nRassegna stampa\nEventi\nAltri progetti\nHome\nAgevolazioni E Incentivi\nPR FESR 21-27 Digitalizzazione E Efficientamento Produttivo Delle Imprese 2026 - Linea A) Digitalizzazione: Sostegno All'adozione Di Tecnologie Digitali Avanzate E Cybersecurity\nPR FESR 21-27 Digitalizzazione e efficientamento produttivo delle imprese 2026 - Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity\nSubmitted by\nanna.zampolini\non\n26/05/2026\nScarica la sintesi della misura\nCodice fondo\n762\n- Anno\n2026\n- In vigore dal\n13/10/2026\nal\n29/10/2028\nPR FESR 2021-2027  Priorit\u00e0 I. RSI, competitivit\u00e0 e transizione digitale - Obiettivi specifici RSO1.2. Permettere ai cittadini, alle imprese, alle organizzazioni di ricerca e alle autorit\u00e0 pubbliche di cogliere i vantaggi della digitalizzazione e RSO1.3. "
+    },
+    {
+      "evidence_id": "ev_267421096612d70fd8f9fc18cf97113af116c1db0ee6f1072805d00a900ae29a",
+      "source_id": "s1",
+      "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+      "anchor": "text:1",
+      "start": 1308,
+      "end": 2886,
+      "quote": "Permettere ai cittadini, alle imprese, alle organizzazioni di ricerca e alle autorit\u00e0 pubbliche di cogliere i vantaggi della digitalizzazione e RSO1.3. Rafforzare la crescita sostenibile e la competitivit\u00e0 delle PMI e la creazione di posti di lavoro nelle PMI, anche grazie agli investimenti produttivi - Azione I.1ii.2 \u201cPromuovere la transizione digitale del sistema imprenditoriale\u201d e Azione I.1iii.1 \"Supporto alla competitivit\u00e0 e alla transizione sostenibile del sistema produttivo regionale\" - Misura \"Digitalizzazione e efficientamento produttivo delle imprese 2026\" Linea a) Digitalizzazione: Sostegno all'adozione di tecnologie digitali avanzate e cybersecurity\nContenuto\nCONTATTA L'ASSISTENZA\nSintesi bando\nSintesi bando\nData chiusura:\n29/10/2028\nContenuto\nIl bando mira a sostenere la\ntransizione digitale\ne l'\nefficientamento produttivo\ndelle imprese piemontesi per favorire la sostenibilit\u00e0, l'innovazione e la sicurezza sul lavoro.\nLinea a) Digitalizzazione:\nSostegno all'adozione di tecnologie digitali avanzate e cybersecurity\nBeneficiari\nContenuto\nPossono accedere alle agevolazioni le\nPMI\ne le\nimprese a media capitalizzazione\n(mid-cap) che abbiano un processo produttivo attivo e una sede operativa (o unit\u00e0 locale) in\nPiemonte.\nNota per le mid-cap:\npossono presentare domanda esclusivamente per le progettualit\u00e0 \"green\" (digitalizzazione green o miglioramento della competitivit\u00e0 green).\nInvestimenti\nContenuto\nGli investimenti ammissibili nell'ambito del bando si articolano in due direttrici principali volte a trasformare il sistema produttivo piemontese.\n"
+    },
+    {
+      "evidence_id": "ev_f48f4a3a45adf3f766ef988f867f757ca820e2fcc9901bf4087cf31f1d85dc19",
+      "source_id": "s1",
+      "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+      "anchor": "text:1",
+      "start": 2715,
+      "end": 4066,
+      "quote": "Investimenti\nContenuto\nGli investimenti ammissibili nell'ambito del bando si articolano in due direttrici principali volte a trasformare il sistema produttivo piemontese.\nLa\nLinea a)\nsostiene la\ndigitalizzazione\nattraverso interventi in infrastrutture digitali, cybersecurity, sistemi integrati (come ERP, MES, CRM), commercio elettronico e tecnologie emergenti quali intelligenza artificiale, blockchain e robotica avanzata.\nEntrambe le linee includono una\ncomponente \"green\"\nspecificamente finalizzata alla protezione ambientale e alla decarbonizzazione, alla quale le imprese a media capitalizzazione (mid-cap) devono obbligatoriamente aderire per partecipare.\nLa\ndimensione dell'investimento\ndeve essere compresa tra un minimo di 50.000 \u20ac (per micro e piccole imprese), 100.000 \u20ac (per medie imprese) o 250.000 \u20ac (per le mid-cap) e un\nmassimo di 3.000.000 \u20ac\nLe\nspese ammissibili\ncomprendono macchinari e impianti (anche ricondizionati), hardware, software, licenze, veicoli puliti o a zero emissioni (esclusa categoria M1) e, come accessorio, pannelli fotovoltaici nel limite del 20%.\nTutti i progetti devono rispettare il principio\nDNSH\n(\"non arrecare danno significativo all'ambiente\"), contribuire alla Strategia regionale di sviluppo sostenibile e dimostrare l'\neffetto di incentivazione\n, ovvero essere presentati prima dell'avvio dei lavori.\n"
+    },
+    {
+      "evidence_id": "ev_88f93bebd2d7876fe8e807c178f81df35d9fdcfae833e57af315a7dc002f0969",
+      "source_id": "s1",
+      "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+      "anchor": "text:1",
+      "start": 3803,
+      "end": 5206,
+      "quote": "Tutti i progetti devono rispettare il principio\nDNSH\n(\"non arrecare danno significativo all'ambiente\"), contribuire alla Strategia regionale di sviluppo sostenibile e dimostrare l'\neffetto di incentivazione\n, ovvero essere presentati prima dell'avvio dei lavori.\nSintesi incentivo\nFinanziamento agevolato e contributo a fondo perduto\nIncentivo\nContenuto\nL'agevolazione copre fino al\n100% dei costi ammissibili\ned \u00e8 cos\u00ec composta:\nFinanziamento agevolato:\nCostituito per il\n70% da fondi regionali a tasso zero\ne per il\n30% da fondi bancari.\nContributo a fondo perduto (solo per le PMI):\nQuantificato in base alla dimensione d'impresa e alla tipologia di intervento, con possibili\npremialit\u00e0\n(es. rating di legalit\u00e0, certificazione parit\u00e0 di genere, rating ESG).\nIstruzioni e presentazione della domanda\nIstruzioni e presentazione della domanda\nContenuto\nLa procedura valutativa delle domande segue i principi dei bandi a sportello. Il soggetto proponente potr\u00e0 richiedere il supporto previsto dal Bando sia a valere sulla Linea a) sia\na valere sulla Linea b), presentando due domande distinte; le domande dovranno essere riferite a spese differenti.\nPer ciascuna Linea, lo stesso soggetto proponente pu\u00f2 presentare una sola domanda di agevolazione ad eccezione dei seguenti casi:\nle sedi o unit\u00e0 locali destinatarie del progetto di investimento sono collocate sia in area 107.3.c che fuori da tale area. "
+    },
+    {
+      "evidence_id": "ev_4b5fa10bdcc0737102e8b6741ad5b5f8a3be37cbb179a497070c820151255dfa",
+      "source_id": "s1",
+      "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+      "anchor": "text:1",
+      "start": 4952,
+      "end": 6350,
+      "quote": "Per ciascuna Linea, lo stesso soggetto proponente pu\u00f2 presentare una sola domanda di agevolazione ad eccezione dei seguenti casi:\nle sedi o unit\u00e0 locali destinatarie del progetto di investimento sono collocate sia in area 107.3.c che fuori da tale area. In tal caso, al fine di poter beneficiare delle maggiorazioni di intensit\u00e0 di aiuto previste dal Bando il soggetto proponente dovr\u00e0 presentare due domande di agevolazione distinte, una per le sedi o unit\u00e0 locali collocate in area 107.3.c e una per le sedi o unit\u00e0 locali collocate fuori dall\u2019area 107.3.c. Qualora il soggetto proponente presenti una sola domanda di agevolazione afferente a tutte le unit\u00e0 locali, sia incluse che escluse dalle aree 107.3.c, verr\u00e0 applicata l\u2019intensit\u00e0 di aiuto prevista per la tipologia di intervento e la dimensione d\u2019impresa, senza alcuna maggiorazione;\nil soggetto proponente ha gi\u00e0 presentato domanda sulla relativa Linea e la stessa \u00e8 stata respinta prima della concessione;\nil soggetto proponente ha presentato formale rinuncia alla domanda gi\u00e0 presentata.\nLe domande relative alla\nLinea A\npotranno essere presentate\na partire dalle ore 9:00 del giorno 13/10/2026\n, tramite accesso alla procedura informatizzata, compilando il modulo telematico reperibile all\u2019indirizzo:\nhttps://servizi.regione.piemonte.it/catalogo/bandi-pr-fesr-finanziamenti-domande\nI suddetti sportelli resteranno aperti\nsino alle h. "
+    }
+  ],
+  "available_closing_excerpt": {
+    "evidence_id": "ev_1f655c522d999a7731dc561ff282798ec29302860c1d402e1ec9e1537b623fa2",
+    "source_id": "s1",
+    "content_version": "816104ee3585aee744ab657e6e456972a468c34789c998c12ba44e3211757523",
+    "anchor": "text:1",
+    "start": 6003,
+    "end": 7308,
+    "quote": "Le domande relative alla\nLinea A\npotranno essere presentate\na partire dalle ore 9:00 del giorno 13/10/2026\n, tramite accesso alla procedura informatizzata, compilando il modulo telematico reperibile all\u2019indirizzo:\nhttps://servizi.regione.piemonte.it/catalogo/bandi-pr-fesr-finanziamenti-domande\nI suddetti sportelli resteranno aperti\nsino alle h. 12:00 del 29 ottobre 2028\nfatta salva la possibilit\u00e0 in capo a Finpiemonte s.p.a., in qualit\u00e0 di gestore dei suddetti strumenti finanziari combinati, di disporre eventuali sospensioni temporanee dei medesimi sportelli nel caso in cui la rispettiva dotazione finanziaria risulti temporaneamente esaurita o in fase di esaurimento; di tale eventuale sospensione anticipata verr\u00e0 data comunicazione attraverso il sito istituzionale della Regione Piemonte e attraverso quello di Finpiemonte s.p.a..\nGli\nallegati obbligatori, compresa la lettera attestante l\u2019avvenuta delibera bancaria redatta dalla Banca convenzionata con Finpiemonte,\nda allegare alla domanda sono quelli elencati al paragrafo 3.1 \"Come presentare domanda\" del Bando.\nAllegati\nBando e allegati\nAllegato 8 - Istruzioni per la redazione della relazione su adattamento climatico\nSchema relazione tecnica economica\nSchema relazione tecnica economica - compilabile\nNormativa\nNormativa\nAllegati\nDD n. "
+  }
+}

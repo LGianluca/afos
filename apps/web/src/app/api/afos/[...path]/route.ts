@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { attemptTimeoutMs, GENERATION_INTENT_HEADER } from "@/lib/api/attemptTimeout";
 import {
   AfosServerConfigurationError,
   getAfosApiBaseUrl,
@@ -438,6 +439,9 @@ async function proxy(request: NextRequest, path: string[]) {
 
   let upstream: Response;
   try {
+    // Transport hint only: API executes the persisted turn intent and its own limits.
+    // This header is never forwarded as an API capability/configuration override.
+    const research = request.headers.get(GENERATION_INTENT_HEADER) === "opportunity_research";
     const upstreamUrl = new URL(route, baseUrl);
     upstreamUrl.search = request.nextUrl.search;
     upstream = await fetch(upstreamUrl, {
@@ -445,7 +449,11 @@ async function proxy(request: NextRequest, path: string[]) {
       headers,
       body: bodyResult.body,
       cache: "no-store",
-      signal: route.endsWith("/attempts") ? AbortSignal.timeout(65000) : undefined,
+      signal: route.endsWith("/attempts")
+        ? AbortSignal.timeout(attemptTimeoutMs(research
+          ? process.env.AFOS_BFF_RESEARCH_ATTEMPT_TIMEOUT_SECONDS
+          : process.env.AFOS_BFF_ATTEMPT_TIMEOUT_SECONDS, research))
+        : undefined,
     });
   } catch {
     return errorResponse(

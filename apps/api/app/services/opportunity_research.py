@@ -11,14 +11,37 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from app.services.llm_provider import LLMMessage, LLMResult, ProviderFailure
+from app.services.llm_provider import LLMMessage, LLMResult, ProviderCancelled, ProviderFailure
 
 Text = Annotated[str, Field(min_length=1, max_length=1600)]
 URL = Annotated[str, Field(min_length=1, max_length=2048)]
 VERSION = "afos.opportunity-research/v0"
-PROMPT = "opportunity-research-v0.1"
+PROMPT = "opportunity-research-v0.2"
+
+# Only application-owned messages may become diagnostic codes. Never serialize
+# ValidationError input, context, arbitrary locations, or untrusted exception text.
+REPORT_ERRORS = {
+    "duplicate source": "duplicate_source",
+    "unsupported claim": "unsupported_claim",
+    "unread source": "unread_source",
+    "invented evidence": "evidence_not_literal",
+    "unverified temporal status": "unverified_temporal_status",
+    "conflict requires distinct temporal evidence": "conflict_evidence_not_distinct",
+    "report limit": "report_size_limit",
+    "invalid research text": "invalid_research_text",
+}
+
+
+def report_validation_code(error: ValidationError) -> str:
+    for item in error.errors(include_input=False, include_url=False):
+        cause = item.get("ctx", {}).get("error")
+        if isinstance(cause, ValueError):
+            code = REPORT_ERRORS.get(str(cause))
+            if code:
+                return code
+    return "report_schema_invalid"
 
 
 def validate_jsonb_text(value: object) -> None:
@@ -140,6 +163,7 @@ class ResearchReport(ResearchModel):
             raise ValueError("duplicate source")
         for opportunity in self.opportunities:
             temporal_official = False
+            temporal_evidence = set()
             for claim in opportunity.claims:
                 if claim.nature != "UNVERIFIED" and not claim.evidence:
                     raise ValueError("unsupported claim")
@@ -151,6 +175,8 @@ class ResearchReport(ResearchModel):
                         p.anchor == ref.anchor and ref.quote in p.text for p in source.passages
                     ):
                         raise ValueError("invented evidence")
+                    if claim.field == "temporal_status":
+                        temporal_evidence.add((ref.source_id, ref.anchor, ref.quote))
                     if (
                         claim.field == "temporal_status"
                         and source.official_basis
@@ -160,6 +186,9 @@ class ResearchReport(ResearchModel):
             if opportunity.temporal_status in {"OPEN", "OFFICIALLY_ANNOUNCED", "CLOSED"}:
                 if not temporal_official:
                     raise ValueError("unverified temporal status")
+            if opportunity.temporal_status == "CONFLICT" and len(temporal_evidence) < 2:
+                # Distinct valid references are necessary, not semantic proof of conflict.
+                raise ValueError("conflict requires distinct temporal evidence")
         if len(self.model_dump_json().encode()) > 131072:
             raise ValueError("report limit")
         return self
@@ -177,7 +206,7 @@ class ResearchLimits:
     source_seconds: int = 8
 
     def __post_init__(self):
-        maxima = (45, 3, 30, 5, 5_000_000, 20, 60000, 10)
+        maxima = (330, 3, 30, 5, 5_000_000, 20, 60000, 10)
         if any(
             type(v) is not int or not 1 <= v <= m
             for v, m in zip(self.__dict__.values(), maxima, strict=True)
@@ -206,13 +235,44 @@ MISSING = {
 }
 
 
+class WebDiscovery(Protocol):
+    async def discover(
+        self, profile: Profile, limits: ResearchLimits,
+    ) -> tuple[list[SearchHit], dict]:
+        ...
+
+
 class ResearchRunner:
     def __init__(self, provider: ResearchProvider, reader: SourceReader, limits: ResearchLimits):
         self.provider, self.reader, self.limits = provider, reader, limits
 
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
-        started = datetime.now(UTC)
         audit: list[dict] = []
+        try:
+            return await self._generate(messages, audit)
+        except ProviderFailure as error:
+            if error.audit:
+                audit.append(error.audit)
+            raise ProviderFailure(error.code, error.request_id, audit={"calls": audit}) from None
+        except asyncio.CancelledError as error:
+            if isinstance(error, ProviderCancelled):
+                audit.append(error.audit)
+            raise ProviderCancelled({"calls": audit}) from None
+        except TimeoutError as error:
+            if isinstance(error.__cause__, ProviderCancelled):
+                audit.append(error.__cause__.audit)
+            raise ProviderFailure("timeout", audit={"calls": audit}) from None
+        except (ValueError, TypeError):
+            raise ProviderFailure("invalid_output", audit={"calls": audit}) from None
+
+    async def _generate(self, messages: tuple[LLMMessage, ...], audit: list[dict]) -> LLMResult:
+        started = datetime.now(UTC)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.limits.timeout_seconds
+
+        def require_time(until=deadline):
+            if loop.time() >= until:
+                raise TimeoutError
         sources: list[Source] = []
         hits: list[SearchHit] = []
         opportunities: list[Opportunity] = []
@@ -222,16 +282,29 @@ class ResearchRunner:
             "Stati e pertinenza sono interpretazioni LLM da verificare sulle evidenze, "
             "non esiti del Rule Engine.",
         ]
-        async with asyncio.timeout(self.limits.timeout_seconds):
+        async with asyncio.timeout_at(deadline):
             profile, meta = await self.provider.profile(messages)
             audit.append(meta | {"phase": "profile"})
+            require_time()
             user_messages = {m.message_id: m.content for m in messages if m.role == "user"}
-            for fact in profile.facts:
-                if fact.quote not in user_messages.get(fact.message_id, ""):
-                    raise ProviderFailure("invalid_output")
+            for index, fact in enumerate(profile.facts):
+                validation_error = None
+                if fact.message_id not in user_messages:
+                    validation_error = "unknown_user_message"
+                elif fact.quote not in user_messages[fact.message_id]:
+                    validation_error = "quote_not_literal"
                 # Declared values must be literal, not a model's normalized guess.
-                if fact.nature == "USER_DECLARED" and fact.value not in fact.quote:
-                    raise ProviderFailure("invalid_output")
+                elif fact.nature == "USER_DECLARED" and fact.value not in fact.quote:
+                    validation_error = "declared_value_not_literal"
+                if validation_error:
+                    # Only fixed codes, bounded schema field and index; no fact text/quote.
+                    audit[-1].update(
+                        validation_stage="profile_provenance",
+                        validation_error_code=validation_error,
+                        validation_field=fact.field,
+                        validation_fact_index=index,
+                    )
+                    raise ProviderFailure("invalid_output", meta.get("request_id"))
             declared: dict[str, set[str]] = {}
             for fact in profile.facts:
                 if fact.nature == "USER_DECLARED":
@@ -242,21 +315,30 @@ class ResearchRunner:
             if not missing:
                 # Reserve time to persist a useful partial result before the chat deadline.
                 try:
-                    async with asyncio.timeout(
-                        max(
-                            1,
-                            self.limits.timeout_seconds
-                            - (datetime.now(UTC) - started).total_seconds()
-                            - 2,
-                        )
-                    ):
+                    phase_deadline = deadline - 2
+                    require_time(phase_deadline)
+                    async with asyncio.timeout_at(phase_deadline):
                         hits, meta = await self.provider.discover(profile, self.limits)
                         audit.append(meta | {"phase": "discovery"})
+                        require_time(phase_deadline)
                         hits = hits[: self.limits.results]
                         for hit in hits[: self.limits.sources]:
+                            require_time(phase_deadline)
+                            read_started = loop.time()
                             source = await self.reader.read(
                                 hit, f"s{len(sources) + 1}", self.limits
                             )
+                            # Bounded metadata survives a later report rejection. No
+                            # URL/query/title/quote or source text enters this audit.
+                            audit.append({
+                                "phase": "source_acquisition",
+                                "source_index": len(sources),
+                                "duration_ms": int((loop.time() - read_started) * 1000),
+                                "source_status": source.status,
+                                "http_status": source.http_status,
+                                "text_characters": sum(len(p.text) for p in source.passages),
+                            })
+                            require_time(phase_deadline)
                             remaining = self.limits.text_characters - sum(
                                 len(p.text) for s in sources for p in s.passages
                             )
@@ -275,18 +357,46 @@ class ResearchRunner:
                                     }
                                 )
                             sources.append(source)
+                            audit[-1]["retained_text_characters"] = sum(
+                                len(p.text) for p in source.passages
+                            )
                         readable = [s for s in sources if s.passages]
                         if hits and not readable:
                             raise ProviderFailure("incomplete_output")
                         if readable:
+                            require_time(phase_deadline)
                             comparison, meta = await self.provider.compare(profile, sources)
                             audit.append(meta | {"phase": "comparison"})
+                            require_time(phase_deadline)
                             opportunities = comparison.opportunities
+                            if meta.get("research_as_of"):
+                                limitations.append(
+                                    "Data di riferimento del confronto: " + meta["research_as_of"]
+                                )
+                            if meta.get("semantic_incomplete"):
+                                status = "PARTIAL"
+                                limitations.append(
+                                    "Requisiti dei beneficiari non verificati integralmente."
+                                )
+                            if meta.get("catalog_omitted", 0):
+                                status = "PARTIAL"
+                                limitations.append(
+                                    "Catalogo evidenze incompleto: alcuni estratti non sono "
+                                    "rappresentabili entro i limiti di contesto/payload."
+                                )
                 except (TimeoutError, ProviderFailure) as error:
+                    failure_audit = (
+                        error.audit if isinstance(error, ProviderFailure) else
+                        error.__cause__.audit if isinstance(error.__cause__, ProviderCancelled)
+                        else None
+                    )
                     if not any(s.passages for s in sources):
                         raise ProviderFailure(
-                            "timeout" if isinstance(error, TimeoutError) else error.code
+                            "timeout" if isinstance(error, TimeoutError) else error.code,
+                            audit=failure_audit,
                         ) from None
+                    if failure_audit:
+                        audit.append(failure_audit)
                     status = "PARTIAL"
                     limitations.append(
                         "Confronto non completato: sono disponibili solo le fonti acquisite."
@@ -298,18 +408,29 @@ class ResearchRunner:
                         "Nessun risultato nelle fonti consultate: "
                         "non prova l’assenza di opportunità."
                     )
-        report = ResearchReport(
-            status=status,
-            profile=profile,
-            profile_hash=sha256(profile.model_dump_json().encode()).hexdigest(),
-            started_at=started,
-            finished_at=datetime.now(UTC),
-            missing_information=missing,
-            hits=hits,
-            sources=sources,
-            opportunities=opportunities,
-            limitations=limitations,
-        )
+        require_time()
+        validation_started = loop.time()
+        try:
+            report = ResearchReport(
+                status=status,
+                profile=profile,
+                profile_hash=sha256(profile.model_dump_json().encode()).hexdigest(),
+                started_at=started,
+                finished_at=datetime.now(UTC),
+                missing_information=missing,
+                hits=hits,
+                sources=sources,
+                opportunities=opportunities,
+                limitations=limitations,
+            )
+        except ValidationError as error:
+            audit.append({
+                "phase": "report_validation",
+                "validation_error_code": report_validation_code(error),
+                "duration_ms": int((loop.time() - validation_started) * 1000),
+                "http_requests": 0,
+            })
+            raise ProviderFailure("invalid_output") from None
         content = (
             (
                 "Per cercare opportunità pertinenti, servono queste informazioni:\n"
@@ -325,9 +446,11 @@ class ResearchRunner:
                 )
             )
         )
+        require_time()
         return LLMResult(
             content,
             self.provider.model,
+            provider_audit={"calls": audit},
             research_report=json.loads(report.model_dump_json()),
             research_audit={
                 "prompt_version": PROMPT,

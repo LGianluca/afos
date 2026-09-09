@@ -1,4 +1,5 @@
 import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport } from "@/lib/types/api/conversations.types";
+import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
   LoginResponse,
@@ -142,7 +143,7 @@ export const afosApi = {
     turns: (o: string, w: string, c: string, cursor?: string) => request<TurnList>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
     send: (o: string, w: string, c: string, key: string, content: string, intent: "conversation" | "opportunity_research" = "conversation") => post<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns`, { idempotency_key: key, content, intent }),
     report: (o: string, w: string, c: string, t: string) => request<ResearchReport>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns/${t}/report`),
-    generate: (o: string, w: string, c: string, t: string, key: string) => request<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns/${t}/attempts`, { method: "POST", body: JSON.stringify({ idempotency_key: key }), signal: AbortSignal.timeout(70000) }),
+    generate: (o: string, w: string, c: string, t: string, key: string, intent = "conversation") => request<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns/${t}/attempts`, { method: "POST", headers: { [GENERATION_INTENT_HEADER]: intent }, body: JSON.stringify({ idempotency_key: key }), signal: AbortSignal.timeout(browserAttemptTimeoutMs(intent)) }),
   },
   health: () => request<HealthResponse>("/health"),
   auth: {

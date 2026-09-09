@@ -70,6 +70,7 @@ def create_app(
     governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
     deployment_environ: Mapping[str, str] | None = None,
     llm_environ: Mapping[str, str] | None = None,
+    smoke_budget=None,
 ) -> FastAPI:
     """Assemble the app, version-owned routers, dependencies, and metadata."""
     if database_runtime_factory is None:
@@ -193,23 +194,34 @@ def create_app(
                             conversation_service = None
                     orchestrator = None
                     if conversation_service is not None:
-                        from app.api.lib.llm_config import llm_settings_from_env
+                        from app.api.lib.llm_config import (
+                            llm_provider_from_env,
+                            llm_settings_from_env,
+                        )
                         from app.api.lib.research_config import research_from_env
                         from app.services.conversation_orchestrator import ConversationOrchestrator
 
                         llm_environment = os.environ if llm_environ is None else llm_environ
                         llm_settings = llm_settings_from_env(llm_environment)
-                        provider = None
-                        if llm_settings is not None:
-                            from app.adapters.openai_llm import OpenAILLMProvider
+                        from app.adapters.openrouter import smoke_budget_from_env
 
-                            provider = OpenAILLMProvider(
-                                llm_environment["OPENAI_API_KEY"], llm_settings
-                            )
-                        research_runner, research_settings = research_from_env(llm_environment)
+                        openrouter_budget = smoke_budget if smoke_budget is not None else (
+                            smoke_budget_from_env(llm_environment)
+                            if "openrouter" in {
+                                llm_environment.get("AFOS_LLM_PROVIDER", "").strip(),
+                                llm_environment.get("AFOS_RESEARCH_PROVIDER", "").strip(),
+                            } else None
+                        )
+                        provider = llm_provider_from_env(
+                            llm_environment, llm_settings, openrouter_budget=openrouter_budget,
+                        )
+                        research_runner, research_settings = research_from_env(
+                            llm_environment, openrouter_budget=openrouter_budget,
+                        )
                         orchestrator = ConversationOrchestrator(
                             conversation_service, provider, llm_settings,
                             research_runner, research_settings,
+                            budget=openrouter_budget,
                         )
                     conversation_runtime = ApplicationConversationRuntime(
                         service, conversation_service, orchestrator
@@ -365,7 +377,9 @@ def _configured_registry_path(source: Mapping[str, str], variable: str) -> Path 
         raise RegistryAdapterError(RegistryAdapterErrorCode.PATH_INVALID) from None
 
 
-def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
+def create_configured_app(
+    environ: Mapping[str, str] | None = None, *, smoke_budget=None,
+) -> FastAPI:
     source = os.environ if environ is None else environ
     registry_path = _configured_registry_path(source, REGISTRY_PATH_ENVIRONMENT_VARIABLE)
     governed_registry_path = _configured_registry_path(
@@ -402,6 +416,7 @@ def create_configured_app(environ: Mapping[str, str] | None = None) -> FastAPI:
         database_environ=environ,
         deployment_environ=environ,
         llm_environ=environ,
+        smoke_budget=smoke_budget,
     )
 
 

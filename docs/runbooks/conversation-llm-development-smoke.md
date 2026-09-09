@@ -5,7 +5,7 @@ Nessuna validazione alpha LLM sul VPS. Questa procedura non autorizza deploy.
 
 1. Usare un database PostgreSQL e un ambiente API/web di sviluppo dedicati,
    senza dati cliente, separati da produzione. Applicare Alembic fino a
-   `20260907_0010` (include la slice ricerca). Seguire il setup locale del README e di `infra/.env.example`:
+   `20260907_0011` (include la slice ricerca). Seguire il setup locale del README e di `infra/.env.example`:
    i file di segreti devono stare fuori Git. Creare l'utente sintetico e il suo
    tenant con il bootstrap amministrativo esistente; non inserire sessioni nel DB.
 2. Iniettare solo nel processo API `AFOS_LLM_PROVIDER=openai`, `AFOS_LLM_MODEL`
@@ -55,7 +55,7 @@ python -m uvicorn app.main:create_configured_app --factory
 ```
 
 La migrazione richiede `AFOS_DATABASE_URL_FILE` (o URL iniettato dal gestore sicuro)
-e `AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0010`.
+e `AFOS_EXPECTED_ALEMBIC_REVISION=20260907_0011`.
 Il bootstrap richiede `AFOS_BOOTSTRAP_ADMIN_EMAIL`, `AFOS_BOOTSTRAP_ADMIN_DISPLAY_NAME`,
 `AFOS_BOOTSTRAP_ADMIN_PASSWORD_FILE`, `AFOS_BOOTSTRAP_ORGANIZATION_NAME`,
 `AFOS_BOOTSTRAP_WORKSPACE_NAME`. Usare un file password esterno protetto e un account

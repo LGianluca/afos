@@ -15,7 +15,10 @@ export type TurnRead = {
   attempt_count: number; error_code: string | null;
 };
 export type Page<T> = { items: T[]; next_cursor: string | null };
-export type TurnList = Page<TurnRead> & { generation_available: boolean; research_available: boolean };
+export type TurnList = Page<TurnRead> & {
+  generation_available: boolean; research_available: boolean;
+  generation_blocked_by_budget?: boolean; research_blocked_by_budget?: boolean;
+};
 
 export type ResearchReport = {
   schema_version: "afos.opportunity-research/v0";

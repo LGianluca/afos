@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:bff": "node tests/test-bff.mjs",
-    "test:mutations": "node --experimental-strip-types tests/test-mutation-errors.mjs",
+    "test:mutations": "node --experimental-strip-types tests/test-mutation-errors.mjs && node --experimental-strip-types tests/test-attempt-timeout.mjs",
     "test:conversations": "node tests/test-conversations.mjs"
   },
   "dependencies": {
