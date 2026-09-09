@@ -6,6 +6,58 @@ operativi precedenti, incluso il commento di chiusura dell'8 settembre.
 pronta al merge.** Restano revisione umana e valutazione dei limiti sotto.
 Nessun nuovo invio, retry o grant previsto. Servizi locali lasciati attivi.
 
+## Correzioni della revisione finale, 9 settembre 2026
+
+Questa sezione aggiorna lo stato della consegna; le sezioni successive conservano
+le evidenze storiche della prova. Base remota main e3c626051c85250d1c1ad2d16a9c87b0510c6664,
+head iniziale a619cc3ea14c7a522953cf5a27daf99f1bc54005 identica al remoto, worktree
+pulito prima degli edit. La nuova consegna **non e solo documentale**:
+
+- Correzione codice/test `ea19efdf7bc8647fc671c30d5168cbe20fd3a827`:
+  context_limit durante la costruzione del contesto viene persistito nella claim
+  autorizzata come FAILED, senza creare attempt o prenotare budget. Il catch e
+  limitato a ProviderFailure/context_limit; gli altri errori si propagano.
+  Autorizzazione, idempotenza, limite dei tentativi e finalizzazione provider
+  restano invariati. Nessun cambiamento a migrazioni, prompt, fonti o default.
+- Riproduzione HTTP prima della correzione: configurazione context_characters=8000,
+  domanda valida di 8000 caratteri e precedente report PARTIAL nella stessa
+  conversazione producevano 500/INTERNAL_ERROR. L'eccezione sfuggiva al try della
+  generazione perche sollevata nella claim, lasciando il turno PENDING.
+- Regressione HTTP mirata
+  test_full_saved_context_http_preflight_and_manual_retry: **1 passed in 2.78 s**,
+  PostgreSQL isolato afos_pr74_context_20260909, tutti i provider/reader simulati.
+  Primo tentativo, replay della chiave e retry con chiave distinta restituiscono
+  200/FAILED/context_limit, contatore zero, nessuna riga attempt, nessuna consume
+  o richiesta provider. Rilettura HTTP coerente; messaggi/report immutati.
+  Solo nel test, contesto aumentato a 24000: retry sul medesimo turno riuscito,
+  un attempt e una chiamata simulata, una sola assistant aggiunta, reload stabile.
+  Durante la costruzione del test corretti il confronto degli istanti UTC/Rome
+  e la chiave sintetica attesa dal mock; nessuna modifica applicativa per essi.
+- Ruff sui due file Python modificati passato. Nessuna full suite o ripetizione
+  dei quattro test CI precedenti. Nessuna connessione al DB della prova manuale.
+- Runbook reso autosufficiente per la ripresa: parametri pubblici della chat a
+  2000, routing StreamLake, timeout 100/110/125 e BFF 140, comando launcher con
+  --ledger/--epoch e lock esistenti. Placeholder privati, nessun segreto.
+  Parametri verificati offline con configuration() e llm_settings_from_env();
+  blocchi PowerShell analizzati sintatticamente senza eseguirli. Ripresa a saldo
+  zero distinta dalla disponibilita delle tre chiamate della prova storica.
+- Descrizione PR corretta sull'intero diff: migration 20260907_0011 aggiunge
+  provider_audit JSONB nullable al tentativo esistente, vincolo oggetto/65536 byte,
+  downgrade rifiutato se esistono audit. Nessuna modifica alla migrazione.
+- Servizi della sessione live **non riavviati ne aggiornati**: codice applicativo
+  caricato della prova 10ec674, config privata 2000 token. Il nuovo codice
+  pubblicato non e stato applicato a quella sessione. Saldo storico verificato
+  0 OR / 0 Exa / 0 ricerche; nessun grant, inferenza o modifica dei dati live qui.
+- Limiti semantici, 30% sulla somma consulenza+formazione e Markdown testuale
+  sotto restano aperti all'accettazione umana, senza correzioni delle risposte.
+
+La CI storica a619cc3 era stata osservata una volta nella revisione precedente:
+run 34339916509 in_progress, web SUCCESS e API in_progress. Non riletta.
+La CI della nuova head sara letta una sola volta dopo l'ultimo push; SHA/run/stato
+osservato nella consegna finale. Non attribuire il verde di 9437c880 alla nuova
+correzione. Restano CI completa verde sull'HEAD, revisione delle correzioni,
+decisione umana sui limiti e autorizzazione distinta prima del merge.
+
 ## Versioni, correzione CI e pubblicazione documentale
 
 - Worktree: `C:/Users/lammi/Desktop/Projects/YepaResearch/afos-opportunity-research-v0/artifacts/pr74-provider-diagnostics`.
