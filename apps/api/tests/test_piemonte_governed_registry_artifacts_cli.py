@@ -33,6 +33,7 @@ from app.models.case_intake import (
     ExpectedCaseFact,
     PreEligibilityCaseSnapshot,
 )
+from app.models.release_governance import PublicationReleaseOutcomeV1
 from app.models.release_registry import RulePackReleaseActivationStatus
 from app.models.rules import EvaluationContext, PredicateApplicability
 from app.rule_packs.case_intake_hashes import (
@@ -126,12 +127,37 @@ def _release_directory(root: Path, approval: Path, chain: dict[str, object]):
     return outcome
 
 
-@pytest.fixture
-def governed_inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    approval = tmp_path / "approval-TEST"
+@pytest.fixture(scope="module")
+def _governed_files(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[tuple[tuple[str, bytes], ...], tuple[tuple[str, bytes], ...], bytes]:
+    # Keep only immutable nominal inputs. Registry replay and assertions remain
+    # per test; alternate chains still use the uncached builders directly.
+    root = tmp_path_factory.mktemp("governed-seed")
+    approval = root / "approval-TEST"
     chain = release_fixture._approval_directory(approval)
-    release = tmp_path / "release-TEST"
+    release = root / "release-TEST"
     outcome = _release_directory(release, approval, chain)
+    return (
+        release_fixture._snapshot_files(approval),
+        release_fixture._snapshot_files(release),
+        _canonical(outcome),
+    )
+
+
+@pytest.fixture
+def governed_inputs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    _governed_files: tuple[tuple[tuple[str, bytes], ...], tuple[tuple[str, bytes], ...], bytes],
+):
+    approval_files, release_files, outcome_json = _governed_files
+    approval = tmp_path / "approval-TEST"
+    release = tmp_path / "release-TEST"
+    release_fixture._restore_files(approval, approval_files)
+    release_fixture._restore_files(release, release_files)
+    # Rehydrate a new model graph, never share mutable model instances.
+    outcome = PublicationReleaseOutcomeV1.model_validate_json(outcome_json)
     assert outcome.rule_pack_release is not None
     assert outcome.executable_rule_pack is not None
     monkeypatch.setattr(cli, "EXPECTED_RELEASE_ID", TEST_RELEASE_ID)
@@ -934,3 +960,37 @@ def test_v0_registry_is_rejected_by_governed_loader(tmp_path) -> None:
     path.write_bytes(b'{"schema_version":"afos.rule-pack-release-registry/v0"}')
     with pytest.raises(RegistryAdapterError):
         load_governed_release_registry_json_file(path)
+
+
+def test_governed_fixture_bytes_match_fresh_builder_and_isolate_mutations(
+    tmp_path, _governed_files
+) -> None:
+    approval_files, release_files, outcome_json = _governed_files
+    fresh_approval, fresh_release = tmp_path / "fresh-approval", tmp_path / "fresh-release"
+    chain = release_fixture._approval_directory(fresh_approval)
+    fresh_outcome = _release_directory(fresh_release, fresh_approval, chain)
+    assert release_fixture._snapshot_files(fresh_approval) == approval_files
+    assert release_fixture._snapshot_files(fresh_release) == release_files
+    assert _canonical(fresh_outcome) == outcome_json
+
+    first_parent, second_parent = tmp_path / "first", tmp_path / "second"
+    first_parent.mkdir()
+    second_parent.mkdir()
+    with pytest.MonkeyPatch.context() as patch:
+        first = governed_inputs.__wrapped__(first_parent, patch, _governed_files)
+    assert first[2].rule_pack_release is not None
+    # Even mutation bypassing a frozen model must not contaminate the next input.
+    first[2].rule_pack_release.__dict__["release_id"] = "HOSTILE.MUTATION"
+    (first[0] / approval_files[0][0]).write_bytes(b"hostile")
+    (first[1] / "SHA256SUMS.txt").unlink()
+    with pytest.MonkeyPatch.context() as patch:
+        second = governed_inputs.__wrapped__(second_parent, patch, _governed_files)
+
+    assert not (first[0] / approval_files[0][0]).samefile(second[0] / approval_files[0][0])
+    assert not (first[1] / release_files[0][0]).samefile(second[1] / release_files[0][0])
+    assert release_fixture._snapshot_files(second[0]) == approval_files
+    assert release_fixture._snapshot_files(second[1]) == release_files
+    assert second[2] is not first[2]
+    assert second[2].rule_pack_release is not first[2].rule_pack_release
+    assert second[2].executable_rule_pack is not first[2].executable_rule_pack
+    assert _canonical(second[2]) == outcome_json == _canonical(fresh_outcome)

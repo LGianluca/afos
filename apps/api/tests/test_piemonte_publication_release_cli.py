@@ -253,10 +253,29 @@ def _approval_directory(root: Path) -> dict[str, object]:
     }
 
 
-@pytest.fixture
-def approval_dir(tmp_path: Path) -> Path:
-    root = tmp_path / "approval-001"
+def _snapshot_files(root: Path) -> tuple[tuple[str, bytes], ...]:
+    return tuple((path.name, path.read_bytes()) for path in sorted(root.iterdir()))
+
+
+def _restore_files(root: Path, files: tuple[tuple[str, bytes], ...]) -> None:
+    root.mkdir()
+    for name, payload in files:
+        (root / name).write_bytes(payload)
+
+
+@pytest.fixture(scope="module")
+def _approval_files(tmp_path_factory: pytest.TempPathFactory) -> tuple[tuple[str, bytes], ...]:
+    # Only the fixed nominal input is reused, as immutable bytes. Direct builder
+    # calls in tests still recompute changed metadata, hostile chains and oracles.
+    root = tmp_path_factory.mktemp("approval-seed") / "approval-001"
     _approval_directory(root)
+    return _snapshot_files(root)
+
+
+@pytest.fixture
+def approval_dir(tmp_path: Path, _approval_files: tuple[tuple[str, bytes], ...]) -> Path:
+    root = tmp_path / "approval-001"
+    _restore_files(root, _approval_files)
     return root
 
 
@@ -1035,3 +1054,26 @@ def test_rule_pack_and_approval_inputs_remain_byte_for_byte_unchanged(
     assert approval_after == approval_before
     assert pack_after == pack_before
     assert tuple(sorted(pack_before)) == tuple(sorted(pack_before, key=lambda value: value))
+
+
+def test_approval_fixture_bytes_match_fresh_builder_and_isolate_mutations(
+    tmp_path, _approval_files
+) -> None:
+    fresh = tmp_path / "fresh"
+    _approval_directory(fresh)
+    assert _snapshot_files(fresh) == _approval_files
+
+    first_parent, second_parent = tmp_path / "first", tmp_path / "second"
+    first_parent.mkdir()
+    second_parent.mkdir()
+    first = approval_dir.__wrapped__(first_parent, _approval_files)
+    name, payload = _approval_files[0]
+    (first / name).write_bytes(b"hostile")
+    (first / "SHA256SUMS.txt").unlink()
+    second = approval_dir.__wrapped__(second_parent, _approval_files)
+
+    assert first != second
+    assert not (first / name).samefile(second / name)
+    assert (first / name).read_bytes() == b"hostile"
+    assert (second / name).read_bytes() == payload
+    assert _snapshot_files(second) == _approval_files == _snapshot_files(fresh)
