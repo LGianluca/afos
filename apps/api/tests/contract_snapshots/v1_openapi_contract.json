@@ -12437,6 +12437,33 @@
           ],
           "title": "Intent",
           "type": "string"
+        },
+        "research_opportunity_index": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Research Opportunity Index"
+        },
+        "research_report_turn_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Research Report Turn Id"
         }
       },
       "required": [
@@ -16160,6 +16187,31 @@
           "default": false,
           "title": "Report Available",
           "type": "boolean"
+        },
+        "research_opportunity_index": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Research Opportunity Index"
+        },
+        "research_report_turn_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Research Report Turn Id"
         },
         "status": {
           "enum": [

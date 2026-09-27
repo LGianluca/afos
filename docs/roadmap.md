@@ -12,13 +12,13 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | Conversation LLM Slice v0 | Integrata, #72 | Turni, tentativi e risposte persistenti |
 | Ricerca documentata opportunità v0 | Integrata, #73 | Profilo, discovery, acquisizione HTML/PDF e report riapribile |
 | OpenRouter e approfondimento delle fonti | Integrato, #74 | Discovery Exa diretta, riuso dell'ultimo report, audit e blocco budget |
-| Leggibilità della chat | In sviluppo sul branch `feat/conversation-readability-v1` | Markdown, tabelle, elenchi e navigazione degli estratti citati |
-| Approfondimento del bando selezionato | Proposto, da progettare | Scelta del report/opportunità e priorità alle fonti pertinenti |
+| Leggibilità della chat | PR #75 aperta, CI fallita prima degli step | Markdown, tabelle, elenchi e navigazione degli estratti citati |
+| Approfondimento del bando selezionato | Implementato su `feat/research-focus-v1`, senza test/CI né PR | Scelta persistita del report/opportunità e priorità alle evidenze collegate |
 | Risposte ancorate alle evidenze | Proposto, da progettare | Requisiti, date e importi strutturati e collegati agli estratti |
 | Collegamento al Rule Engine | Successivo | Dati confermati dall'utente e Rule Pack approvati/versionati |
 | Dossier dalla conversazione | Successivo | Artefatto collegato a progetto, conversazione e snapshot autoritativo |
 
-Il [checkpoint corrente](agent/checkpoint-conversation-readability-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-research-focus-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -27,7 +27,8 @@ assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 La ricerca assistita conserva fonti, estratti, profilo e provenienza; non produce
 esiti di ammissibilità. PASS/FAIL/UNKNOWN/NOT_APPLICABLE/CONFLICT restano esiti del
 core deterministico. Il dossier esterno richiede revisione e rilascio umano.
-La chat usa soltanto l'ultimo report precedente e passaggi entro il limite di
+La chat in main usa l'ultimo report precedente. Il candidato consente anche la
+scelta esplicita di un report/bando della stessa conversazione, entro i limiti di
 contesto. Il rendering non acquisisce fonti né cambia risposte o report salvati.
 I limiti semantici osservati nella prova #74 restano aperti.
 
@@ -37,12 +38,13 @@ La configurazione dei provider e le credenziali restano esterne al repository.
 
 ## Flusso di sviluppo
 
-Per indicazione dell'utente, sviluppo a blocchi senza esecuzioni continue delle
-suite API/web. Per il blocco di leggibilità: controllo TypeScript e verifica
-mirata del renderer; nessuna full suite, build, inferenza o prova live locale.
-Aprire la PR quando il diff è consolidato. La CI automatica esistente resta il
-gate sul candidato: parte su PR verso main e push a main; nessun rilancio manuale
-o duplicazione locale delle suite. Dichiarare le verifiche non eseguite.
+Indicazione corrente dell'utente: proseguire senza avviare test locali, lint,
+typecheck, build o CI. I controlli già eseguiti sul blocco di leggibilità sono
+storici e non si estendono ai nuovi candidati. Conservare i blocchi successivi
+su branch senza PR aperte: il workflow parte su PR verso main e push a main.
+Non aprire PR né aggiornare la #75 per evitare nuove esecuzioni; nessun rilancio
+manuale. La causa ipotizzata per il fallimento della CI #75 è la quota esaurita,
+non confermata. Dichiarare verifiche mancanti e migrazioni non applicate.
 
 PR #70 segue un percorso indipendente. Il branch `feat/opportunity-research-v0`
 conserva un commit documentale post-merge, `585e886`, da consultare se si recupera

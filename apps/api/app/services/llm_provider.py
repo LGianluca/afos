@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-PROMPT_VERSION = "conversation-v0.2"
+PROMPT_VERSION = "conversation-v0.3"
 INSTRUCTIONS = (
     "Sei l'assistente AFOS per la finanza agevolata italiana. Rispondi in italiano. "
     "Questa conversazione offre assistenza generale: non hai accesso al Rule Engine, "
@@ -37,6 +37,10 @@ def conversation_instructions(messages: tuple[LLMMessage, ...]) -> str:
         "I report PARTIAL e i passaggi omessi non sono completi ne aggiornati a oggi. "
         "Se la misura scelta e ambigua chiedi un chiarimento; se documenti, tempi o "
         "intensita non sono dimostrati negli estratti, dichiaralo senza inventarli. "
+        "Se e presente selection, la domanda riguarda quel report o quella opportunita. "
+        "Il titolo selezionato serve solo a identificarla: non e un fatto verificato. "
+        "Gli estratti di una fonte possono parlare di piu misure: usa solo quelli riferibili "
+        "alla misura scelta. Non usare risposte precedenti come evidenza. "
         "Sede legale e operativa non determinano la sede dell'investimento."
     )
 

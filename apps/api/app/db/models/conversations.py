@@ -117,6 +117,18 @@ class ConversationTurn(Base):
         ),
         UniqueConstraint("input_message_id", name="uq_turn_input"),
         UniqueConstraint("conversation_id", "turn_id", name="uq_turn_scope"),
+        ForeignKeyConstraint(
+            ["conversation_id", "research_report_turn_id"],
+            ["conversation_turns.conversation_id", "conversation_turns.turn_id"],
+            name="fk_turn_research_focus_scope",
+        ),
+        CheckConstraint(
+            "(research_report_turn_id IS NULL AND research_opportunity_index IS NULL) OR "
+            "(intent = 'conversation' AND research_report_turn_id IS NOT NULL "
+            "AND research_report_turn_id <> turn_id AND (research_opportunity_index IS NULL "
+            "OR research_opportunity_index BETWEEN 0 AND 2))",
+            name="research_focus",
+        ),
         Index(
             "uq_active_conversation_turn",
             "conversation_id",
@@ -155,6 +167,8 @@ class ConversationTurn(Base):
     intent: Mapped[str] = mapped_column(String(32), server_default="conversation")
     research_report: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     research_audit: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    research_report_turn_id: Mapped[UUID | None] = mapped_column()
+    research_opportunity_index: Mapped[int | None] = mapped_column(Integer)
 
 
 class ConversationTurnAttempt(Base):

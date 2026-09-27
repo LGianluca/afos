@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { afosApi, AfosHttpError, toMutationErrorState, type MutationErrorState } from "@/lib/api/afosApiClient";
 import { createMutationController } from "@/lib/api/mutationController";
 import { MutationAlert } from "@/lib/components/mutationAlert/mutationAlert";
-import type { ConversationRead, MessageRead, Page, TurnList, TurnRead } from "@/lib/types/api/conversations.types";
+import type { ConversationRead, MessageRead, Page, ResearchFocus, TurnList, TurnRead } from "@/lib/types/api/conversations.types";
 import { copy } from "@/lib/i18n";
 import styles from "./conversationWorkspace.module.scss";
-import { ResearchArtifact } from "./researchReport";
+import { ResearchArtifact, ResearchFocusSummary } from "./researchReport";
 import { MessageContent } from "./messageContent";
 
 type Scope = { organizationId: string; workspaceId: string };
@@ -65,11 +65,19 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const [turns, setTurns] = useState(initialTurns);
   const [draft, setDraft] = useState("");
   const [intent, setIntent] = useState<"conversation" | "opportunity_research">(initialTurns.items[0]?.intent ?? "conversation");
+  const [researchFocus, setResearchFocus] = useState<ResearchFocus | null>(() => {
+    const previous = initialTurns.items[0];
+    return previous?.research_report_turn_id ? {
+      research_report_turn_id: previous.research_report_turn_id,
+      research_opportunity_index: previous.research_opportunity_index ?? null,
+    } : null;
+  });
+  const composer = useRef<HTMLTextAreaElement>(null);
   const [phase, setPhase] = useState<"idle" | "sending" | "generating">("idle");
   const [cooldownNow, setCooldownNow] = useState<number | null>(null);
   const [error, setError] = useState<MutationErrorState | null>(null);
   const busy = useRef(false);
-  const pending = useRef<{ key: string; content: string; intent: typeof intent } | null>(null);
+  const pending = useRef<{ key: string; content: string; intent: typeof intent; focus: ResearchFocus | null } | null>(null);
   const latest = turns.items[0];
   const hasSavedReport = turns.items.some(t => t.report_available);
   const budgetBlocked = intent === "opportunity_research"
@@ -120,9 +128,10 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
     event.preventDefault();
     if (busy.current || !draft.trim() || (active && !pending.current)) return;
     busy.current = true; setPhase("sending"); setError(null);
-    pending.current ??= { key: crypto.randomUUID(), content: draft, intent };
+    pending.current ??= { key: crypto.randomUUID(), content: draft, intent, focus: intent === "conversation" ? researchFocus : null };
     try {
-      const turn = await afosApi.conversations.send(...scope, pending.current.key, pending.current.content, pending.current.intent);
+      const turn = await afosApi.conversations.send(...scope, pending.current.key, pending.current.content, pending.current.intent, pending.current.focus);
+      if (turn.intent === "opportunity_research") setResearchFocus(null);
       pending.current = null; setDraft("");
       await refresh();
       await generate(turn);
@@ -166,7 +175,12 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
     </div>
     {turns.items.filter(t => t.report_available).slice().reverse().map(t => <div key={t.turn_id}>
       <p>Report del messaggio inviato il {new Date(t.created_at).toLocaleString("it-IT")}</p>
-      <ResearchArtifact scope={scope} turnId={t.turn_id} />
+      <ResearchArtifact scope={scope} turnId={t.turn_id}
+        selectionDisabled={phase !== "idle" || Boolean(active) || Boolean(pending.current)}
+        onSelect={focus => {
+          setResearchFocus(focus); setIntent("conversation");
+          composer.current?.focus();
+        }} />
     </div>)}
     {turns.next_cursor && <button disabled={phase !== "idle"} onClick={async () => {
       try {
@@ -206,10 +220,19 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
         <option value="opportunity_research">Cerca bandi e opportunità</option>
       </select>
       {intent === "opportunity_research" && <p>Descrivi azienda e investimento. Riutilizzo le informazioni della conversazione e chiedo solo quelle necessarie. Ogni invio avvia una nuova ricerca.</p>}
-      {hasSavedReport && intent === "opportunity_research" && <p>Per approfondire un bando del report, seleziona “Conversazione · approfondisci le fonti salvate”.</p>}
-      {hasSavedReport && intent === "conversation" && <p>La risposta usa i messaggi e gli estratti dell’ultimo report salvato, entro i limiti di contesto. Indica il titolo del bando. Nessuna nuova ricerca o lettura di allegati: le informazioni mancanti saranno dichiarate.</p>}
+      {hasSavedReport && intent === "opportunity_research" && <p>Per approfondire un risultato salvato, usa “Approfondisci questo report” o “Approfondisci questo bando” nel report.</p>}
+      {intent === "conversation" && researchFocus && <div className={styles.researchFocus} aria-live="polite">
+        <ResearchFocusSummary key={researchFocus.research_report_turn_id} scope={scope} focus={researchFocus} />
+        <button type="button" disabled={phase !== "idle" || Boolean(active) || Boolean(pending.current)}
+          onClick={() => setResearchFocus(null)}>Usa l’ultimo report</button>
+      </div>}
+      {(hasSavedReport || researchFocus) && intent === "conversation" && <p>
+        {researchFocus ? "La risposta usa il contesto selezionato e dà priorità agli estratti collegati al bando, quando indicato. "
+          : "La risposta usa gli estratti dell’ultimo report salvato. Puoi scegliere un report o un bando da approfondire con i pulsanti nel report. "}
+        Il contesto può includere solo parte degli estratti salvati. Nessuna nuova ricerca o lettura di allegati: le informazioni mancanti saranno dichiarate.
+      </p>}
       <label htmlFor="conversation-message">Messaggio</label>
-      <textarea id="conversation-message" value={draft} maxLength={8000} rows={4} required
+      <textarea ref={composer} id="conversation-message" value={draft} maxLength={8000} rows={4} required
         disabled={phase !== "idle" || Boolean(pending.current)} onChange={(e) => setDraft(e.target.value)} />
       <button type="submit" disabled={phase !== "idle" || !draft.trim() || (Boolean(active) && !pending.current) || !available}>
         {pending.current ? copy.conversation.retrySend : copy.conversation.send}

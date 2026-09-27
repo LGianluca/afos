@@ -10,7 +10,11 @@ from hashlib import sha256
 from typing import Protocol
 from uuid import UUID
 
-from app.services.conversation_research_context import attach_saved_research, context_audit
+from app.services.conversation_research_context import (
+    attach_focused_research,
+    attach_saved_research,
+    context_audit,
+)
 from app.services.conversations import ConversationService, ConversationTransaction
 from app.services.llm_provider import (
     PROMPT_VERSION,
@@ -75,6 +79,8 @@ class TurnRecord:
     intent: str = "conversation"
     research_report: dict | None = None
     research_audit: dict | None = None
+    research_report_turn_id: UUID | None = None
+    research_opportunity_index: int | None = None
 
     @property
     def report_available(self) -> bool:
@@ -140,14 +146,29 @@ class ConversationTurnService(ConversationService):
         idempotency_key: UUID,
         content: str,
         intent: str = "conversation",
+        research_report_turn_id: UUID | None = None,
+        research_opportunity_index: int | None = None,
     ) -> TurnRecord:
         self._uuid(idempotency_key)
         self._validate_content(content)
         if intent not in {"conversation", "opportunity_research"}:
             raise ProjectValidationError("invalid intent")
-        fingerprint = sha256(
-            (content if intent == "conversation" else intent + "\x00" + content).encode()
-        ).hexdigest()
+        if research_report_turn_id is not None:
+            self._uuid(research_report_turn_id)
+            if intent != "conversation":
+                raise ProjectValidationError("invalid research focus")
+        if research_opportunity_index is not None and (
+            research_report_turn_id is None
+            or type(research_opportunity_index) is not int
+            or not 0 <= research_opportunity_index <= 2
+        ):
+            raise ProjectValidationError("invalid research focus")
+        payload = content if intent == "conversation" else intent + "\x00" + content
+        if research_report_turn_id is not None:
+            payload += "\x00research-focus-v1\x00" + json.dumps(
+                [str(research_report_turn_id), research_opportunity_index]
+            )
+        fingerprint = sha256(payload.encode()).hexdigest()
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, now, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
             now = self._now()
@@ -161,6 +182,11 @@ class ConversationTurnService(ConversationService):
                     raise ProjectConflictError("resource conflict")
                 return turn
             tx.require_no_active_turn(conversation_id)
+            if research_report_turn_id is not None:
+                self._selected_report(
+                    tx, conversation_id, research_report_turn_id,
+                    tx.latest_sequence(conversation_id) + 1, research_opportunity_index,
+                )
             message = tx.append_message(
                 conversation_id,
                 self._new_id(),
@@ -181,9 +207,31 @@ class ConversationTurnService(ConversationService):
                 now,
                 now + timedelta(seconds=120),
                 intent=intent,
+                research_report_turn_id=research_report_turn_id,
+                research_opportunity_index=research_opportunity_index,
             )
             tx.put_turn(turn)
             return turn
+
+    @staticmethod
+    def _selected_report(
+        tx: TurnTransaction, conversation_id: UUID, report_turn_id: UUID,
+        before_sequence: int, opportunity_index: int | None,
+    ) -> TurnRecord:
+        # Scope comes from the authorized conversation, never from the client report.
+        report_turn = tx.turn(conversation_id, report_turn_id)
+        if (
+            report_turn is None
+            or report_turn.status != "SUCCEEDED"
+            or report_turn.intent != "opportunity_research"
+            or report_turn.research_report is None
+            or report_turn.input_sequence >= before_sequence
+        ):
+            raise ProjectNotFoundError("resource not found")
+        report = ResearchReport.model_validate(report_turn.research_report)
+        if opportunity_index is not None and opportunity_index >= len(report.opportunities):
+            raise ProjectValidationError("invalid research focus")
+        return report_turn
 
     @staticmethod
     def _recover(tx: TurnTransaction, conversation_id: UUID, now: datetime) -> None:
@@ -293,7 +341,16 @@ class ConversationTurnService(ConversationService):
                     tx.context(conversation_id, turn.input_sequence, settings.context_messages),
                     settings,
                 )
-                if turn.intent == "conversation":
+                if turn.intent == "conversation" and turn.research_report_turn_id is not None:
+                    selected_report = self._selected_report(
+                        tx, conversation_id, turn.research_report_turn_id,
+                        turn.input_sequence, turn.research_opportunity_index,
+                    )
+                    context = attach_focused_research(
+                        context, selected_report, settings.context_characters,
+                        turn.research_opportunity_index,
+                    )
+                elif turn.intent == "conversation":
                     context = attach_saved_research(
                         context, tx.prior_report(conversation_id, turn.input_sequence),
                         settings.context_characters,

@@ -25,8 +25,11 @@ del 9 settembre. Le PR #71–#74 hanno integrato conversazioni persistenti,
 generazione LLM, ricerca delle opportunità e approfondimento delle fonti salvate.
 La CI della baseline è riuscita; questo stato non attesta la versione attiva sul VPS.
 
-Il blocco in sviluppo migliora la leggibilità della chat e la navigazione delle
-citazioni. Stato e verifiche nel [checkpoint](docs/agent/checkpoint-conversation-readability-20260927.md).
+La PR #75 aperta migliora leggibilità della chat e navigazione delle citazioni.
+Il branch `feat/research-focus-v1`, basato sulla #75, aggiunge la scelta del report
+o del bando da approfondire. Stato e verifiche mancanti nel
+[checkpoint corrente](docs/agent/checkpoint-research-focus-20260927.md).
+Per indicazione dell'utente lo sviluppo prosegue senza test/CI e senza nuove PR.
 
 La baseline comprende:
 

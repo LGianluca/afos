@@ -39,6 +39,8 @@
 .markdown a:focus-visible, .tableScroll:focus-visible, .report a:focus-visible,
 .report details:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
 .composer { display: flex; flex-direction: column; gap: 10px; }
+.researchFocus { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--accent-soft); overflow-wrap: anywhere; }
+.researchFocus p { margin-block: 0 12px; line-height: 1.55; }
 .composer textarea { resize: vertical; width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--muted); border-radius: 12px; padding: 14px; font: inherit; box-sizing: border-box; }
 .composer select { background: var(--surface); color: var(--text); border: 1px solid var(--muted); border-radius: 8px; padding: 10px; font: inherit; max-width: 100%; height: auto; min-height: 44px; }
 .workspace button, .actions button, .list button { border: 1px solid #3347a1; border-radius: 9px; background: #3347a1; color: white; padding: 12px 20px; cursor: pointer; font: inherit; }

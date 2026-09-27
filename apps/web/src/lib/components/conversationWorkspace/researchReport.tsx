@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { afosApi } from "@/lib/api/afosApiClient";
-import type { ResearchReport } from "@/lib/types/api/conversations.types";
+import type { ResearchFocus, ResearchReport } from "@/lib/types/api/conversations.types";
 import styles from "./conversationWorkspace.module.scss";
 import { safeExternalHref } from "./messageContent";
 
@@ -40,7 +40,35 @@ function SourceLink({ url, label }: { url: string; label: string }) {
   return href ? <a href={href} target="_blank" rel="noopener noreferrer">{label}</a> : <span>{label}</span>;
 }
 
-export function ResearchArtifact({ scope, turnId }: { scope: readonly [string, string, string]; turnId: string }) {
+export function ResearchFocusSummary({ scope, focus }: {
+  scope: readonly [string, string, string]; focus: ResearchFocus;
+}) {
+  const [report, setReport] = useState<ResearchReport | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [o, w, c] = scope;
+  const turnId = focus.research_report_turn_id;
+  useEffect(() => {
+    let active = true;
+    setReport(null); setFailed(false);
+    void afosApi.conversations.report(o, w, c, turnId)
+      .then(value => { if (active) setReport(value); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [o, w, c, turnId, retry]);
+  if (failed) return <p role="alert">Il report selezionato non è visualizzabile al momento.
+    {" "}<button type="button" onClick={() => setRetry(v => v + 1)}>Ricarica il riepilogo</button></p>;
+  if (!report) return <p role="status">Caricamento del contesto selezionato…</p>;
+  const index = focus.research_opportunity_index;
+  const opportunity = index === null ? null : report.opportunities[index];
+  return <p><strong>{index === null ? "Report selezionato" : opportunity?.claims.find(c => c.field === "measure")?.text ?? `Opportunità ${index + 1}`}</strong>
+    <br />Report del {new Date(report.finished_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}</p>;
+}
+
+export function ResearchArtifact({ scope, turnId, onSelect, selectionDisabled = false }: {
+  scope: readonly [string, string, string]; turnId: string;
+  onSelect?: (focus: ResearchFocus) => void; selectionDisabled?: boolean;
+}) {
   const [report, setReport] = useState<ResearchReport | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -58,12 +86,20 @@ export function ResearchArtifact({ scope, turnId }: { scope: readonly [string, s
     <h2>Ricerca opportunità</h2>
     <p>{new Date(report.finished_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })} · {report.status === "PARTIAL" ? "Risultato parziale" : report.status === "NEEDS_INFORMATION" ? "Informazioni da completare" : "Ricerca conclusa entro i limiti indicati"}</p>
     <p>{report.notice}</p>
+    {onSelect && !!report.sources.length && <button type="button" disabled={selectionDisabled}
+      onClick={() => onSelect({ research_report_turn_id: turnId, research_opportunity_index: null })}>
+      Approfondisci questo report
+    </button>}
     <details><summary>Profilo utilizzato</summary><ul>{report.profile.facts.map((f, i) => <li key={i}>
       {labels[f.field]}: {f.value} — {labels[f.nature]}<blockquote>{f.quote}</blockquote>
     </li>)}</ul></details>
     {!!report.missing_information.length && <ul>{report.missing_information.map(q => <li key={q}>{q}</li>)}</ul>}
     {report.opportunities.map((op, i) => <article key={i}>
       <h3>{op.claims.find(cl => cl.field === "measure")?.text ?? `Opportunità ${i + 1}`}</h3>
+      {onSelect && <button type="button" disabled={selectionDisabled}
+        onClick={() => onSelect({ research_report_turn_id: turnId, research_opportunity_index: i })}>
+        Approfondisci questo bando
+      </button>}
       <p><strong>{labels[op.temporal_status]}</strong></p>
       {op.claims.map((cl, j) => <div key={j}><p><strong>{labels[cl.field]}</strong> · {labels[cl.nature]}<br />{cl.text}</p>
         {cl.evidence.map((e, k) => {

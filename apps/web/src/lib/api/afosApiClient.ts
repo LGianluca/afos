@@ -1,4 +1,4 @@
-import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport } from "@/lib/types/api/conversations.types";
+import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport, ResearchFocus } from "@/lib/types/api/conversations.types";
 import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
@@ -141,7 +141,7 @@ export const afosApi = {
     list: (o: string, w: string, p: string, cursor?: string) => request<Page<ConversationRead>>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/conversations${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
     messages: (o: string, w: string, c: string, cursor?: string) => request<Page<MessageRead>>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
     turns: (o: string, w: string, c: string, cursor?: string) => request<TurnList>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
-    send: (o: string, w: string, c: string, key: string, content: string, intent: "conversation" | "opportunity_research" = "conversation") => post<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns`, { idempotency_key: key, content, intent }),
+    send: (o: string, w: string, c: string, key: string, content: string, intent: "conversation" | "opportunity_research" = "conversation", focus: ResearchFocus | null = null) => post<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns`, { idempotency_key: key, content, intent, ...focus }),
     report: (o: string, w: string, c: string, t: string) => request<ResearchReport>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns/${t}/report`),
     generate: (o: string, w: string, c: string, t: string, key: string, intent = "conversation") => request<TurnRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/turns/${t}/attempts`, { method: "POST", headers: { [GENERATION_INTENT_HEADER]: intent }, body: JSON.stringify({ idempotency_key: key }), signal: AbortSignal.timeout(browserAttemptTimeoutMs(intent)) }),
   },
@@ -212,3 +212,4 @@ export const afosApi = {
     create: (o: string, w: string, p: string, d: string, payload: GovernedEvaluationRequest) => post<GovernedEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluations`, payload),
   },
 };
+

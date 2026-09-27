@@ -1,5 +1,10 @@
 # Ripresa AFOS: leggibilità della conversazione
 
+Aggiornamento operativo: la PR #75 è stata aperta, attivando una CI fallita prima
+degli step. L'utente richiede ora di non avviare altri test o CI. Il flusso corrente
+è nel [checkpoint successivo](checkpoint-research-focus-20260927.md); i controlli
+riportati sotto descrivono solo il lavoro storico sulla leggibilità.
+
 Data: 27 settembre 2026. Branch candidato: `feat/conversation-readability-v1`.
 Base remota: `f827cfcd5272411c46ccf0c5957de719531740b0`, merge #74 del 9 settembre.
 Stato: implementazione pronta per revisione; integrazione e deploy non eseguiti.

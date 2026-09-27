@@ -13,6 +13,12 @@ export type TurnRead = {
   input_sequence: number; status: "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
   created_at: string; updated_at: string; deadline_at: string;
   attempt_count: number; error_code: string | null;
+  research_report_turn_id?: string | null;
+  research_opportunity_index?: number | null;
+};
+export type ResearchFocus = {
+  research_report_turn_id: string;
+  research_opportunity_index: number | null;
 };
 export type Page<T> = { items: T[]; next_cursor: string | null };
 export type TurnList = Page<TurnRead> & {
@@ -35,3 +41,4 @@ export type ResearchReport = {
     passages: { anchor: string; text: string }[] }[];
   limitations: string[]; notice: string;
 };
+

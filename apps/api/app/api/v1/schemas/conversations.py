@@ -21,6 +21,8 @@ class SaveUserMessageRequest(ApplicationModel):
 
 class CreateTurnRequest(SaveUserMessageRequest):
     intent: Literal["conversation", "opportunity_research"] = "conversation"
+    research_report_turn_id: UUID | None = None
+    research_opportunity_index: int | None = Field(default=None, strict=True, ge=0, le=2)
 
 
 class ConversationRead(ApplicationModel):
@@ -59,6 +61,8 @@ class AttemptRequest(ApplicationModel):
 class TurnRead(ApplicationModel):
     intent: Literal["conversation", "opportunity_research"] = "conversation"
     report_available: bool = False
+    research_report_turn_id: UUID | None = None
+    research_opportunity_index: int | None = Field(default=None, ge=0, le=2)
     turn_id: UUID
     conversation_id: UUID
     input_message_id: UUID

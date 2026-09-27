@@ -423,11 +423,19 @@ async function proxy(request: NextRequest, path: string[]) {
       payload = JSON.parse(text);
       if (!payload || Array.isArray(payload) || typeof payload !== "object") throw new Error();
       const isMessage = route.endsWith("/messages") || route.endsWith("/turns");
-      const allowed = route.endsWith("/turns") ? ["idempotency_key", "content", "intent"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
+      const allowed = route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
       if (payload.intent !== undefined && payload.intent !== "conversation" && payload.intent !== "opportunity_research") throw new Error();
       const uuid = new RegExp(`^${UUID_SEGMENT}$`);
       if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
           typeof payload.idempotency_key !== "string" || !uuid.test(payload.idempotency_key)) throw new Error();
+      const reportTurn = payload.research_report_turn_id;
+      const opportunity = payload.research_opportunity_index;
+      if (reportTurn !== undefined && reportTurn !== null &&
+          (typeof reportTurn !== "string" || !uuid.test(reportTurn) ||
+           (payload.intent !== undefined && payload.intent !== "conversation"))) throw new Error();
+      if (opportunity !== undefined && opportunity !== null &&
+          (reportTurn === undefined || reportTurn === null || typeof opportunity !== "number" ||
+           !Number.isInteger(opportunity) || opportunity < 0 || opportunity > 2)) throw new Error();
       if (isMessage) {
         const content = payload.content;
         if (typeof content !== "string" || !content.trim() || [...content].length > 8000 ||
@@ -510,3 +518,4 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 export async function DELETE(request: NextRequest, context: RouteContext) {
   return proxy(request, (await context.params).path);
 }
+

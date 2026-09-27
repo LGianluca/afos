@@ -238,6 +238,8 @@ def create_conversation_router(
                 payload.idempotency_key,
                 payload.content,
                 payload.intent,
+                payload.research_report_turn_id,
+                payload.research_opportunity_index,
             )
         except Exception as error:
             return _error(error)
