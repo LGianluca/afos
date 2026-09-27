@@ -10,6 +10,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from app.db.intake import _document, _dossier
+from app.db.models.conversation_dossier_release import ConversationDossierRelease
 from app.db.models.conversation_dossier_review import ConversationDossierReview
 from app.db.models.conversation_evaluation import ConversationEvaluation
 from app.db.models.conversation_facts import ConversationFactRevision
@@ -25,7 +26,8 @@ from app.db.models.dossier import Dossier
 from app.db.models.user import User
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
-from app.services.conversation_dossier import ConversationDossierService, DossierReviewRecord
+from app.services.conversation_dossier import DossierReviewRecord
+from app.services.conversation_dossier_release import ConversationDossierReleaseService, DossierReleaseRecord
 from app.services.conversation_evaluation import ConversationEvaluationRecord
 from app.services.conversation_facts import FactReportRecord, FactRevisionRecord
 from app.services.conversation_orchestrator import (
@@ -49,6 +51,45 @@ def _message(row: ConversationMessage) -> MessageRecord:
 
 
 class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
+    def dossier_release_replay(self, evaluation_id, user_id, key):
+        return self._record(self._scalar(select(ConversationDossierRelease).where(
+            ConversationDossierRelease.evaluation_id == evaluation_id,
+            ConversationDossierRelease.actor_user_id == user_id,
+            ConversationDossierRelease.idempotency_key == key,
+        )), DossierReleaseRecord)
+
+    def dossier_release_for_review(self, evaluation_id, review_id):
+        return self._scalar(select(ConversationDossierRelease.release_id).where(
+            ConversationDossierRelease.evaluation_id == evaluation_id,
+            ConversationDossierRelease.review_id == review_id,
+        ))
+
+    def dossier_release_read(self, evaluation_id, release_id):
+        return self._record(self._scalar(select(ConversationDossierRelease).where(
+            ConversationDossierRelease.evaluation_id == evaluation_id,
+            ConversationDossierRelease.release_id == release_id,
+        )), DossierReleaseRecord)
+
+    def dossier_release_history(self, evaluation_id, after, limit):
+        statement = select(ConversationDossierRelease.summary).where(
+            ConversationDossierRelease.evaluation_id == evaluation_id,
+        )
+        if after is not None:
+            cursor = self._scalar(select(ConversationDossierRelease.created_at).where(
+                ConversationDossierRelease.evaluation_id == evaluation_id,
+                ConversationDossierRelease.release_id == after,
+            ))
+            if cursor is None:
+                raise ProjectValidationError("release cursor is invalid")
+            statement = statement.where(tuple_(ConversationDossierRelease.created_at,
+                                               ConversationDossierRelease.release_id) < tuple_(cursor, after))
+        return self._scalars(statement.order_by(ConversationDossierRelease.created_at.desc(),
+                                                ConversationDossierRelease.release_id.desc()).limit(limit))
+
+    def add_dossier_release(self, record):
+        self._add(ConversationDossierRelease(**asdict(record)))
+        self._flush()
+
     def dossier_review_current(self, evaluation_id):
         return self._record(self._scalar(select(ConversationDossierReview).where(
             ConversationDossierReview.evaluation_id == evaluation_id,
@@ -451,6 +492,6 @@ def create_conversation_service(session_factory: Callable[[], Session]) -> Conve
 def create_conversation_evaluation_service(session_factory, registry_provider=None):
     if not callable(session_factory):
         raise TypeError("conversation session factory is not callable")
-    return ConversationDossierService(
+    return ConversationDossierReleaseService(
         lambda: SQLAlchemyConversationTransaction(acquire_session(session_factory)), registry_provider,
     )

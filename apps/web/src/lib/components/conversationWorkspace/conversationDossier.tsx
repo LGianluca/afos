@@ -6,6 +6,7 @@ import { MutationAlert } from "@/lib/components/mutationAlert/mutationAlert";
 import type { ConversationDossierContent, ConversationDossierRead, ConversationDossierReview, ConversationDossierReviewHistory, DossierReviewDecision, ReviewConversationDossierRequest } from "@/lib/types/api/conversationDossier.types";
 import type { ConversationEvidenceDocument } from "@/lib/types/api/conversationEvaluation.types";
 import styles from "./conversationWorkspace.module.scss";
+import { DossierRelease } from "./conversationDossierRelease";
 
 type Scope = readonly [string, string, string];
 const date = (value: string) => new Date(value).toLocaleString("it-IT", { timeZone: "Europe/Rome" });
@@ -208,6 +209,8 @@ export function ConversationDossier({ scope, evaluationId }: { scope: Scope; eva
       {stale && <p>Ricarica il dossier e lo stato delle revisioni prima di registrarne un'altra.</p>}
       {saved && <p role="status">Revisione {saved.revision} registrata: {reviewLabels[saved.decision]}.</p>}
       <ReviewHistory scope={scope} evaluationId={evaluationId} version={dossier.revision} />
+      <DossierRelease key={[...scope, evaluationId].join(":")} scope={scope} evaluationId={evaluationId} reviewRevision={dossier.revision}
+        blocked={busy || loading || pending !== null || stale} />
     </>}
     {pending && !busy && <><p>Il salvataggio non è confermato. Riprova la stessa richiesta per recuperare un'eventuale revisione già registrata. Se lasci la pagina, consulta lo storico prima di crearne una nuova.</p><button type="button" onClick={() => void saveReview()}>Riprova la stessa revisione</button></>}
   </section>;

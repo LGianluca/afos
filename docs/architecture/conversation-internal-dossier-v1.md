@@ -1,5 +1,9 @@
 # Dossier interno e revisione dalla conversazione
 
+Questo contratto descrive il blocco di revisione interna. La successiva estensione
+[rilascio e copia esportabile](conversation-dossier-release-v1.md) aggiunge
+operazioni separate senza cambiare il significato di REVIEWED.
+
 Data: 27 settembre 2026. Candidato `feat/conversation-internal-dossier-v1`, base
 `23752a43f4500c6aa73f0a5f4a8333b78ab1e7c9` delle evidenze documentali.
 Estende [valutazione](conversation-rule-pack-evaluation-v1.md) ed

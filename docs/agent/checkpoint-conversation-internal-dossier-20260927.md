@@ -1,5 +1,8 @@
 # Ripresa AFOS: dossier interno e revisione umana
 
+Checkpoint storico. Il seguito è descritto nel
+[checkpoint rilascio ed export](checkpoint-conversation-dossier-release-20260927.md).
+
 Data: 27 settembre 2026. Branch `feat/conversation-internal-dossier-v1`.
 Base remota: `23752a43f4500c6aa73f0a5f4a8333b78ab1e7c9`, evidenze PDF.
 La catena comprende valutazione, scheda dati, risposte strutturate, selezione del

@@ -2,6 +2,7 @@ import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchR
 import type { FactChange, FactHistory, FactRevision, FactSheet } from "@/lib/types/api/conversationFacts.types";
 import type { ConversationEvaluationForm, ConversationEvaluationHistory, ConversationEvaluationRead, EvaluateConversationRequest } from "@/lib/types/api/conversationEvaluation.types";
 import type { ConversationDossierRead, ConversationDossierReview, ConversationDossierReviewHistory, ReviewConversationDossierRequest } from "@/lib/types/api/conversationDossier.types";
+import type { ConversationDossierFile, ConversationDossierRelease, ConversationDossierReleases, ReleaseConversationDossierRequest } from "@/lib/types/api/conversationDossierRelease.types";
 import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
@@ -140,6 +141,9 @@ function listPath(path: string, cursor?: string) {
 
 export const afosApi = {
   conversations: {
+    releaseDossier: (o: string, w: string, c: string, e: string, payload: ReleaseConversationDossierRequest) => post<ConversationDossierRelease>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/releases`, payload),
+    dossierReleases: (o: string, w: string, c: string, e: string, cursor?: string) => request<ConversationDossierReleases>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/releases?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
+    dossierFile: (o: string, w: string, c: string, e: string, r: string) => request<ConversationDossierFile>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/releases/${r}/file`),
     dossier: (o: string, w: string, c: string, e: string) => request<ConversationDossierRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier`),
     reviewDossier: (o: string, w: string, c: string, e: string, payload: ReviewConversationDossierRequest) => post<ConversationDossierReview>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/reviews`, payload),
     dossierReviews: (o: string, w: string, c: string, e: string, cursor?: string) => request<ConversationDossierReviewHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/reviews?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),

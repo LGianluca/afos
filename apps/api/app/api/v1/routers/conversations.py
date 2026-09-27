@@ -38,8 +38,14 @@ from app.services.conversation_dossier import (
     ConversationDossierRead,
     ConversationDossierReview,
     ConversationDossierReviewHistory,
-    ConversationDossierService,
     ReviewConversationDossierRequest,
+)
+from app.services.conversation_dossier_release import (
+    ConversationDossierFile,
+    ConversationDossierRelease,
+    ConversationDossierReleases,
+    ConversationDossierReleaseService,
+    ReleaseConversationDossierRequest,
 )
 from app.services.conversation_evaluation import (
     ConversationEvaluationForm,
@@ -62,7 +68,7 @@ class ConversationHttpRuntime(Protocol):
     authentication_service: AuthenticationService | None
     service: ConversationTurnService | None
     orchestrator: ConversationOrchestrator | None
-    evaluation_service: ConversationDossierService | None
+    evaluation_service: ConversationDossierReleaseService | None
 
 
 def _evaluation_actor(runtime, request):
@@ -237,6 +243,61 @@ def create_conversation_router(
                 actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
                 _uuid(evaluation_id), after=cursor, limit=limit,
             )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.post(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier/releases",
+        operation_id="releaseConversationDossierV1", status_code=201,
+        response_model=ConversationDossierRelease,
+        responses=_responses("Human dossier release and export persisted", created=True),
+        openapi_extra=_request_body("ReleaseConversationDossierRequest"),
+    )
+    async def release_dossier(organization_id: str, workspace_id: str, conversation_id: str,
+                              evaluation_id: str, request: Request, response: Response):
+        try:
+            service, actor = await run_in_threadpool(_evaluation_actor, runtime_provider(request), request)
+            _reject_query_parameters(request)
+            payload = await _payload(request, ReleaseConversationDossierRequest)
+            result = await run_in_threadpool(service.release_dossier, actor, _uuid(organization_id),
+                                             _uuid(workspace_id), _uuid(conversation_id), _uuid(evaluation_id), payload)
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier/releases",
+        operation_id="listConversationDossierReleasesV1", response_model=ConversationDossierReleases,
+        responses=_responses("Dossier release history and current download availability"),
+        openapi_extra=_pagination_contract(),
+    )
+    def dossier_releases(organization_id: str, workspace_id: str, conversation_id: str,
+                         evaluation_id: str, request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            cursor, limit = _pagination(request)
+            result = service.list_dossier_releases(actor, _uuid(organization_id), _uuid(workspace_id),
+                                                   _uuid(conversation_id), _uuid(evaluation_id), after=cursor, limit=limit)
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier/releases/{release_id}/file",
+        operation_id="readConversationDossierFileV1", response_model=ConversationDossierFile,
+        responses=_responses("Authorized immutable HTML copy with SHA-256"),
+    )
+    def dossier_file(organization_id: str, workspace_id: str, conversation_id: str,
+                     evaluation_id: str, release_id: str, request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            _reject_query_parameters(request)
+            result = service.dossier_release_file(actor, _uuid(organization_id), _uuid(workspace_id),
+                                                  _uuid(conversation_id), _uuid(evaluation_id), _uuid(release_id))
         except Exception as error:
             return _error(error)
         response.headers.update(SECURITY_HEADERS)

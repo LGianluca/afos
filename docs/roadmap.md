@@ -19,9 +19,10 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | Collegamento al Rule Engine | Implementato su `feat/conversation-rule-pack-evaluation-v1`, senza test/CI né PR | Scelta del pack governato attivo, mappatura umana tipizzata, valutazione e snapshot persistente delle revisioni |
 | Evidenze documentali dalla conversazione | Implementato su `feat/conversation-document-evidence-v1`, senza test/CI né PR | PDF del dossier del progetto, pagina/estratto/valore verificati dall'utente e snapshot della provenienza |
 | Dossier interno dalla conversazione | Implementato su `feat/conversation-internal-dossier-v1`, senza test/CI né PR | Dossier storico, requisiti e prove collegati, revisioni umane con note e storico |
-| Rilascio ed esportazione del dossier | Successivo | Copia esportabile e rilascio umano legati alla revisione e allo snapshot |
+| Rilascio ed esportazione del dossier | Implementato su `feat/conversation-dossier-release-v1`, senza test/CI né PR | Rilascio umano distinto dalla revisione, HTML persistito e download autorizzato |
+| Consolidamento del percorso completo | Proposto | Revisione trasversale dei sorgenti e preparazione della sequenza di integrazione; gate eseguibili sospesi |
 
-Il [checkpoint corrente](agent/checkpoint-conversation-internal-dossier-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-conversation-dossier-release-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -52,6 +53,10 @@ Il dossier conserva il risultato storico e permette revisioni interne esplicite:
 REVIEWED non implica ammissibilità né rilascio esterno. Una nuova valutazione
 ha un proprio dossier e non eredita la revisione precedente. La migrazione
 `0015` aggiunge lo storico delle revisioni; come `0012`–`0014`, è solo preparata.
+Il rilascio è un comando separato con conferma umana, note e copia HTML esatta;
+una nuova revisione blocca nuovi download delle copie precedenti, senza poter
+ritirare file già scaricati. Nessuna generazione PDF lato server o trasmissione
+esterna. Anche la migrazione `0016` è preparata e non applicata.
 
 Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),
 [OpenRouter](architecture/adr-openrouter-provider-v0.md) e snapshot OpenAPI.
