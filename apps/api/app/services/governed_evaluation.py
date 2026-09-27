@@ -219,6 +219,52 @@ def utc_now() -> datetime:
     return datetime.now(UTC).replace(microsecond=0)
 
 
+def select_governed_pack(
+    registry_provider: GovernedRegistryProvider, now: datetime,
+) -> SelectedGovernedPack:
+    """Shared server-owned registry selection for dossier and conversation commands."""
+    try:
+        registry = load_server_controlled_governed_registry(registry_provider())
+    except Exception:
+        raise GovernedEvaluationUnavailableError("governed registry is unavailable") from None
+    active_entries = tuple(
+        entry
+        for entry in registry.entries
+        if entry.activation_status is RulePackReleaseActivationStatus.ACTIVE
+    )
+    if len(active_entries) != 1:
+        raise GovernedEvaluationUnavailableError("governed registry is unavailable")
+    entry = active_entries[0]
+    if not entry.active_from <= now.date() <= entry.active_to:
+        raise GovernedEvaluationUnavailableError("governed registry is unavailable")
+    request = RulePackReleaseResolutionRequestV1(
+        measure_id=entry.measure_id,
+        measure_version=entry.measure_version,
+        minimum_assurance_level=AssuranceLevel.HUMAN_CONFIRMED,
+        evaluation_context=EvaluationContext(evaluation_id=str(UUID(int=0)), as_of=now.date()),
+    )
+    resolution = resolve_executable_rule_pack_v1(registry, request)
+    if (
+        resolution.status is not ResolutionStatusV1.RESOLVED
+        or resolution.executable_rule_pack != entry.executable_rule_pack
+    ):
+        raise GovernedEvaluationUnavailableError("governed registry is unavailable")
+    try:
+        periods = {
+            (item.rule.effective_from, item.rule.effective_to)
+            for item in entry.executable_rule_pack.entries
+        }
+        if len(periods) != 1:
+            raise ValueError("executable Rule Pack has no unique effective period")
+        effective_from, effective_to = periods.pop()
+        catalog = executable_fact_catalog(entry.executable_rule_pack)
+    except Exception:
+        raise GovernedEvaluationUnavailableError("governed registry is unavailable") from None
+    if now.date() < effective_from or (effective_to is not None and now.date() > effective_to):
+        raise GovernedEvaluationConflictError("resource conflict")
+    return SelectedGovernedPack(registry=registry, entry=entry, catalog=catalog)
+
+
 class GovernedEvaluationService:
     def __init__(
         self,
@@ -283,44 +329,7 @@ class GovernedEvaluationService:
         return GovernedEvaluationResult(snapshot=snapshot, outcome=outcome)
 
     def _selected_pack(self, now: datetime) -> SelectedGovernedPack:
-        """Apply the one server-owned registry and executable-pack selection policy."""
-        registry = self._registry()
-        active_entries = tuple(
-            entry
-            for entry in registry.entries
-            if entry.activation_status is RulePackReleaseActivationStatus.ACTIVE
-        )
-        if len(active_entries) != 1:
-            raise GovernedEvaluationUnavailableError("governed registry is unavailable")
-        entry = active_entries[0]
-        if not entry.active_from <= now.date() <= entry.active_to:
-            raise GovernedEvaluationUnavailableError("governed registry is unavailable")
-        request = RulePackReleaseResolutionRequestV1(
-            measure_id=entry.measure_id,
-            measure_version=entry.measure_version,
-            minimum_assurance_level=AssuranceLevel.HUMAN_CONFIRMED,
-            evaluation_context=EvaluationContext(evaluation_id=str(UUID(int=0)), as_of=now.date()),
-        )
-        resolution = resolve_executable_rule_pack_v1(registry, request)
-        if (
-            resolution.status is not ResolutionStatusV1.RESOLVED
-            or resolution.executable_rule_pack != entry.executable_rule_pack
-        ):
-            raise GovernedEvaluationUnavailableError("governed registry is unavailable")
-        try:
-            periods = {
-                (item.rule.effective_from, item.rule.effective_to)
-                for item in entry.executable_rule_pack.entries
-            }
-            if len(periods) != 1:
-                raise ValueError("executable Rule Pack has no unique effective period")
-            effective_from, effective_to = periods.pop()
-            catalog = executable_fact_catalog(entry.executable_rule_pack)
-        except Exception:
-            raise GovernedEvaluationUnavailableError("governed registry is unavailable") from None
-        if now.date() < effective_from or (effective_to is not None and now.date() > effective_to):
-            raise GovernedEvaluationConflictError("resource conflict")
-        return SelectedGovernedPack(registry=registry, entry=entry, catalog=catalog)
+        return select_governed_pack(self._registry_provider, now)
 
     def _registry(self) -> RulePackReleaseRegistryV1:
         try:
@@ -619,6 +628,7 @@ class GovernedEvaluationService:
 
 
 __all__ = [
+    "select_governed_pack",
     "EvidenceRequirement",
     "EvidenceMode",
     "EvidenceSubmission",

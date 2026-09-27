@@ -1,5 +1,8 @@
 # Ripresa AFOS: scheda dati confermati
 
+Checkpoint del blocco precedente. Prosecuzione nel
+[checkpoint della valutazione](checkpoint-conversation-evaluation-20260927.md).
+
 Data: 27 settembre 2026. Branch `feat/conversation-confirmed-facts-v1`.
 Base remota: `6cf9943b89592dbbcdeab0431ae07bad69e15411`.
 La catena include risposte strutturate, selezione report/bando e PR #75 aperta;

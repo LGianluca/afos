@@ -245,39 +245,45 @@ class ConversationFactService(ConversationService):
             )
             # One consistent snapshot against message, report and fact writers.
             tx.conversation(organization_id, workspace_id, conversation_id, lock=True)
-            project = self._project(tx, organization_id, workspace_id, conversation.project_id,
-                                    lock=False)
-            reports = tx.fact_reports(conversation_id, 6)
-            candidates, excluded = _proposals(tx, conversation_id, reports[:5])
-            fields = []
-            for field_key, label in FACT_FIELDS.items():
-                current = tx.fact_current(conversation_id, field_key)
-                proposals = [p for key, p, _, _ in candidates if key == field_key]
-                distinct = {_comparison(field_key, p.value) for p in proposals}
-                state = "MISSING" if not proposals else (
-                    "DIFFERING_PROPOSALS" if len(distinct) > 1 else "PROPOSED"
-                )
-                if current is not None and current.action == "CONFIRM":
-                    state = "REVIEW" if any(
-                        (p.message_sequence > current.reviewed_message_sequence
-                         or p.report_finished_at > current.created_at)
-                        and _comparison(field_key, p.value) != _comparison(field_key, current.value)
-                        for p in proposals
-                    ) else "CONFIRMED"
-                fields.append(ConversationFactField(
-                    field_key=field_key, label=label,
-                    value_type="decimal" if field_key == "investment_amount" else "text",
-                    state=state, current=public_revision(current) if current else None,
-                    proposals=proposals[:5], omitted_proposals=max(0, len(proposals) - 5),
-                ))
-            return ConversationFactSheet(
-                conversation_id=conversation_id, message_sequence=tx.latest_sequence(conversation_id),
-                can_edit=project.status == ProjectStatus.ACTIVE and is_project_allowed(
-                    access.actor_organization_role, access.actor_workspace_role,
-                    ProjectPermission.UPDATE_PROJECT,
-                ),
-                fields=fields, reports_truncated=len(reports) > 5, excluded_proposals=excluded,
+            return self._fact_sheet(tx, conversation, access)
+
+    def _fact_sheet(self, tx, conversation, access):
+        project = self._project(
+            tx, conversation.organization_id, conversation.workspace_id,
+            conversation.project_id, lock=False,
+        )
+        reports = tx.fact_reports(conversation.conversation_id, 6)
+        candidates, excluded = _proposals(tx, conversation.conversation_id, reports[:5])
+        fields = []
+        for field_key, label in FACT_FIELDS.items():
+            current = tx.fact_current(conversation.conversation_id, field_key)
+            proposals = [p for key, p, _, _ in candidates if key == field_key]
+            distinct = {_comparison(field_key, p.value) for p in proposals}
+            state = "MISSING" if not proposals else (
+                "DIFFERING_PROPOSALS" if len(distinct) > 1 else "PROPOSED"
             )
+            if current is not None and current.action == "CONFIRM":
+                state = "REVIEW" if any(
+                    (p.message_sequence > current.reviewed_message_sequence
+                     or p.report_finished_at > current.created_at)
+                    and _comparison(field_key, p.value) != _comparison(field_key, current.value)
+                    for p in proposals
+                ) else "CONFIRMED"
+            fields.append(ConversationFactField(
+                field_key=field_key, label=label,
+                value_type="decimal" if field_key == "investment_amount" else "text",
+                state=state, current=public_revision(current) if current else None,
+                proposals=proposals[:5], omitted_proposals=max(0, len(proposals) - 5),
+            ))
+        return ConversationFactSheet(
+            conversation_id=conversation.conversation_id,
+            message_sequence=tx.latest_sequence(conversation.conversation_id),
+            can_edit=project.status == ProjectStatus.ACTIVE and is_project_allowed(
+                access.actor_organization_role, access.actor_workspace_role,
+                ProjectPermission.UPDATE_PROJECT,
+            ),
+            fields=fields, reports_truncated=len(reports) > 5, excluded_proposals=excluded,
+        )
 
     def change_fact(self, actor, organization_id, workspace_id, conversation_id,
                     field_key: str, request: ChangeConversationFactRequest):

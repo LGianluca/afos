@@ -41,6 +41,7 @@ class ApplicationConversationRuntime:
     authentication_service: object | None
     service: object | None
     orchestrator: object | None = None
+    evaluation_service: object | None = None
 
 
 @dataclass(frozen=True, slots=True)

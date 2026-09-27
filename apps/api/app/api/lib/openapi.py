@@ -27,6 +27,7 @@ from app.api.v1.schemas.tenancy import (
     PutWorkspaceMemberRequest,
 )
 from app.api.v2.schemas.pre_eligibility import GovernedPreEligibilityApiRequest
+from app.services.conversation_evaluation import EvaluateConversationRequest
 from app.services.conversation_facts import ChangeConversationFactRequest
 
 
@@ -54,6 +55,7 @@ def build_openapi_schema(application: FastAPI) -> dict[str, object]:
             (CreateConversationRequest, "validation"),
             (CreateTurnRequest, "validation"),
             (ChangeConversationFactRequest, "validation"),
+            (EvaluateConversationRequest, "validation"),
             (SaveUserMessageRequest, "validation"),
             (AttemptRequest, "validation"),
             (UpdateProjectRequest, "validation"),

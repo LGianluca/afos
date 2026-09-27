@@ -192,7 +192,7 @@ export function ConversationFacts({ scope, refreshToken }: { scope: Scope; refre
     if (e.target === e.currentTarget) setOpen(e.currentTarget.open);
   }}>
     <summary>Dati del progetto da confermare</summary>
-    <p>Correggi e conferma i singoli dati. Le conferme sono dichiarazioni umane: non verifiche documentali o valutazioni di ammissibilità. Questa scheda prepara il successivo collegamento alle regole del bando.</p>
+    <p>Correggi e conferma i singoli dati. Le conferme sono dichiarazioni umane: non verifiche documentali o valutazioni di ammissibilità. Nella sezione successiva puoi associarle esplicitamente ai requisiti di un Rule Pack disponibile.</p>
     <p>Le proposte provengono dai profili dei cinque report più recenti e dai loro messaggi originali. Senza report puoi inserire direttamente i dati. Sede legale, sede operativa e sede dell'investimento restano distinte.</p>
     {loading && <p role="status">Aggiornamento scheda…</p>}
     <MutationAlert error={error} />

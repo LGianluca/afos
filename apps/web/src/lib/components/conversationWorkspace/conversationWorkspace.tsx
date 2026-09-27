@@ -12,6 +12,7 @@ import styles from "./conversationWorkspace.module.scss";
 import { ResearchArtifact, ResearchFocusSummary } from "./researchReport";
 import { MessageContent } from "./messageContent";
 import { ConversationFacts } from "./conversationFacts";
+import { ConversationEvaluation } from "./conversationEvaluation";
 
 type Scope = { organizationId: string; workspaceId: string };
 
@@ -160,6 +161,7 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
       <p>{copy.conversation.notice}</p>
     </header>
     <ConversationFacts scope={scope} refreshToken={`${latest?.turn_id ?? ""}:${latest?.updated_at ?? ""}:${messages.items.length}`} />
+    <ConversationEvaluation scope={scope} />
     <div className={styles.history} aria-label="Cronologia messaggi" aria-live="polite">
       {!messages.items.length && <p className={styles.empty}>Descrivi il tuo progetto o scrivi una domanda. La conversazione sarà salvata nel progetto.</p>}
       {messages.items.map((m) => <article key={m.message_id} className={m.role === "user" ? styles.user : styles.assistant}>

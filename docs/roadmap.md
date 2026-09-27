@@ -16,10 +16,11 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | Approfondimento del bando selezionato | Implementato su `feat/research-focus-v1`, senza test/CI né PR | Scelta persistita del report/opportunità e priorità alle evidenze collegate |
 | Risposte ancorate alle evidenze | Implementato su `feat/evidence-grounded-answers-v1`, senza test/CI né PR | Requisiti, importi, date e documenti con citazioni letterali controllate prima del salvataggio |
 | Scheda dati confermati | Implementata su `feat/conversation-confirmed-facts-v1`, senza test/CI né PR | Proposte dai messaggi, conferma/correzione/revoca umana, provenienza e storico per campo |
-| Collegamento al Rule Engine | Successivo | Mappatura esplicita dei dati nei Rule Pack approvati/versionati e snapshot per la valutazione |
+| Collegamento al Rule Engine | Implementato su `feat/conversation-rule-pack-evaluation-v1`, senza test/CI né PR | Scelta del pack governato attivo, mappatura umana tipizzata, valutazione e snapshot persistente delle revisioni |
+| Evidenze documentali dalla conversazione | Successivo | Collegare documenti del progetto/dossier e rispettare i requisiti di provenienza del pack |
 | Dossier dalla conversazione | Successivo | Artefatto collegato a progetto, conversazione e snapshot autoritativo |
 
-Il [checkpoint corrente](agent/checkpoint-conversation-facts-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-conversation-evaluation-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -35,10 +36,16 @@ Il nuovo candidato struttura le risposte e controlla i riferimenti letterali;
 questa validazione non dimostra la correttezza semantica della sintesi.
 I limiti semantici osservati nella prova #74 restano aperti.
 La scheda conserva dichiarazioni umane relative alla singola conversazione;
-non costituisce verifica documentale, non alimenta ancora LLM o Rule Engine e
-non riusa automaticamente i dati tra conversazioni. Le proposte coprono solo i
+non costituisce verifica documentale e non alimenta il contesto LLM. Il candidato
+di valutazione permette una mappatura umana esplicita verso il catalogo governato,
+senza riuso automatico tra conversazioni. Le proposte coprono solo i
 profili dei cinque report più recenti; le differenze segnalate sono confronti
 testuali, non una rilevazione completa delle contraddizioni.
+La selezione riusa la policy esistente: un solo pack attivo, approvato e risolvibile.
+Il bando discusso in chat non determina automaticamente il pack. Requisiti che
+non ammettono dichiarazioni umane restano non forniti nel nuovo percorso; il
+motore mantiene i suoi esiti canonici. Gli snapshot sono interni, non dossier
+revisionati o rilasciati. La migrazione `0014`, come `0012` e `0013`, è solo preparata.
 
 Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),
 [OpenRouter](architecture/adr-openrouter-provider-v0.md) e snapshot OpenAPI.

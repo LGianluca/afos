@@ -6,9 +6,10 @@ from datetime import datetime
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
+from app.db.models.conversation_evaluation import ConversationEvaluation
 from app.db.models.conversation_facts import ConversationFactRevision
 from app.db.models.conversations import (
     Conversation,
@@ -19,6 +20,10 @@ from app.db.models.conversations import (
 from app.db.models.user import User
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
+from app.services.conversation_evaluation import (
+    ConversationEvaluationRecord,
+    ConversationEvaluationService,
+)
 from app.services.conversation_facts import FactReportRecord, FactRevisionRecord
 from app.services.conversation_orchestrator import (
     AttemptRecord,
@@ -41,6 +46,43 @@ def _message(row: ConversationMessage) -> MessageRecord:
 
 
 class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
+    def evaluation_replay(self, conversation_id, user_id, key):
+        return self._record(self._scalar(select(ConversationEvaluation).where(
+            ConversationEvaluation.conversation_id == conversation_id,
+            ConversationEvaluation.actor_user_id == user_id,
+            ConversationEvaluation.idempotency_key == key,
+        )), ConversationEvaluationRecord)
+
+    def evaluation_read(self, conversation_id, evaluation_id):
+        return self._record(self._scalar(select(ConversationEvaluation).where(
+            ConversationEvaluation.conversation_id == conversation_id,
+            ConversationEvaluation.evaluation_id == evaluation_id,
+        )), ConversationEvaluationRecord)
+
+    def evaluation_history(self, conversation_id, after, limit):
+        statement = select(ConversationEvaluation.summary).where(
+            ConversationEvaluation.conversation_id == conversation_id,
+        )
+        if after is not None:
+            # The cursor is scoped; history reads only summaries, not private artifacts.
+            created_at = self._scalar(select(ConversationEvaluation.created_at).where(
+                ConversationEvaluation.conversation_id == conversation_id,
+                ConversationEvaluation.evaluation_id == after,
+            ))
+            if created_at is None:
+                raise ProjectValidationError("evaluation cursor is invalid")
+            statement = statement.where(
+                tuple_(ConversationEvaluation.created_at, ConversationEvaluation.evaluation_id)
+                < tuple_(created_at, after)
+            )
+        return tuple(self._scalars(statement.order_by(
+            ConversationEvaluation.created_at.desc(), ConversationEvaluation.evaluation_id.desc(),
+        ).limit(limit)))
+
+    def add_evaluation(self, record):
+        self._add(ConversationEvaluation(**asdict(record)))
+        self._flush()
+
     def fact_reports(self, conversation_id, limit):
         rows = self._scalars(select(ConversationTurn).where(
             ConversationTurn.conversation_id == conversation_id,
@@ -354,4 +396,12 @@ def create_conversation_service(session_factory: Callable[[], Session]) -> Conve
         raise TypeError("conversation session factory is not callable")
     return ConversationTurnService(
         lambda: SQLAlchemyConversationTransaction(acquire_session(session_factory))
+    )
+
+
+def create_conversation_evaluation_service(session_factory, registry_provider=None):
+    if not callable(session_factory):
+        raise TypeError("conversation session factory is not callable")
+    return ConversationEvaluationService(
+        lambda: SQLAlchemyConversationTransaction(acquire_session(session_factory)), registry_provider,
     )

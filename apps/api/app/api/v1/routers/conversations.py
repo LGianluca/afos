@@ -32,7 +32,15 @@ from app.api.v1.schemas.conversations import (
     TurnList,
     TurnRead,
 )
+from app.persistence.errors import PersistenceUnavailableError
 from app.services.authentication import AuthenticationService
+from app.services.conversation_evaluation import (
+    ConversationEvaluationForm,
+    ConversationEvaluationHistory,
+    ConversationEvaluationRead,
+    ConversationEvaluationService,
+    EvaluateConversationRequest,
+)
 from app.services.conversation_facts import (
     ChangeConversationFactRequest,
     ConversationFactHistory,
@@ -47,6 +55,15 @@ class ConversationHttpRuntime(Protocol):
     authentication_service: AuthenticationService | None
     service: ConversationTurnService | None
     orchestrator: ConversationOrchestrator | None
+    evaluation_service: ConversationEvaluationService | None
+
+
+def _evaluation_actor(runtime, request):
+    _, actor = _actor(runtime, request)
+    service = getattr(runtime, "evaluation_service", None)
+    if service is None:
+        raise PersistenceUnavailableError("conversation evaluation unavailable")
+    return service, actor
 
 
 def _responses(success: str, *, created: bool = False):
@@ -67,6 +84,87 @@ def create_conversation_router(
         prefix="/v1/organizations/{organization_id}/workspaces/{workspace_id}",
         tags=["conversations"],
     )
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluation/form",
+        operation_id="readConversationEvaluationFormV1",
+        response_model=ConversationEvaluationForm,
+        responses=_responses("Governed pack and confirmed conversation facts"),
+    )
+    def evaluation_form(organization_id: str, workspace_id: str, conversation_id: str,
+                        request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            _reject_query_parameters(request)
+            result = service.evaluation_form(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.post(
+        "/conversations/{conversation_id}/evaluations",
+        operation_id="evaluateConversationV1", status_code=201,
+        response_model=ConversationEvaluationRead,
+        responses=_responses("Internal evaluation snapshot persisted", created=True),
+        openapi_extra=_request_body("EvaluateConversationRequest"),
+    )
+    async def evaluate_conversation(organization_id: str, workspace_id: str, conversation_id: str,
+                                    request: Request, response: Response):
+        try:
+            service, actor = await run_in_threadpool(_evaluation_actor, runtime_provider(request), request)
+            _reject_query_parameters(request)
+            payload = await _payload(request, EvaluateConversationRequest)
+            result = await run_in_threadpool(
+                service.evaluate_conversation, actor, _uuid(organization_id), _uuid(workspace_id),
+                _uuid(conversation_id), payload,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluations",
+        operation_id="listConversationEvaluationsV1",
+        response_model=ConversationEvaluationHistory,
+        responses=_responses("Internal evaluation history, newest first"),
+        openapi_extra=_pagination_contract(),
+    )
+    def evaluations(organization_id: str, workspace_id: str, conversation_id: str,
+                    request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            cursor, limit = _pagination(request)
+            result = service.list_evaluations(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
+                after=cursor, limit=limit,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}",
+        operation_id="readConversationEvaluationV1",
+        response_model=ConversationEvaluationRead,
+        responses=_responses("Persisted internal evaluation with mapped revisions"),
+    )
+    def evaluation(organization_id: str, workspace_id: str, conversation_id: str,
+                   evaluation_id: str, request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            _reject_query_parameters(request)
+            result = service.read_evaluation(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id), _uuid(evaluation_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
 
     @router.get(
         "/conversations/{conversation_id}/facts",

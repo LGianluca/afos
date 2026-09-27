@@ -24,6 +24,10 @@ function route(pattern: string, method: string, allowsListQuery = false): RouteR
 }
 
 const allowedRoutes: readonly RouteRule[] = [
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluation/form`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations`, "GET", true),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations/${UUID_SEGMENT}`, "GET"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/facts`, "GET"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/facts/${FACT_FIELD_SEGMENT}/revisions`, "POST"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/facts/${FACT_FIELD_SEGMENT}/history`, "GET", true),
@@ -428,11 +432,30 @@ async function proxy(request: NextRequest, path: string[]) {
       if (!payload || Array.isArray(payload) || typeof payload !== "object") throw new Error();
       const isMessage = route.endsWith("/messages") || route.endsWith("/turns");
       const isFact = route.endsWith("/revisions") && route.includes("/facts/");
-      const allowed = isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
+      const isEvaluation = route.endsWith("/evaluations");
+      const allowed = isEvaluation ? ["idempotency_key", "pack_sha256", "context_sha256", "human_confirmed", "mappings"] : isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
       if (payload.intent !== undefined && payload.intent !== "conversation" && payload.intent !== "opportunity_research") throw new Error();
       const uuid = new RegExp(`^${UUID_SEGMENT}$`);
       if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
           typeof payload.idempotency_key !== "string" || !uuid.test(payload.idempotency_key)) throw new Error();
+      if (isEvaluation) {
+        if (payload.human_confirmed !== true || typeof payload.pack_sha256 !== "string" ||
+            !/^[0-9a-f]{64}$/.test(payload.pack_sha256) || typeof payload.context_sha256 !== "string" ||
+            !/^[0-9a-f]{64}$/.test(payload.context_sha256) || !Array.isArray(payload.mappings) ||
+            payload.mappings.length > 100) throw new Error();
+        const factIds = new Set<string>();
+        for (const item of payload.mappings) {
+          if (!item || Array.isArray(item) || typeof item !== "object" ||
+              Object.keys(item).some(key => !["fact_id", "field_key", "revision_id", "value"].includes(key)) ||
+              typeof item.fact_id !== "string" || item.fact_id.length > 200 ||
+              !/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/.test(item.fact_id) || factIds.has(item.fact_id) ||
+              typeof item.field_key !== "string" || !new RegExp(`^${FACT_FIELD_SEGMENT}$`).test(item.field_key) ||
+              typeof item.revision_id !== "string" || !uuid.test(item.revision_id) ||
+              typeof item.value !== "string" || !item.value.trim() || [...item.value].length > 1600 ||
+              item.value.includes("\u0000") || new TextEncoder().encode(item.value).length > 6400) throw new Error();
+          factIds.add(item.fact_id);
+        }
+      }
       if (isFact) {
         if (typeof payload.expected_revision !== "number" || !Number.isSafeInteger(payload.expected_revision) ||
             payload.expected_revision < 0 || payload.expected_revision > 2147483646 ||

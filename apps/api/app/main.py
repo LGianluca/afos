@@ -66,6 +66,7 @@ def create_app(
     database_runtime_factory: Callable[[], ApplicationDatabaseRuntime] | None = None,
     project_service_factory: Callable[[object], object] | None = None,
     conversation_service_factory: Callable[[object], object] | None = None,
+    conversation_evaluation_service_factory: Callable[[object, object], object] | None = None,
     intake_service_factory: Callable[[object], object] | None = None,
     governed_evaluation_service_factory: Callable[[object, object], object] | None = None,
     deployment_environ: Mapping[str, str] | None = None,
@@ -87,6 +88,10 @@ def create_app(
         from app.db.conversations import create_conversation_service
 
         conversation_service_factory = create_conversation_service
+    if conversation_evaluation_service_factory is None:
+        from app.db.conversations import create_conversation_evaluation_service
+
+        conversation_evaluation_service_factory = create_conversation_evaluation_service
 
     if intake_service_factory is None:
         from app.db.intake import create_intake_service
@@ -223,8 +228,16 @@ def create_app(
                             research_runner, research_settings,
                             budget=openrouter_budget,
                         )
+                    conversation_evaluation_service = None
+                    if conversation_service is not None:
+                        try:
+                            conversation_evaluation_service = conversation_evaluation_service_factory(
+                                session_factory, governed_provider,
+                            )
+                        except Exception:
+                            conversation_evaluation_service = None
                     conversation_runtime = ApplicationConversationRuntime(
-                        service, conversation_service, orchestrator
+                        service, conversation_service, orchestrator, conversation_evaluation_service,
                     )
                     intake_service = None
                     if service is not None and callable(session_factory):

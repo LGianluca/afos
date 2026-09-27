@@ -52,6 +52,8 @@
 .factForm { display: flex; flex-direction: column; gap: 10px; margin-block: 12px; }
 .factForm textarea, .factForm input[type="number"] { padding: 10px; width: 100%; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 .factForm textarea { resize: vertical; }
+.factForm select, .factForm input[type="text"], .factForm input[type="date"] { display: block; width: 100%; min-width: 0; padding: 10px; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.factForm fieldset { margin: 0; }
 .factCheck { display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
 .researchFocus { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--accent-soft); overflow-wrap: anywhere; }
 .researchFocus p { margin-block: 0 12px; line-height: 1.55; }

@@ -1,5 +1,6 @@
 import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport, ResearchFocus } from "@/lib/types/api/conversations.types";
 import type { FactChange, FactHistory, FactRevision, FactSheet } from "@/lib/types/api/conversationFacts.types";
+import type { ConversationEvaluationForm, ConversationEvaluationHistory, ConversationEvaluationRead, EvaluateConversationRequest } from "@/lib/types/api/conversationEvaluation.types";
 import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
@@ -138,6 +139,10 @@ function listPath(path: string, cursor?: string) {
 
 export const afosApi = {
   conversations: {
+    evaluationForm: (o: string, w: string, c: string) => request<ConversationEvaluationForm>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluation/form`),
+    evaluate: (o: string, w: string, c: string, payload: EvaluateConversationRequest) => post<ConversationEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations`, payload),
+    evaluations: (o: string, w: string, c: string, cursor?: string) => request<ConversationEvaluationHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
+    evaluation: (o: string, w: string, c: string, id: string) => request<ConversationEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${id}`),
     facts: (o: string, w: string, c: string) => request<FactSheet>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/facts`),
     changeFact: (o: string, w: string, c: string, field: string, payload: FactChange) => post<FactRevision>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/facts/${encodeURIComponent(field)}/revisions`, payload),
     factHistory: (o: string, w: string, c: string, field: string, cursor?: string) => request<FactHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/facts/${encodeURIComponent(field)}/history${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),

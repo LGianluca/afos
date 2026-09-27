@@ -1,5 +1,9 @@
 # Scheda dati della conversazione con conferma umana
 
+Questo documento descrive il blocco della scheda. Il successivo
+[collegamento governato](conversation-rule-pack-evaluation-v1.md) aggiunge la
+mappatura esplicita e la valutazione, mantenendo separate le dichiarazioni originali.
+
 Data: 27 settembre 2026. Candidato `feat/conversation-confirmed-facts-v1`, basato
 su `6cf9943b89592dbbcdeab0431ae07bad69e15411` del candidato risposte strutturate.
 Sola revisione dei sorgenti e del diff, senza esecuzione dell'applicazione.
