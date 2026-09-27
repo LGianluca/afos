@@ -556,12 +556,16 @@ class OpenRouterLLMProvider:
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
         from app.services.llm_provider import conversation_input, conversation_instructions
 
+        grounded = any(m.saved_research is not None for m in messages)
         message, meta = await self.client.complete(
             [{"role": "system", "content": conversation_instructions(messages)}]
             + conversation_input(messages),
             max_tokens=self.settings.max_output_tokens,
             phase="conversation",
+            response_format={"type": "json_object"} if grounded else None,
         )
+        if grounded:
+            meta = meta | {"structured_mode": "json_object"}
         try:
             ConversationService._validate_content(message["content"])
         except ProjectValidationError:

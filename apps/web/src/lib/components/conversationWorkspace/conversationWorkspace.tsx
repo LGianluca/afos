@@ -197,7 +197,10 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
       {phase === "idle" && latest?.status === "PENDING" && "Messaggio salvato. Avvia la risposta per continuare."}
       {phase === "idle" && latest?.status === "FAILED" && <p>
         {latestBudgetBlocked || latest.error_code === "budget_exhausted" ? "Risposta bloccata dal budget operativo."
-          : rateLimited ? "Generazione fallita per una limitazione del provider." : "Generazione fallita."}
+          : rateLimited ? "Generazione fallita per una limitazione del provider."
+          : latest.error_code === "invalid_output" && latest.intent === "conversation"
+            ? "Risposta non pubblicata: il formato o i riferimenti alle fonti non hanno superato i controlli."
+            : "Generazione fallita."}
         {" Il messaggio è conservato. Non ci sarà un nuovo tentativo automatico."}
       </p>}
       {intent === "conversation" && !turns.generation_available && !budgetBlocked && <p>La generazione è temporaneamente indisponibile. La cronologia resta accessibile.</p>}
@@ -230,6 +233,7 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
         {researchFocus ? "La risposta usa il contesto selezionato e dà priorità agli estratti collegati al bando, quando indicato. "
           : "La risposta usa gli estratti dell’ultimo report salvato. Puoi scegliere un report o un bando da approfondire con i pulsanti nel report. "}
         Il contesto può includere solo parte degli estratti salvati. Nessuna nuova ricerca o lettura di allegati: le informazioni mancanti saranno dichiarate.
+        {" La risposta distingue informazioni tratte dalle fonti, interpretazioni e dati mancanti; gli estratti citati sono riportati in fondo."}
       </p>}
       <label htmlFor="conversation-message">Messaggio</label>
       <textarea ref={composer} id="conversation-message" value={draft} maxLength={8000} rows={4} required

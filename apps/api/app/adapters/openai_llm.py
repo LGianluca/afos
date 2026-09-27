@@ -5,6 +5,7 @@ import re
 
 from openai import APIError, APIStatusError, APITimeoutError, AsyncOpenAI, RateLimitError
 
+from app.services.conversation_grounded_answer import GroundedAnswer
 from app.services.llm_provider import (
     GenerationSettings,
     LLMMessage,
@@ -25,6 +26,13 @@ class OpenAILLMProvider:
         self._api_key = api_key
 
     async def generate(self, messages: tuple[LLMMessage, ...]) -> LLMResult:
+        grounded = any(m.saved_research is not None for m in messages)
+        output_format = {
+            "text": {"format": {
+                "type": "json_schema", "name": "GroundedAnswer", "strict": True,
+                "schema": GroundedAnswer.model_json_schema(),
+            }}
+        } if grounded else {}
         try:
             async with AsyncOpenAI(
                 api_key=self._api_key,
@@ -42,6 +50,7 @@ class OpenAILLMProvider:
                         stream=False,
                         truncation="disabled",
                         tools=[],
+                        **output_format,
                     )
             request_id = safe_identifier(response._request_id)
             if response.status != "completed" or response.error is not None:
@@ -63,6 +72,7 @@ class OpenAILLMProvider:
                 request_id,
                 usage.input_tokens if usage else None,
                 usage.output_tokens if usage else None,
+                provider_audit={"structured_mode": "json_schema"} if grounded else None,
             )
         except (TimeoutError, APITimeoutError):
             raise ProviderFailure("timeout") from None

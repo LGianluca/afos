@@ -14,11 +14,11 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | OpenRouter e approfondimento delle fonti | Integrato, #74 | Discovery Exa diretta, riuso dell'ultimo report, audit e blocco budget |
 | Leggibilità della chat | PR #75 aperta, CI fallita prima degli step | Markdown, tabelle, elenchi e navigazione degli estratti citati |
 | Approfondimento del bando selezionato | Implementato su `feat/research-focus-v1`, senza test/CI né PR | Scelta persistita del report/opportunità e priorità alle evidenze collegate |
-| Risposte ancorate alle evidenze | Proposto, da progettare | Requisiti, date e importi strutturati e collegati agli estratti |
+| Risposte ancorate alle evidenze | Implementato su `feat/evidence-grounded-answers-v1`, senza test/CI né PR | Requisiti, importi, date e documenti con citazioni letterali controllate prima del salvataggio |
 | Collegamento al Rule Engine | Successivo | Dati confermati dall'utente e Rule Pack approvati/versionati |
 | Dossier dalla conversazione | Successivo | Artefatto collegato a progetto, conversazione e snapshot autoritativo |
 
-Il [checkpoint corrente](agent/checkpoint-research-focus-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-grounded-answers-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -30,6 +30,8 @@ core deterministico. Il dossier esterno richiede revisione e rilascio umano.
 La chat in main usa l'ultimo report precedente. Il candidato consente anche la
 scelta esplicita di un report/bando della stessa conversazione, entro i limiti di
 contesto. Il rendering non acquisisce fonti né cambia risposte o report salvati.
+Il nuovo candidato struttura le risposte e controlla i riferimenti letterali;
+questa validazione non dimostra la correttezza semantica della sintesi.
 I limiti semantici osservati nella prova #74 restano aperti.
 
 Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),

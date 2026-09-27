@@ -10,6 +10,7 @@ from hashlib import sha256
 from typing import Protocol
 from uuid import UUID
 
+from app.services import conversation_grounded_answer
 from app.services.conversation_research_context import (
     attach_focused_research,
     attach_saved_research,
@@ -406,6 +407,8 @@ class ConversationTurnService(ConversationService):
         attempt: AttemptRecord,
         result: LLMResult | None,
         failure: ProviderFailure | None,
+        *,
+        context: tuple[LLMMessage, ...] = (),
     ) -> TurnRecord:
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, now, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
@@ -422,6 +425,32 @@ class ConversationTurnService(ConversationService):
                 or turn.status != "RUNNING"
             ):
                 raise ProjectConflictError("resource conflict")
+            completed_result = result
+            saved = (current.provider_audit or {}).get("saved_research")
+            if result is not None and turn.intent == "conversation" and saved is not None:
+                # Bind publication to the context recorded at claim, even if an
+                # adapter changed its in-memory copy during generation.
+                result = replace(result, provider_audit=(result.provider_audit or {})
+                                 | {"saved_research": saved})
+                try:
+                    actual_context = context_audit(context)
+                except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+                    actual_context = None
+                try:
+                    if actual_context != saved:
+                        raise ProviderFailure(
+                            "invalid_output", result.request_id, audit=result.provider_audit | {
+                                "grounded_answer": {
+                                    "schema_version": conversation_grounded_answer.VERSION,
+                                    "status": "REJECTED", "reason": "answer_context_mismatch",
+                                }
+                            },
+                        )
+                    result = conversation_grounded_answer.prepare_grounded_answer(
+                        result, context[-1].saved_research,
+                    )
+                except ProviderFailure as error:
+                    failure, result = error, None
             code = failure.code if failure else None
             if result is not None:
                 self._validate_content(result.content)
@@ -442,10 +471,12 @@ class ConversationTurnService(ConversationService):
                     provider_audit=_validated_provider_audit(
                         result.provider_audit if result else failure.audit
                     ),
-                    resolved_model=result.model if result else None,
-                    provider_request_id=result.request_id if result else failure.request_id,
-                    input_tokens=result.input_tokens if result else None,
-                    output_tokens=result.output_tokens if result else None,
+                    resolved_model=completed_result.model if completed_result else None,
+                    provider_request_id=(
+                        completed_result.request_id if completed_result else failure.request_id
+                    ),
+                    input_tokens=completed_result.input_tokens if completed_result else None,
+                    output_tokens=completed_result.output_tokens if completed_result else None,
                     duration_ms=max(0, int((now - attempt.created_at).total_seconds() * 1000)),
                 )
             )
@@ -561,7 +592,7 @@ class ConversationOrchestrator:
         final_status = "NOT_PUBLISHED"
         try:
             finalized = await asyncio.to_thread(
-                self.service.finalize, *scope, attempt, result, failure
+                self.service.finalize, *scope, attempt, result, failure, context=context,
             )
             final_status = finalized.status
             return finalized

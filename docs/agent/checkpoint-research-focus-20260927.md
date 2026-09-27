@@ -1,5 +1,9 @@
 # Ripresa AFOS: scelta del report e del bando
 
+Prosecuzione: il [checkpoint successivo](checkpoint-grounded-answers-20260927.md)
+descrive il candidato delle risposte strutturate, sul branch che include questo
+blocco. Restano validi i vincoli di non avviare test/CI né aprire nuove PR.
+
 Data: 27 settembre 2026. Branch `feat/research-focus-v1`.
 Base: `b2a6aa28ed2076f75f005da5b123e62dfd2681a8`, HEAD della PR #75 aperta.
 `main` resta alla baseline #74; questo candidato include e dipende dalla #75.
