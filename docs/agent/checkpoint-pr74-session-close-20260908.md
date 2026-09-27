@@ -1,5 +1,13 @@
 # PR74: prova live eseguita e passaggio alla revisione
 
+> Aggiornamento repository del 27 settembre 2026: la PR #74 è stata integrata il
+> 9 settembre con commit `f827cfc`; la CI di main è riuscita nel run
+> [34343787262](https://github.com/LGianluca/afos/actions/runs/34343787262).
+> Le indicazioni «PR aperta» sotto fotografano la fase precedente al merge.
+> I limiti di contenuto documentati restano aperti; merge e CI non li risolvono.
+> Per la ripresa dello sviluppo usare il [checkpoint corrente](checkpoint-conversation-readability-20260927.md).
+> Nessuna nuova verifica dei servizi locali o del VPS è stata eseguita.
+
 Stato consolidato del 9 settembre 2026. Questo checkpoint sostituisce i piani
 operativi precedenti, incluso il commento di chiusura dell'8 settembre.
 **Percorso tecnico live verificato; PR aperta, non approvata e non dichiarata
