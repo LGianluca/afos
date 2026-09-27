@@ -139,7 +139,7 @@ function listPath(path: string, cursor?: string) {
 
 export const afosApi = {
   conversations: {
-    evaluationForm: (o: string, w: string, c: string) => request<ConversationEvaluationForm>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluation/form`),
+    evaluationForm: (o: string, w: string, c: string, dossier?: string) => request<ConversationEvaluationForm>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluation/form${dossier ? `?dossier_id=${encodeURIComponent(dossier)}` : ""}`),
     evaluate: (o: string, w: string, c: string, payload: EvaluateConversationRequest) => post<ConversationEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations`, payload),
     evaluations: (o: string, w: string, c: string, cursor?: string) => request<ConversationEvaluationHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
     evaluation: (o: string, w: string, c: string, id: string) => request<ConversationEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${id}`),

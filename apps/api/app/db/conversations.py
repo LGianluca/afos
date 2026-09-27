@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
+from app.db.intake import _document, _dossier
 from app.db.models.conversation_evaluation import ConversationEvaluation
 from app.db.models.conversation_facts import ConversationFactRevision
 from app.db.models.conversations import (
@@ -17,6 +18,9 @@ from app.db.models.conversations import (
     ConversationTurn,
     ConversationTurnAttempt,
 )
+from app.db.models.document import Document
+from app.db.models.document import DocumentStatus as DbDocumentStatus
+from app.db.models.dossier import Dossier
 from app.db.models.user import User
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
@@ -46,6 +50,23 @@ def _message(row: ConversationMessage) -> MessageRecord:
 
 
 class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
+    def evaluation_dossier(self, organization_id, workspace_id, project_id, dossier_id):
+        row = self._scalar(select(Dossier).where(
+            Dossier.organization_id == organization_id, Dossier.workspace_id == workspace_id,
+            Dossier.project_id == project_id, Dossier.dossier_id == dossier_id,
+        ).with_for_update(of=Dossier))
+        return _dossier(row) if row else None
+
+    def evaluation_documents(self, organization_id, workspace_id, project_id, dossier_id, limit):
+        rows = self._scalars(select(Document).where(
+            Document.organization_id == organization_id, Document.workspace_id == workspace_id,
+            Document.project_id == project_id, Document.dossier_id == dossier_id,
+            Document.status == DbDocumentStatus.AVAILABLE, Document.media_type == "application/pdf",
+            Document.storage_bucket.is_not(None), Document.storage_bucket != "",
+            Document.storage_key.is_not(None), Document.storage_key != "", Document.byte_size > 0,
+        ).order_by(Document.document_id).limit(limit).with_for_update(of=Document))
+        return tuple(_document(row) for row in rows)
+
     def evaluation_replay(self, conversation_id, user_id, key):
         return self._record(self._scalar(select(ConversationEvaluation).where(
             ConversationEvaluation.conversation_id == conversation_id,

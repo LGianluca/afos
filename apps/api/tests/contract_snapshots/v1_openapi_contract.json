@@ -3534,6 +3534,15 @@
               "title": "Conversation Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "dossier_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -14527,11 +14536,103 @@
       "title": "Claim",
       "type": "object"
     },
+    "ConversationDocumentMapping": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "format": "uuid",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "fact_id": {
+          "maxLength": 200,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "title": "Fact Id",
+          "type": "string"
+        },
+        "human_verified": {
+          "const": true,
+          "title": "Human Verified",
+          "type": "boolean"
+        },
+        "page": {
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "quote": {
+          "maxLength": 1600,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 1600,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact_id",
+        "document_id",
+        "page",
+        "value",
+        "quote",
+        "human_verified"
+      ],
+      "title": "ConversationDocumentMapping",
+      "type": "object"
+    },
+    "ConversationDocumentScope": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "documents": {
+          "items": {
+            "$ref": "#/components/schemas/ConversationEvidenceDocument"
+          },
+          "title": "Documents",
+          "type": "array"
+        },
+        "dossier_id": {
+          "format": "uuid",
+          "title": "Dossier Id",
+          "type": "string"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dossier_id",
+        "display_name",
+        "updated_at",
+        "documents",
+        "truncated"
+      ],
+      "title": "ConversationDocumentScope",
+      "type": "object"
+    },
     "ConversationEvaluationField": {
       "additionalProperties": false,
       "properties": {
         "accepts_declaration": {
           "title": "Accepts Declaration",
+          "type": "boolean"
+        },
+        "accepts_document": {
+          "title": "Accepts Document",
           "type": "boolean"
         },
         "conditions": {
@@ -14568,6 +14669,7 @@
         "fact_id",
         "value_type",
         "accepts_declaration",
+        "accepts_document",
         "conditions",
         "evidence_requirements"
       ],
@@ -14580,6 +14682,16 @@
         "context_sha256": {
           "title": "Context Sha256",
           "type": "string"
+        },
+        "document_scope": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ConversationDocumentScope"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "fact_sheet": {
           "$ref": "#/components/schemas/ConversationFactSheet"
@@ -14599,7 +14711,8 @@
         "pack",
         "fields",
         "fact_sheet",
-        "context_sha256"
+        "context_sha256",
+        "document_scope"
       ],
       "title": "ConversationEvaluationForm",
       "type": "object"
@@ -14659,6 +14772,23 @@
           "format": "date-time",
           "title": "Created At",
           "type": "string"
+        },
+        "document_mappings": {
+          "items": {
+            "$ref": "#/components/schemas/ConversationMappedDocument"
+          },
+          "title": "Document Mappings",
+          "type": "array"
+        },
+        "document_scope": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ConversationDocumentScope"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "evaluation_id": {
           "format": "uuid",
@@ -14799,6 +14929,64 @@
         "missing_fact_paths"
       ],
       "title": "ConversationEvaluationSummary",
+      "type": "object"
+    },
+    "ConversationEvidenceDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_size": {
+          "title": "Byte Size",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "document_id": {
+          "format": "uuid",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "dossier_id": {
+          "format": "uuid",
+          "title": "Dossier Id",
+          "type": "string"
+        },
+        "media_type": {
+          "title": "Media Type",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sha256_digest": {
+          "title": "Sha256 Digest",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "dossier_id",
+        "display_name",
+        "media_type",
+        "byte_size",
+        "sha256_digest",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ConversationEvidenceDocument",
       "type": "object"
     },
     "ConversationFactField": {
@@ -15189,6 +15377,68 @@
         "items"
       ],
       "title": "ConversationList",
+      "type": "object"
+    },
+    "ConversationMappedDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "fact_id": {
+          "title": "Fact Id",
+          "type": "string"
+        },
+        "page": {
+          "title": "Page",
+          "type": "integer"
+        },
+        "quote": {
+          "title": "Quote",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/components/schemas/ConversationEvidenceDocument"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "value_type": {
+          "enum": [
+            "string",
+            "boolean",
+            "integer",
+            "decimal",
+            "date"
+          ],
+          "title": "Value Type",
+          "type": "string"
+        },
+        "verified_at": {
+          "format": "date-time",
+          "title": "Verified At",
+          "type": "string"
+        },
+        "verified_by_name": {
+          "title": "Verified By Name",
+          "type": "string"
+        },
+        "verified_by_user_id": {
+          "format": "uuid",
+          "title": "Verified By User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact_id",
+        "value_type",
+        "value",
+        "source",
+        "page",
+        "quote",
+        "verified_by_user_id",
+        "verified_by_name",
+        "verified_at"
+      ],
+      "title": "ConversationMappedDocument",
       "type": "object"
     },
     "ConversationMappedFact": {
@@ -15952,6 +16202,27 @@
           "pattern": "^[0-9a-f]{64}$",
           "title": "Context Sha256",
           "type": "string"
+        },
+        "document_mappings": {
+          "items": {
+            "$ref": "#/components/schemas/ConversationDocumentMapping"
+          },
+          "maxItems": 100,
+          "title": "Document Mappings",
+          "type": "array"
+        },
+        "dossier_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dossier Id"
         },
         "human_confirmed": {
           "const": true,

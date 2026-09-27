@@ -1,5 +1,8 @@
 # Ripresa AFOS: valutazione governata dalla conversazione
 
+Checkpoint storico. Il [checkpoint corrente](checkpoint-conversation-document-evidence-20260927.md)
+descrive l'estensione alle prove documentali implementata nel blocco successivo.
+
 Data: 27 settembre 2026. Branch `feat/conversation-rule-pack-evaluation-v1`.
 Base remota: `39857043cd4131f44cb04da53d4716aaa0a25ce9` della scheda dati.
 La catena include scheda, risposte strutturate, selezione del bando e PR #75 aperta.

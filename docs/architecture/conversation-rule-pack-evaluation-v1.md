@@ -1,5 +1,8 @@
 # Valutazione governata dalla conversazione
 
+Contratto del primo blocco, esteso successivamente dalle
+[evidenze documentali v1](conversation-document-evidence-v1.md).
+
 Data: 27 settembre 2026. Candidato `feat/conversation-rule-pack-evaluation-v1`,
 basato su `39857043cd4131f44cb04da53d4716aaa0a25ce9` della scheda dati confermati.
 Sorgenti e diff rivisti senza eseguire applicazione, generatori o test.

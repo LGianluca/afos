@@ -17,14 +17,15 @@ type RouteRule = {
   method: string;
   pattern: RegExp;
   allowsListQuery?: boolean;
+  allowsDossierQuery?: boolean;
 };
 
-function route(pattern: string, method: string, allowsListQuery = false): RouteRule {
-  return { method, pattern: new RegExp(`^${pattern}$`), allowsListQuery };
+function route(pattern: string, method: string, allowsListQuery = false, allowsDossierQuery = false): RouteRule {
+  return { method, pattern: new RegExp(`^${pattern}$`), allowsListQuery, allowsDossierQuery };
 }
 
 const allowedRoutes: readonly RouteRule[] = [
-  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluation/form`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluation/form`, "GET", false, true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations`, "POST"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations`, "GET", true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations/${UUID_SEGMENT}`, "GET"),
@@ -379,8 +380,12 @@ async function proxy(request: NextRequest, path: string[]) {
     return errorResponse(404, "NOT_FOUND", "not found");
   }
   const queryKeys = [...request.nextUrl.searchParams.keys()];
-  if ((!matchedRoute.allowsListQuery && queryKeys.length > 0) ||
-      (matchedRoute.allowsListQuery && !hasStrictListQuery(request.nextUrl.searchParams))) {
+  const dossierQuery = request.nextUrl.searchParams.get("dossier_id");
+  if (matchedRoute.allowsDossierQuery ? (
+      queryKeys.some(key => key !== "dossier_id") || request.nextUrl.searchParams.getAll("dossier_id").length > 1 ||
+      (dossierQuery !== null && !new RegExp(`^${UUID_SEGMENT}$`).test(dossierQuery))
+    ) : ((!matchedRoute.allowsListQuery && queryKeys.length > 0) ||
+      (matchedRoute.allowsListQuery && !hasStrictListQuery(request.nextUrl.searchParams)))) {
     return errorResponse(400, "INVALID_REQUEST", "query parameters are not allowed");
   }
 
@@ -433,7 +438,7 @@ async function proxy(request: NextRequest, path: string[]) {
       const isMessage = route.endsWith("/messages") || route.endsWith("/turns");
       const isFact = route.endsWith("/revisions") && route.includes("/facts/");
       const isEvaluation = route.endsWith("/evaluations");
-      const allowed = isEvaluation ? ["idempotency_key", "pack_sha256", "context_sha256", "human_confirmed", "mappings"] : isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
+      const allowed = isEvaluation ? ["idempotency_key", "pack_sha256", "context_sha256", "human_confirmed", "mappings", "dossier_id", "document_mappings"] : isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
       if (payload.intent !== undefined && payload.intent !== "conversation" && payload.intent !== "opportunity_research") throw new Error();
       const uuid = new RegExp(`^${UUID_SEGMENT}$`);
       if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
@@ -453,6 +458,21 @@ async function proxy(request: NextRequest, path: string[]) {
               typeof item.revision_id !== "string" || !uuid.test(item.revision_id) ||
               typeof item.value !== "string" || !item.value.trim() || [...item.value].length > 1600 ||
               item.value.includes("\u0000") || new TextEncoder().encode(item.value).length > 6400) throw new Error();
+          factIds.add(item.fact_id);
+        }
+        const documentMappings = payload.document_mappings === undefined ? [] : payload.document_mappings;
+        if (!Array.isArray(documentMappings) || payload.mappings.length + documentMappings.length > 100 ||
+            (payload.dossier_id != null && (typeof payload.dossier_id !== "string" || !uuid.test(payload.dossier_id))) ||
+            (documentMappings.length > 0 && payload.dossier_id == null)) throw new Error();
+        for (const item of documentMappings) {
+          if (!item || Array.isArray(item) || typeof item !== "object" ||
+              Object.keys(item).some(key => !["fact_id", "document_id", "page", "value", "quote", "human_verified"].includes(key)) ||
+              typeof item.fact_id !== "string" || item.fact_id.length > 200 ||
+              !/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/.test(item.fact_id) || factIds.has(item.fact_id) ||
+              typeof item.document_id !== "string" || !uuid.test(item.document_id) || item.human_verified !== true ||
+              typeof item.page !== "number" || !Number.isInteger(item.page) || item.page < 1 || item.page > 100000 ||
+              [item.value, item.quote].some(value => typeof value !== "string" || !value.trim() ||
+                [...value].length > 1600 || value.includes("\u0000") || new TextEncoder().encode(value).length > 6400)) throw new Error();
           factIds.add(item.fact_id);
         }
       }

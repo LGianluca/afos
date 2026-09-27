@@ -49,6 +49,7 @@ from app.services.conversation_facts import (
 )
 from app.services.conversation_orchestrator import ConversationOrchestrator, ConversationTurnService
 from app.services.opportunity_research import ResearchReport
+from app.services.projects import ProjectValidationError
 
 
 class ConversationHttpRuntime(Protocol):
@@ -90,14 +91,22 @@ def create_conversation_router(
         operation_id="readConversationEvaluationFormV1",
         response_model=ConversationEvaluationForm,
         responses=_responses("Governed pack and confirmed conversation facts"),
+        openapi_extra={"parameters": [{
+            "name": "dossier_id", "in": "query", "required": False,
+            "schema": {"type": "string", "format": "uuid"},
+        }]},
     )
     def evaluation_form(organization_id: str, workspace_id: str, conversation_id: str,
                         request: Request, response: Response):
         try:
             service, actor = _evaluation_actor(runtime_provider(request), request)
-            _reject_query_parameters(request)
+            if (any(key != "dossier_id" for key in request.query_params)
+                    or len(request.query_params.getlist("dossier_id")) > 1):
+                raise ProjectValidationError("invalid dossier selection")
+            dossier = request.query_params.get("dossier_id")
             result = service.evaluation_form(
                 actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
+                dossier_id=_uuid(dossier) if dossier is not None else None,
             )
         except Exception as error:
             return _error(error)

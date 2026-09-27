@@ -17,10 +17,10 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | Risposte ancorate alle evidenze | Implementato su `feat/evidence-grounded-answers-v1`, senza test/CI né PR | Requisiti, importi, date e documenti con citazioni letterali controllate prima del salvataggio |
 | Scheda dati confermati | Implementata su `feat/conversation-confirmed-facts-v1`, senza test/CI né PR | Proposte dai messaggi, conferma/correzione/revoca umana, provenienza e storico per campo |
 | Collegamento al Rule Engine | Implementato su `feat/conversation-rule-pack-evaluation-v1`, senza test/CI né PR | Scelta del pack governato attivo, mappatura umana tipizzata, valutazione e snapshot persistente delle revisioni |
-| Evidenze documentali dalla conversazione | Successivo | Collegare documenti del progetto/dossier e rispettare i requisiti di provenienza del pack |
+| Evidenze documentali dalla conversazione | Implementato su `feat/conversation-document-evidence-v1`, senza test/CI né PR | PDF del dossier del progetto, pagina/estratto/valore verificati dall'utente e snapshot della provenienza |
 | Dossier dalla conversazione | Successivo | Artefatto collegato a progetto, conversazione e snapshot autoritativo |
 
-Il [checkpoint corrente](agent/checkpoint-conversation-evaluation-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-conversation-document-evidence-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -43,9 +43,12 @@ profili dei cinque report più recenti; le differenze segnalate sono confronti
 testuali, non una rilevazione completa delle contraddizioni.
 La selezione riusa la policy esistente: un solo pack attivo, approvato e risolvibile.
 Il bando discusso in chat non determina automaticamente il pack. Requisiti che
-non ammettono dichiarazioni umane restano non forniti nel nuovo percorso; il
-motore mantiene i suoi esiti canonici. Gli snapshot sono interni, non dossier
-revisionati o rilasciati. La migrazione `0014`, come `0012` e `0013`, è solo preparata.
+non ammettono le provenienze acquisibili restano non forniti; il motore mantiene
+i suoi esiti canonici. Le prove PDF richiedono verifica umana di pagina, estratto
+e valore: non vengono estratte o confrontate automaticamente col documento.
+Il catalogo è confinato al dossier selezionato nel progetto della conversazione.
+Gli snapshot sono interni, non dossier revisionati o rilasciati. La migrazione
+`0014`, come `0012` e `0013`, è solo preparata; questo blocco non ne aggiunge altre.
 
 Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),
 [OpenRouter](architecture/adr-openrouter-provider-v0.md) e snapshot OpenAPI.

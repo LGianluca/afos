@@ -10,7 +10,13 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
-from app.models.case_intake import CaseFactInput, CaseObservation, PreEligibilityCaseIntakeV0
+from app.models.case_intake import (
+    MAX_CASE_DOCUMENTS,
+    CaseDocument,
+    CaseFactInput,
+    CaseObservation,
+    PreEligibilityCaseIntakeV0,
+)
 from app.models.registry_backed_pre_eligibility import RegistryBackedPreEligibilityStatus
 from app.models.rules import (
     BooleanValue,
@@ -37,6 +43,7 @@ from app.services.governed_evaluation import (
     GovernedEvaluationUnavailableError,
     select_governed_pack,
 )
+from app.services.intake import DocumentStatus, DossierStatus
 from app.services.opportunity_research import validate_jsonb_text
 from app.services.projects import ProjectConflictError, ProjectNotFoundError, ProjectValidationError
 from app.services.workflows.governed_pre_eligibility import execute_governed_pre_eligibility_workflow
@@ -58,8 +65,29 @@ class ConversationEvaluationField(FactModel):
     fact_id: str
     value_type: ValueType
     accepts_declaration: bool
+    accepts_document: bool
     conditions: list[str]
     evidence_requirements: list[str]
+
+
+class ConversationEvidenceDocument(FactModel):
+    document_id: UUID
+    dossier_id: UUID
+    display_name: str
+    media_type: str
+    byte_size: int
+    sha256_digest: str
+    revision: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConversationDocumentScope(FactModel):
+    dossier_id: UUID
+    display_name: str
+    updated_at: datetime
+    documents: list[ConversationEvidenceDocument]
+    truncated: bool
 
 
 class ConversationEvaluationForm(FactModel):
@@ -67,6 +95,7 @@ class ConversationEvaluationForm(FactModel):
     fields: list[ConversationEvaluationField]
     fact_sheet: ConversationFactSheet
     context_sha256: str
+    document_scope: ConversationDocumentScope | None
 
 
 class ConversationFactMapping(FactModel):
@@ -83,12 +112,38 @@ class ConversationFactMapping(FactModel):
         return self
 
 
+class ConversationDocumentMapping(FactModel):
+    fact_id: str = Field(pattern=FACT_PATTERN, max_length=200)
+    document_id: UUID
+    page: int = Field(ge=1, le=100_000)
+    value: str = Field(min_length=1, max_length=1600)
+    quote: str = Field(min_length=1, max_length=1600)
+    human_verified: Literal[True]
+
+    @model_validator(mode="before")
+    @classmethod
+    def explicit_verification(cls, value):
+        if isinstance(value, dict) and value.get("human_verified") is not True:
+            raise ValueError("explicit document verification required")
+        return value
+
+    @model_validator(mode="after")
+    def bounded_text(self):
+        for value in (self.value, self.quote):
+            validate_jsonb_text(value)
+            if not value.strip() or len(value.encode()) > 6400:
+                raise ValueError("invalid document mapping")
+        return self
+
+
 class EvaluateConversationRequest(FactModel):
     idempotency_key: UUID
     pack_sha256: str = Field(pattern=HASH_PATTERN)
     context_sha256: str = Field(pattern=HASH_PATTERN)
     human_confirmed: Literal[True]
     mappings: list[ConversationFactMapping] = Field(max_length=100)
+    dossier_id: UUID | None = None
+    document_mappings: list[ConversationDocumentMapping] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="before")
     @classmethod
@@ -99,9 +154,11 @@ class EvaluateConversationRequest(FactModel):
 
     @model_validator(mode="after")
     def unique_facts(self):
-        identifiers = [item.fact_id for item in self.mappings]
-        if len(identifiers) != len(set(identifiers)):
+        identifiers = [item.fact_id for item in (*self.mappings, *self.document_mappings)]
+        if len(identifiers) > 100 or len(identifiers) != len(set(identifiers)):
             raise ValueError("duplicate fact mapping")
+        if self.document_mappings and self.dossier_id is None:
+            raise ValueError("document dossier required")
         return self
 
 
@@ -110,6 +167,18 @@ class ConversationMappedFact(FactModel):
     value_type: ValueType
     value: str
     source: ConversationFactRevision
+
+
+class ConversationMappedDocument(FactModel):
+    fact_id: str
+    value_type: ValueType
+    value: str
+    source: ConversationEvidenceDocument
+    page: int
+    quote: str
+    verified_by_user_id: UUID
+    verified_by_name: str
+    verified_at: datetime
 
 
 class ConversationRuleResult(FactModel):
@@ -136,6 +205,8 @@ class ConversationEvaluationRead(ConversationEvaluationSummary):
     context_sha256: str
     mappings: list[ConversationMappedFact]
     rule_results: list[ConversationRuleResult]
+    document_scope: ConversationDocumentScope | None = None
+    document_mappings: list[ConversationMappedDocument] = Field(default_factory=list)
 
 
 class ConversationEvaluationHistory(FactModel):
@@ -158,6 +229,8 @@ class ConversationEvaluationRecord:
 
 
 class EvaluationTransaction(FactTransaction, Protocol):
+    def evaluation_dossier(self, organization_id, workspace_id, project_id, dossier_id): ...
+    def evaluation_documents(self, organization_id, workspace_id, project_id, dossier_id, limit): ...
     def evaluation_replay(self, conversation_id: UUID, user_id: UUID, key: UUID): ...
     def evaluation_read(self, conversation_id: UUID, evaluation_id: UUID): ...
     def evaluation_history(self, conversation_id: UUID, after, limit): ...
@@ -172,8 +245,20 @@ def _digest(value) -> str:
     return sha256(_json(value).encode()).hexdigest()
 
 
-def _context(sheet, now) -> str:
-    return _digest({"fact_sheet": sheet.model_dump(mode="json"), "as_of": now.date().isoformat()})
+def _context(sheet, now, document_scope=None) -> str:
+    data = {"fact_sheet": sheet.model_dump(mode="json"), "as_of": now.date().isoformat()}
+    if document_scope is not None:
+        data["document_scope"] = document_scope.model_dump(mode="json")
+    return _digest(data)
+
+
+def _request_fingerprint(request) -> str:
+    data = request.model_dump(mode="json")
+    # Preserve replay of declaration-only requests saved before this additive contract.
+    if request.dossier_id is None and not request.document_mappings:
+        data.pop("dossier_id")
+        data.pop("document_mappings")
+    return _digest(data)
 
 
 def _typed(value_type: str, raw: str):
@@ -215,6 +300,7 @@ def _fields(selected) -> list[ConversationEvaluationField]:
                  "in": "uno tra", "gte": "maggiore o uguale a", "lte": "minore o uguale a"}
     for field in GovernedEvaluationService._form_fields(selected.entry, selected.catalog):
         accepts = True
+        accepts_document = True
         conditions, requirements = [], []
         for binding in field.bindings:
             pairs = binding.evidence_requirements
@@ -224,6 +310,11 @@ def _fields(selected) -> list[ConversationEvaluationField]:
                 and pair.extraction_method is ExtractionMethod.HUMAN_DECLARED for pair in pairs
             ):
                 accepts = False
+            if not pairs or not any(
+                pair.source_type is SourceType.DOCUMENT
+                and pair.extraction_method is ExtractionMethod.HUMAN_VERIFIED for pair in pairs
+            ):
+                accepts_document = False
             expected = binding.expected
             values = expected if isinstance(expected, tuple) else (() if expected is None else (expected,))
             role = "Applicabilità" if binding.role.value == "APPLICABILITY" else "Requisito"
@@ -233,7 +324,7 @@ def _fields(selected) -> list[ConversationEvaluationField]:
                                 for pair in pairs)
         fields.append(ConversationEvaluationField(
             fact_id=field.fact_id, value_type=field.value_type.value,
-            accepts_declaration=accepts, conditions=conditions,
+            accepts_declaration=accepts, accepts_document=accepts_document, conditions=conditions,
             evidence_requirements=sorted(set(requirements)),
         ))
     return fields
@@ -261,43 +352,82 @@ class ConversationEvaluationService(ConversationFactService):
         except GovernedEvaluationUnavailableError:
             raise PersistenceUnavailableError("governed registry unavailable") from None
 
-    def evaluation_form(self, actor, organization_id, workspace_id, conversation_id):
+    @staticmethod
+    def _document_scope(tx, conversation, dossier_id):
+        if dossier_id is None:
+            return None
+        ids = (conversation.organization_id, conversation.workspace_id, conversation.project_id)
+        dossier = tx.evaluation_dossier(*ids, dossier_id)
+        if dossier is None:
+            raise ProjectNotFoundError("resource not found")
+        if dossier.status is not DossierStatus.ACTIVE:
+            raise ProjectConflictError("resource conflict")
+        rows = tx.evaluation_documents(*ids, dossier_id, MAX_CASE_DOCUMENTS + 1)
+        # No storage paths or signed URLs enter the form, its digest or the snapshot.
+        documents = []
+        for row in rows[:MAX_CASE_DOCUMENTS]:
+            if (row.status is not DocumentStatus.AVAILABLE or row.media_type != "application/pdf"
+                    or not row.storage_bucket or not row.storage_key or row.byte_size <= 0):
+                raise ProjectConflictError("resource conflict")
+            documents.append(ConversationEvidenceDocument(**{
+                key: getattr(row, key) for key in ConversationEvidenceDocument.model_fields
+            }))
+        return ConversationDocumentScope(
+            dossier_id=dossier.dossier_id, display_name=dossier.display_name,
+            updated_at=dossier.updated_at, documents=documents,
+            truncated=len(rows) > MAX_CASE_DOCUMENTS,
+        )
+
+    def evaluation_form(self, actor, organization_id, workspace_id, conversation_id, dossier_id=None):
+        if dossier_id is not None:
+            self._uuid(dossier_id)
         with self._scope(actor, organization_id, workspace_id, write=False) as (tx, _, access):
             conversation = self._read_conversation(
                 tx, organization_id, workspace_id, conversation_id, write=False,
             )
-            tx.conversation(organization_id, workspace_id, conversation_id, lock=True)
+            self._project(tx, organization_id, workspace_id, conversation.project_id, lock=True)
+            document_scope = self._document_scope(tx, conversation, dossier_id)
+            if tx.conversation(organization_id, workspace_id, conversation_id, lock=True) is None:
+                raise ProjectNotFoundError("resource not found")
             now = self._now().astimezone(UTC)
             selected = self._select(now)
             sheet = self._fact_sheet(tx, conversation, access)
             return ConversationEvaluationForm(
                 pack=_pack(selected), fields=self._catalog(selected), fact_sheet=sheet,
-                context_sha256=_context(sheet, now),
+                context_sha256=_context(sheet, now, document_scope), document_scope=document_scope,
             )
 
     def evaluate_conversation(self, actor, organization_id, workspace_id, conversation_id,
                               request: EvaluateConversationRequest):
         request = EvaluateConversationRequest.model_validate(request.model_dump())
-        fingerprint = _digest(request.model_dump(mode="json"))
+        fingerprint = _request_fingerprint(request)
         with self._scope(actor, organization_id, workspace_id, write=True) as (tx, _, access):
             conversation = self._read_conversation(
-                tx, organization_id, workspace_id, conversation_id, write=True,
+                tx, organization_id, workspace_id, conversation_id, write=False,
             )
-            now = self._now().astimezone(UTC)
-            self._require_principal(tx, actor, now, lock=True)
+            project = self._project(tx, organization_id, workspace_id, conversation.project_id, lock=True)
+            self._require_active(project)
+            self._require_principal(tx, actor, self._now(), lock=True)
             previous = tx.evaluation_replay(conversation_id, actor.user_id, request.idempotency_key)
             if previous is not None:
                 self._same_payload(previous.request_hash, fingerprint)
                 return ConversationEvaluationRead.model_validate_json(_json(previous.detail))
+            # Match the intake lock order, then lock the conversation snapshot last.
+            document_scope = self._document_scope(tx, conversation, request.dossier_id)
+            if tx.conversation(organization_id, workspace_id, conversation_id, lock=True) is None:
+                raise ProjectNotFoundError("resource not found")
+            now = self._now().astimezone(UTC)
+            self._require_principal(tx, actor, now, lock=True)
             selected = self._select(now)
             pack = _pack(selected)
             sheet = self._fact_sheet(tx, conversation, access)
             if (request.pack_sha256 != pack.selection_sha256
-                    or request.context_sha256 != _context(sheet, now)):
+                    or request.context_sha256 != _context(sheet, now, document_scope)):
                 raise ProjectConflictError("resource conflict")
             catalog = {field.fact_id: field for field in self._catalog(selected)}
             sources = {field.field_key: field for field in sheet.fields}
             mapped, facts = [], []
+            actor_name = tx.fact_user_names({actor.user_id})[actor.user_id]
             for mapping in sorted(request.mappings, key=lambda item: item.fact_id):
                 field, source = catalog.get(mapping.fact_id), sources.get(mapping.field_key)
                 if field is None or not field.accepts_declaration:
@@ -324,6 +454,45 @@ class ConversationEvaluationService(ConversationFactService):
                     # The canonical intake timestamp has whole-second precision.
                     observed_at=now.replace(microsecond=0), observation_version="1",
                 ),)))
+            documents = {} if document_scope is None else {
+                document.document_id: document for document in document_scope.documents
+            }
+            mapped_documents, used_documents = [], {}
+            for mapping in sorted(request.document_mappings, key=lambda item: item.fact_id):
+                field, document = catalog.get(mapping.fact_id), documents.get(mapping.document_id)
+                if field is None or not field.accepts_document or document is None:
+                    raise ProjectValidationError("invalid document mapping")
+                if document.created_at > now:
+                    raise ProjectConflictError("resource conflict")
+                try:
+                    value = _typed(field.value_type, mapping.value)
+                except (ValueError, TypeError):
+                    raise ProjectValidationError("invalid typed mapping") from None
+                mapped_documents.append(ConversationMappedDocument(
+                    fact_id=mapping.fact_id, value_type=field.value_type,
+                    value=_display_value(value), source=document, page=mapping.page,
+                    quote=mapping.quote.strip(), verified_by_user_id=actor.user_id,
+                    verified_by_name=actor_name, verified_at=now,
+                ))
+                used_documents[document.document_id] = document
+                facts.append(CaseFactInput(path=mapping.fact_id, observations=(CaseObservation(
+                    value=value,
+                    evidence=EvidenceRef(
+                        evidence_id=f"document:{document.document_id}:{mapping.fact_id}",
+                        source_id=str(document.document_id), source_type=SourceType.DOCUMENT,
+                        document_id=str(document.document_id), document_version="1",
+                        page=mapping.page, locator=None,
+                        extraction_method=ExtractionMethod.HUMAN_VERIFIED,
+                    ),
+                    observed_at=now.replace(microsecond=0), observation_version="1",
+                ),)))
+            document_catalog = tuple(CaseDocument(
+                document_id=str(document.document_id), document_version="1",
+                document_type="REGISTERED_DOCUMENT", media_type=document.media_type,
+                content_sha256=document.sha256_digest,
+                received_at=document.created_at.astimezone(UTC).replace(microsecond=0),
+                source_label=document.display_name[:100],
+            ) for _, document in sorted(used_documents.items()))
             evaluation_id = self._new_id()
             entry = selected.entry
             intake = PreEligibilityCaseIntakeV0(
@@ -331,7 +500,8 @@ class ConversationEvaluationService(ConversationFactService):
                 project_id=str(conversation.project_id), pack_id=entry.pack_id,
                 pack_version=entry.pack_version, pack_semantic_sha256=entry.draft_pack_semantic_sha256,
                 as_of=now.date(), prepared_at=now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                prepared_by=str(actor.user_id), documents=(), facts=tuple(facts),
+                prepared_by=str(actor.user_id), documents=document_catalog,
+                facts=tuple(sorted(facts, key=lambda fact: fact.path)),
             )
             prepared = prepare_pre_eligibility_case_from_executable_pack(
                 entry.executable_rule_pack, intake,
@@ -347,12 +517,13 @@ class ConversationEvaluationService(ConversationFactService):
             result = ConversationEvaluationRead(
                 evaluation_id=evaluation_id, conversation_id=conversation_id,
                 actor_user_id=actor.user_id,
-                actor_display_name=tx.fact_user_names({actor.user_id})[actor.user_id],
+                actor_display_name=actor_name,
                 created_at=now, pack=pack, snapshot_sha256=snapshot.case_snapshot_sha256,
                 outcome=outcome.evaluation.aggregate_state.value,
                 reason_codes=sorted({item.reason_code.value for item in results}),
                 missing_fact_paths=list(snapshot.missing_fact_paths), context_sha256=request.context_sha256,
-                mappings=mapped, rule_results=[ConversationRuleResult(
+                mappings=mapped, document_scope=document_scope, document_mappings=mapped_documents,
+                rule_results=[ConversationRuleResult(
                     rule_id=item.rule_id, state=item.state.value,
                     reason_code=item.reason_code.value, message=item.message,
                 ) for item in results],
@@ -360,9 +531,10 @@ class ConversationEvaluationService(ConversationFactService):
             detail = result.model_dump(mode="json")
             summary = {key: detail[key] for key in ConversationEvaluationSummary.model_fields}
             artifact = {
-                "schema_version": "afos.conversation-evaluation/v1",
+                "schema_version": "afos.conversation-evaluation/v2",
                 "request": request.model_dump(mode="json"), "result": detail,
                 "fact_sheet": sheet.model_dump(mode="json"),
+                "document_scope": document_scope.model_dump(mode="json") if document_scope else None,
                 "snapshot": snapshot.model_dump(mode="json"),
                 "selected_entry": entry.model_dump(mode="json"),
                 "outcome": outcome.model_dump(mode="json"),

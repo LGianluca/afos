@@ -5,6 +5,7 @@ import { afosApi, AfosHttpError, toMutationErrorState, type MutationErrorState }
 import { MutationAlert } from "@/lib/components/mutationAlert/mutationAlert";
 import type { ConversationEvaluationForm, ConversationEvaluationHistory, ConversationEvaluationRead, ConversationMapping, EvaluateConversationRequest, EvaluationValueType } from "@/lib/types/api/conversationEvaluation.types";
 import styles from "./conversationWorkspace.module.scss";
+import { DocumentEvidenceEditor, EvaluationDossierPicker, documentDraftReady, emptyDocumentDraft, type DocumentDraft } from "./conversationDocuments";
 
 type Scope = readonly [string, string, string];
 const date = (value: string) => new Date(value).toLocaleString("it-IT", { timeZone: "Europe/Rome" });
@@ -33,6 +34,16 @@ function EvaluationResult({ result }: { result: ConversationEvaluationRead }) {
         {mapping.source.provenance.quote && <blockquote>{mapping.source.provenance.quote}</blockquote>}
       </div>)}
     </details>
+    {!!result.document_mappings.length && <details><summary>Evidenze documentali verificate ({result.document_mappings.length})</summary>
+      <p>Dossier: {result.document_scope?.display_name}. I riferimenti descrivono i documenti al momento della valutazione.</p>
+      {result.document_mappings.map(mapping => <div className={styles.factRevision} key={mapping.fact_id}>
+        <p><strong>{mapping.fact_id}</strong>: {mapping.value} ({types[mapping.value_type]})</p>
+        <p>{mapping.source.display_name} · pagina {mapping.page} · revisione registrazione {mapping.source.revision}</p>
+        <blockquote>{mapping.quote}</blockquote>
+        <p>Verifica dichiarata da {mapping.verified_by_name} il {date(mapping.verified_at)}.</p>
+        <p>SHA-256 del documento: {mapping.source.sha256_digest}</p>
+      </div>)}
+    </details>}
     <details><summary>Riferimenti della valutazione</summary><p>ID: {result.evaluation_id}</p><p>Hash snapshot: {result.snapshot_sha256}</p><p>Codici esito: {result.reason_codes.join(", ") || "—"}</p></details>
   </section>;
 }
@@ -82,10 +93,12 @@ function EvaluationHistory({ scope, active, version }: { scope: Scope; active: b
   </section>;
 }
 
-export function ConversationEvaluation({ scope }: { scope: Scope }) {
+export function ConversationEvaluation({ scope, projectId }: { scope: Scope; projectId: string }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ConversationEvaluationForm | null>(null);
   const [draft, setDraft] = useState<Record<string, ConversationMapping>>({});
+  const [documentDraft, setDocumentDraft] = useState<Record<string, DocumentDraft>>({});
+  const [dossierId, setDossierId] = useState("");
   const [packChosen, setPackChosen] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [stale, setStale] = useState(false);
@@ -98,15 +111,16 @@ export function ConversationEvaluation({ scope }: { scope: Scope }) {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; reads.current += 1; }; }, []);
   const disabled = loading || busy || pending !== null || stale || !form?.fact_sheet.can_edit;
   const sources = form?.fact_sheet.fields.filter(field => field.state === "CONFIRMED" && field.current?.action === "CONFIRM") ?? [];
-  const missing = form?.fields.filter(field => !draft[field.fact_id]) ?? [];
+  const missing = form?.fields.filter(field => !draft[field.fact_id] && !documentDraft[field.fact_id]) ?? [];
+  const incompleteDocuments = Object.values(documentDraft).some(value => !documentDraftReady(value));
 
   async function loadForm() {
     if (inFlight.current || pending) return;
     const id = ++reads.current; setLoading(true); setError(null); setConfirmed(false); setStale(true);
     try {
-      const next = await afosApi.conversations.evaluationForm(...scope);
+      const next = await afosApi.conversations.evaluationForm(...scope, dossierId || undefined);
       if (reads.current === id && mounted.current) {
-        setForm(next); setDraft({}); setPackChosen(false); setStale(false);
+        setForm(next); setDraft({}); setDocumentDraft({}); setPackChosen(false); setStale(false);
       }
     } catch (e) { if (reads.current === id && mounted.current) setError(toMutationErrorState(e)); }
     finally { if (reads.current === id && mounted.current) setLoading(false); }
@@ -114,11 +128,16 @@ export function ConversationEvaluation({ scope }: { scope: Scope }) {
 
   async function evaluate() {
     if (inFlight.current || loading || (!pending && (disabled || !packChosen || !confirmed || !form))) return;
-    if (!pending && Object.values(draft).some(mapping => !mapping.value.trim())) return;
+    if (!pending && (Object.values(draft).some(mapping => !mapping.value.trim()) || incompleteDocuments)) return;
     const payload: EvaluateConversationRequest = pending ?? {
       idempotency_key: crypto.randomUUID(), pack_sha256: form!.pack.selection_sha256,
       context_sha256: form!.context_sha256, human_confirmed: true,
       mappings: Object.values(draft).map(mapping => ({ ...mapping })),
+      dossier_id: form!.document_scope?.dossier_id ?? null,
+      document_mappings: Object.entries(documentDraft).map(([fact_id, mapping]) => ({
+        fact_id, document_id: mapping.document_id, page: Number(mapping.page),
+        value: mapping.value, quote: mapping.quote, human_verified: true,
+      })),
     };
     inFlight.current = true; setBusy(true); setPending(payload); setError(null);
     try {
@@ -140,24 +159,31 @@ export function ConversationEvaluation({ scope }: { scope: Scope }) {
     if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
   }}>
     <summary>Valutazione con Rule Pack</summary>
-    <p>Scegli la misura disponibile e associa esplicitamente i dati confermati ai fatti richiesti dalle sue regole. Il bando discusso in chat non viene associato automaticamente alla misura.</p>
+    <p>Scegli la misura disponibile e associa i dati confermati o le prove documentali verificate ai fatti richiesti dalle sue regole. Il bando discusso in chat non viene associato automaticamente alla misura.</p>
     <p>L'esito è una valutazione interna sullo snapshot: non costituisce un dossier revisionato o rilasciato, né una verifica completa dei documenti.</p>
+    <EvaluationDossierPicker scope={scope} projectId={projectId} active={open} value={dossierId}
+      disabled={loading || busy || pending !== null} onChange={value => {
+        setDossierId(value); setStale(true); setPackChosen(false); setConfirmed(false);
+      }} />
     <button type="button" disabled={loading || busy || pending !== null} onClick={() => void loadForm()}>{form ? "Ricarica dati e ricomincia" : "Prepara una valutazione"}</button>
     {loading && <p role="status">Lettura del Rule Pack e dei dati confermati…</p>}
     <MutationAlert error={error} />
     {error?.kind === "UNAVAILABLE" && <p>La valutazione richiede un Rule Pack governato attivo e disponibile nella configurazione del server.</p>}
     {form && <form onSubmit={submit} className={styles.factForm}>
       <p>Misura disponibile: <strong>{form.pack.measure_id} · {form.pack.measure_version}</strong>. Rule Pack {form.pack.rule_pack_id} · {form.pack.rule_pack_version}.</p>
+      {form.document_scope && <p>Dossier selezionato: {form.document_scope.display_name}. PDF disponibili: {form.document_scope.documents.length}. Sono utilizzabili solo PDF caricati e disponibili.</p>}
+      {form.document_scope?.truncated && <p>Il catalogo mostra i primi 100 PDF disponibili del dossier. Gli altri documenti non sono inclusi in questa preparazione.</p>}
       {!form.fact_sheet.can_edit && <p>Il tuo accesso o lo stato del progetto non consentono nuove valutazioni.</p>}
       <label className={styles.factCheck}><input type="checkbox" checked={packChosen} disabled={disabled} onChange={event => { setPackChosen(event.target.checked); setConfirmed(false); }} />Scelgo questa misura per la valutazione.</label>
       {packChosen && <>
-        {!sources.length && <p>Non ci sono dati confermati utilizzabili. Compila o riconferma la scheda sopra, poi ricarica questi dati.</p>}
+        {!sources.length && <p>Non ci sono dichiarazioni confermate utilizzabili. Puoi compilare la scheda sopra oppure usare i PDF dove la regola lo consente.</p>}
         {form.fields.map(field => {
           const mapping = draft[field.fact_id]; const source = sources.find(item => item.field_key === mapping?.field_key);
           return <fieldset className={styles.factCard} key={field.fact_id} disabled={disabled}>
             <legend>{field.fact_id} · {types[field.value_type]}</legend>
             {field.conditions.map((condition, i) => <p key={i}>{condition}</p>)}
-            {!field.accepts_declaration ? <p>Questo fatto richiede evidenze qualificate che la scheda dichiarativa non fornisce. Resterà non fornito in questa valutazione.</p> : <>
+            {!field.accepts_declaration && !field.accepts_document && <p>Questo fatto richiede una provenienza non acquisibile in questo form. Resterà non fornito.</p>}
+            {field.accepts_declaration && <>
               <label>Dato confermato da associare<select value={mapping?.field_key ?? ""} onChange={event => {
                 const item = sources.find(value => value.field_key === event.target.value);
                 setDraft(current => {
@@ -165,7 +191,9 @@ export function ConversationEvaluation({ scope }: { scope: Scope }) {
                   if (item?.current?.value) next[field.fact_id] = { fact_id: field.fact_id, field_key: item.field_key,
                     revision_id: item.current.revision_id, value: initialValue(field.value_type, item.current.value) };
                   return next;
-                }); setConfirmed(false);
+                });
+                setDocumentDraft(current => { const next = { ...current }; delete next[field.fact_id]; return next; });
+                setConfirmed(false);
               }}><option value="">Non fornito</option>{sources.map(item => <option key={item.field_key} value={item.field_key}>{item.label}: {item.current?.value}</option>)}</select></label>
               {mapping && <>
                 <p>Originale: {source?.current?.value}. Confermato da {source?.current?.actor_display_name}, revisione {source?.current?.revision}.</p>
@@ -177,14 +205,30 @@ export function ConversationEvaluation({ scope }: { scope: Scope }) {
                 <p>La tua interpretazione sarà conservata insieme al dato originale; non modifica la scheda.</p>
               </>}
             </>}
+            {field.accepts_document && <>
+              {!form.document_scope?.documents.length && <p>Per usare una prova documentale, seleziona un dossier con PDF disponibili e ricarica i dati.</p>}
+              <DocumentEvidenceEditor scope={scope} projectId={projectId} documentScope={form.document_scope}
+                valueType={field.value_type} value={documentDraft[field.fact_id]} disabled={disabled}
+                onChange={patch => {
+                  setDocumentDraft(current => {
+                    const next = { ...current };
+                    if (patch === null) delete next[field.fact_id];
+                    else next[field.fact_id] = { ...(current[field.fact_id] ?? emptyDocumentDraft()), ...patch };
+                    return next;
+                  });
+                  setDraft(current => { const next = { ...current }; delete next[field.fact_id]; return next; });
+                  setConfirmed(false);
+                }} />
+            </>}
           </fieldset>;
         })}
         <details><summary>Fatti non forniti in questa valutazione ({missing.length})</summary><ul>{missing.map(field => <li key={field.fact_id}>{field.fact_id}</li>)}</ul></details>
         <label className={styles.factCheck}><input type="checkbox" checked={confirmed} disabled={disabled} onChange={event => setConfirmed(event.target.checked)} />Ho riletto le associazioni e i valori, e confermo la mia interpretazione. Ho preso visione dei fatti non forniti.</label>
-        <button type="submit" disabled={disabled || !confirmed || Object.values(draft).some(item => !item.value.trim())}>{busy ? "Valutazione in corso…" : "Valuta e salva snapshot"}</button>
+        {incompleteDocuments && <p>Completa documento, pagina, estratto, valore e verifica delle prove documentali selezionate, oppure rimuovile.</p>}
+        <button type="submit" disabled={disabled || !confirmed || incompleteDocuments || Object.values(draft).some(item => !item.value.trim())}>{busy ? "Valutazione in corso…" : "Valuta e salva snapshot"}</button>
       </>}
     </form>}
-    {stale && form && <p>Ricarica i dati per preparare una nuova valutazione. Le modifiche alla scheda, ai report o al Rule Pack richiedono una nuova revisione delle associazioni.</p>}
+    {stale && form && <p>Ricarica i dati per preparare una nuova valutazione. Le modifiche alla scheda, ai report, ai documenti o al Rule Pack richiedono una nuova revisione delle associazioni.</p>}
     {pending && !busy && <><p>Esito del salvataggio non confermato. Riprova la stessa richiesta per recuperare un'eventuale valutazione già salvata.</p><button type="button" onClick={() => void evaluate()}>Riprova la stessa valutazione</button></>}
     {result && <><p role="status">Valutazione salvata.</p><EvaluationResult result={result} /></>}
     <EvaluationHistory scope={scope} active={open} version={result?.evaluation_id ?? ""} />
