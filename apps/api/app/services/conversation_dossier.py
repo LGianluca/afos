@@ -16,10 +16,10 @@ from app.services.conversation_evaluation import (
     ConversationEvaluationRead,
     ConversationEvaluationRecord,
     ConversationEvaluationService,
-    ConversationEvaluationSummary,
     EvaluationTransaction,
     _digest,
     _json,
+    _saved_evaluation,
 )
 from app.services.conversation_facts import FactModel
 from app.services.conversations import ConversationRecord
@@ -139,23 +139,10 @@ def _content(record: ConversationEvaluationRecord, conversation: ConversationRec
     """Allowlist a persisted dossier; validate digests/bindings, never replay the engine."""
     try:
         artifact = record.artifact
-        if (artifact["schema_version"] not in {
-                "afos.conversation-evaluation/v1", "afos.conversation-evaluation/v2",
-            } or _digest(artifact) != record.artifact_sha256):
-            raise ValueError("invalid artifact")
-        result = ConversationEvaluationRead.model_validate_json(_json(record.detail))
-        saved_result = ConversationEvaluationRead.model_validate_json(_json(artifact["result"]))
+        result = _saved_evaluation(record, conversation.conversation_id)
         snapshot = PreEligibilityCaseSnapshot.model_validate_json(_json(artifact["snapshot"]))
         dossier = PreEligibilityDossierV1.model_validate_json(_json(artifact["outcome"]["dossier"]))
-        detail = result.model_dump(mode="json")
-        summary = {key: detail[key] for key in ConversationEvaluationSummary.model_fields}
-        if (result != saved_result or record.summary != summary
-                or record.conversation_id != conversation.conversation_id
-                or result.conversation_id != conversation.conversation_id
-                or result.evaluation_id != record.evaluation_id
-                or result.actor_user_id != record.actor_user_id or result.created_at != record.created_at
-                or artifact["outcome"]["status"] != "COMPLETED"
-                or (snapshot.case_id, dossier.case_id) != (str(record.evaluation_id),) * 2
+        if ((snapshot.case_id, dossier.case_id) != (str(record.evaluation_id),) * 2
                 or (snapshot.project_id, dossier.project_id) != (str(conversation.project_id),) * 2
                 or (snapshot.applicant_id, dossier.applicant_id) != (str(conversation.organization_id),) * 2
                 or dossier.evaluation_id != snapshot.evaluation_context.evaluation_id

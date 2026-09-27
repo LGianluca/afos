@@ -159,19 +159,27 @@ function FactEditor({ scope, field, sequence, canEdit, onApplied, refresh }: {
   </article>;
 }
 
-export function ConversationFacts({ scope, refreshToken }: { scope: Scope; refreshToken: string }) {
+export function ConversationFacts({ scope, refreshToken, onChanged }: {
+  scope: Scope; refreshToken: string; onChanged: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<FactSheet | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<MutationErrorState | null>(null);
   const reads = useRef(0);
+  const lastSnapshot = useRef<string | null>(null);
   const [o, w, c] = scope;
   async function refresh() {
     const read = ++reads.current;
     setLoading(true); setError(null);
     try {
       const value = await afosApi.conversations.facts(o, w, c);
-      if (reads.current === read) setSheet(value);
+      if (reads.current === read) {
+        const snapshot = JSON.stringify(value);
+        if (lastSnapshot.current !== null && lastSnapshot.current !== snapshot) onChanged();
+        lastSnapshot.current = snapshot;
+        setSheet(value);
+      }
     } catch (e) {
       if (reads.current === read) setError(toMutationErrorState(e));
       throw e;
@@ -185,6 +193,7 @@ export function ConversationFacts({ scope, refreshToken }: { scope: Scope; refre
   }, [o, w, c, open, refreshToken]);
   function applied(revision: FactRevision) {
     reads.current += 1;
+    onChanged();
     setSheet(current => current ? { ...current, fields: current.fields.map(field => field.field_key === revision.field_key && (!field.current || revision.revision >= field.current.revision)
       ? { ...field, current: revision, state: revision.action === "CONFIRM" ? "CONFIRMED" : field.proposals.length ? "PROPOSED" : "MISSING" } : field) } : current);
   }

@@ -27,7 +27,7 @@ generazione LLM, ricerca delle opportunità e approfondimento delle fonti salvat
 La CI della baseline è riuscita; questo stato non attesta la versione attiva sul VPS.
 
 La PR #75 aperta migliora leggibilità della chat e navigazione delle citazioni.
-Il branch `feat/conversation-dossier-release-v1` prosegue i candidati
+Il branch `fix/conversation-flow-consolidation-v1` prosegue i candidati
 `feat/research-focus-v1` e `feat/evidence-grounded-answers-v1`, basati sulla #75:
 scelta del report/bando, risposte strutturate e scheda dati con conferma umana,
 provenienza e storico. Aggiunge mappatura esplicita al Rule Pack governato attivo,
@@ -39,8 +39,12 @@ La revisione interna non modifica l'esito né rilascia il dossier all'esterno.
 Un comando separato registra il rilascio umano e conserva una copia HTML autonoma,
 stampabile anche in PDF dal browser. Una nuova revisione blocca nuovi download
 dei rilasci precedenti; i file già scaricati non sono revocabili. Nessun invio esterno.
+Il consolidamento coordina la preparazione della valutazione con le modifiche note
+ai dati e uniforma i controlli sul risultato salvato e sulle letture consistenti.
 Stato e verifiche mancanti nel
-[checkpoint corrente](docs/agent/checkpoint-conversation-dossier-release-20260927.md).
+[checkpoint corrente](docs/agent/checkpoint-conversation-flow-consolidation-20260927.md).
+La [sequenza di integrazione](docs/runbooks/conversation-flow-integration.md)
+riporta dipendenze, migrazioni preparate e verifiche ancora sospese.
 Per indicazione dell'utente lo sviluppo prosegue senza test/CI e senza nuove PR.
 
 La baseline comprende:

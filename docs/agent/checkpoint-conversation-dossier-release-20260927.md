@@ -1,5 +1,8 @@
 # Ripresa AFOS: rilascio umano e copia esportabile
 
+Checkpoint storico. Il seguito è nel
+[checkpoint di consolidamento](checkpoint-conversation-flow-consolidation-20260927.md).
+
 Data: 27 settembre 2026. Branch `feat/conversation-dossier-release-v1`.
 Base remota: `e674ac9e04ad9fa75590af1f372ddeb9e4e392c2`, dossier interno.
 Il branch prosegue la catena di candidati basata sulla PR #75. Nessuna nuova

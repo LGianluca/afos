@@ -239,12 +239,15 @@ def _proposals(tx: FactTransaction, conversation_id: UUID, rows: tuple):
 
 class ConversationFactService(ConversationService):
     def get_fact_sheet(self, actor, organization_id, workspace_id, conversation_id):
-        with self._scope(actor, organization_id, workspace_id, write=False) as (tx, _, access):
+        with self._scope(actor, organization_id, workspace_id, write=False, lock=True) as (tx, _, access):
             conversation = self._read_conversation(
                 tx, organization_id, workspace_id, conversation_id, write=False,
             )
             # One consistent snapshot against message, report and fact writers.
-            tx.conversation(organization_id, workspace_id, conversation_id, lock=True)
+            self._project(tx, organization_id, workspace_id, conversation.project_id, lock=True)
+            if tx.conversation(organization_id, workspace_id, conversation_id, lock=True) is None:
+                raise ProjectNotFoundError("resource not found")
+            self._require_principal(tx, actor, self._now(), lock=True)
             return self._fact_sheet(tx, conversation, access)
 
     def _fact_sheet(self, tx, conversation, access):

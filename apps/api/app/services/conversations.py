@@ -91,14 +91,18 @@ class ConversationService(ProjectService):
     """
 
     @contextmanager
-    def _scope(self, actor: Actor, organization_id: UUID, workspace_id: UUID, *, write: bool):
+    def _scope(self, actor: Actor, organization_id: UUID, workspace_id: UUID, *,
+               write: bool, lock: bool = False):
         self._require_actor(actor)
         self._uuid(organization_id)
         self._uuid(workspace_id)
         now = self._now()
+        # A consistent read can acquire the normal lock hierarchy without
+        # promoting the caller's permission from READ_PROJECT to UPDATE_PROJECT.
+        lock = write or lock
         with unit_of_work_scope(self._transaction_factory) as tx:
-            self._require_principal(tx, actor, now, lock=write)
-            access = self._workspace_access(tx, actor, organization_id, workspace_id, lock=write)
+            self._require_principal(tx, actor, now, lock=lock)
+            access = self._workspace_access(tx, actor, organization_id, workspace_id, lock=lock)
             self._require_permission(
                 access,
                 ProjectPermission.UPDATE_PROJECT if write else ProjectPermission.READ_PROJECT,

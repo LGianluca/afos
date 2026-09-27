@@ -20,9 +20,9 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | Evidenze documentali dalla conversazione | Implementato su `feat/conversation-document-evidence-v1`, senza test/CI né PR | PDF del dossier del progetto, pagina/estratto/valore verificati dall'utente e snapshot della provenienza |
 | Dossier interno dalla conversazione | Implementato su `feat/conversation-internal-dossier-v1`, senza test/CI né PR | Dossier storico, requisiti e prove collegati, revisioni umane con note e storico |
 | Rilascio ed esportazione del dossier | Implementato su `feat/conversation-dossier-release-v1`, senza test/CI né PR | Rilascio umano distinto dalla revisione, HTML persistito e download autorizzato |
-| Consolidamento del percorso completo | Proposto | Revisione trasversale dei sorgenti e preparazione della sequenza di integrazione; gate eseguibili sospesi |
+| Consolidamento del percorso completo | Implementato su `fix/conversation-flow-consolidation-v1`, senza test/CI né PR | Preparazioni UI da rinnovare dopo modifiche note, controllo condiviso degli artefatti e letture consistenti; integrazione documentata |
 
-Il [checkpoint corrente](agent/checkpoint-conversation-dossier-release-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-conversation-flow-consolidation-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -57,6 +57,10 @@ Il rilascio è un comando separato con conferma umana, note e copia HTML esatta;
 una nuova revisione blocca nuovi download delle copie precedenti, senza poter
 ritirare file già scaricati. Nessuna generazione PDF lato server o trasmissione
 esterna. Anche la migrazione `0016` è preparata e non applicata.
+Il consolidamento richiede la rilettura della preparazione dopo variazioni note
+a scheda/conversazione e conserva il retry originale in caso di rete incerta.
+La [sequenza di integrazione](runbooks/conversation-flow-integration.md) elenca
+la catena cumulativa e le verifiche sospese. Non sono state aggiunte migrazioni.
 
 Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),
 [OpenRouter](architecture/adr-openrouter-provider-v0.md) e snapshot OpenAPI.

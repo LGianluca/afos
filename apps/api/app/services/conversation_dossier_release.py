@@ -186,6 +186,9 @@ class ConversationDossierReleaseService(ConversationDossierService):
             items = []
             for row in rows[:limit]:
                 item = _saved_summary(row)
+                if (item.evaluation_id != evaluation_id
+                        or item.filename != f"AFOS-dossier-{item.release_id}.html"):
+                    raise PersistenceUnavailableError("saved release history unavailable")
                 items.append(ConversationDossierReleaseItem(
                     **item.model_dump(), download_available=bool(ready and item.review_id == review.review_id
                                                                  and item.content_sha256 == fingerprint),
@@ -202,12 +205,9 @@ class ConversationDossierReleaseService(ConversationDossierService):
                              evaluation_id, release_id):
         self._uuid(evaluation_id)
         self._uuid(release_id)
-        with self._scope(actor, organization_id, workspace_id, write=False) as (tx, _, _):
+        with self._scope(actor, organization_id, workspace_id, write=False, lock=True) as (tx, _, _):
             # Serialize authorization and review/archive changes in the standard lock
             # order, while retaining READ_PROJECT permission for file downloads.
-            self._require_principal(tx, actor, self._now(), lock=True)
-            access = self._workspace_access(tx, actor, organization_id, workspace_id, lock=True)
-            self._require_permission(access, ProjectPermission.READ_PROJECT)
             conversation = self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=True)
             self._require_principal(tx, actor, self._now(), lock=True)
             evaluation = self._evaluation_record(tx, conversation_id, evaluation_id)
@@ -221,7 +221,8 @@ class ConversationDossierReleaseService(ConversationDossierService):
                     or review.content_sha256 != result.content_sha256
                     or _digest(content) != result.content_sha256):
                 raise ProjectConflictError("resource conflict")
-            if (record.content != content or record.review != _public_review(review).model_dump(mode="json")
+            if (result.review_revision != review.revision
+                    or record.content != content or record.review != _public_review(review).model_dump(mode="json")
                     or sha256(record.html.encode()).hexdigest() != result.export_sha256):
                 raise PersistenceUnavailableError("saved export unavailable")
             return ConversationDossierFile(filename=result.filename, media_type="text/html;charset=utf-8",

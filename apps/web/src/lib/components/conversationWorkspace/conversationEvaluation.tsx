@@ -95,9 +95,12 @@ function EvaluationHistory({ scope, active, version }: { scope: Scope; active: b
   </section>;
 }
 
-export function ConversationEvaluation({ scope, projectId }: { scope: Scope; projectId: string }) {
+export function ConversationEvaluation({ scope, projectId, refreshToken }: {
+  scope: Scope; projectId: string; refreshToken: string;
+}) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ConversationEvaluationForm | null>(null);
+  const [formVersion, setFormVersion] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, ConversationMapping>>({});
   const [documentDraft, setDocumentDraft] = useState<Record<string, DocumentDraft>>({});
   const [dossierId, setDossierId] = useState("");
@@ -111,7 +114,9 @@ export function ConversationEvaluation({ scope, projectId }: { scope: Scope; pro
   const [error, setError] = useState<MutationErrorState | null>(null);
   const inFlight = useRef(false); const reads = useRef(0); const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; reads.current += 1; }; }, []);
-  const disabled = loading || busy || pending !== null || stale || !form?.fact_sheet.can_edit;
+  useEffect(() => { setConfirmed(false); }, [refreshToken]);
+  const contextChanged = formVersion !== null && formVersion !== refreshToken;
+  const disabled = loading || busy || pending !== null || stale || contextChanged || !form?.fact_sheet.can_edit;
   const sources = form?.fact_sheet.fields.filter(field => field.state === "CONFIRMED" && field.current?.action === "CONFIRM") ?? [];
   const missing = form?.fields.filter(field => !draft[field.fact_id] && !documentDraft[field.fact_id]) ?? [];
   const incompleteDocuments = Object.values(documentDraft).some(value => !documentDraftReady(value));
@@ -122,7 +127,7 @@ export function ConversationEvaluation({ scope, projectId }: { scope: Scope; pro
     try {
       const next = await afosApi.conversations.evaluationForm(...scope, dossierId || undefined);
       if (reads.current === id && mounted.current) {
-        setForm(next); setDraft({}); setDocumentDraft({}); setPackChosen(false); setStale(false);
+        setForm(next); setFormVersion(refreshToken); setDraft({}); setDocumentDraft({}); setPackChosen(false); setStale(false);
       }
     } catch (e) { if (reads.current === id && mounted.current) setError(toMutationErrorState(e)); }
     finally { if (reads.current === id && mounted.current) setLoading(false); }
@@ -230,7 +235,7 @@ export function ConversationEvaluation({ scope, projectId }: { scope: Scope; pro
         <button type="submit" disabled={disabled || !confirmed || incompleteDocuments || Object.values(draft).some(item => !item.value.trim())}>{busy ? "Valutazione in corso…" : "Valuta e salva snapshot"}</button>
       </>}
     </form>}
-    {stale && form && <p>Ricarica i dati per preparare una nuova valutazione. Le modifiche alla scheda, ai report, ai documenti o al Rule Pack richiedono una nuova revisione delle associazioni.</p>}
+    {(stale || contextChanged) && form && <p role="status">I dati sono cambiati oppure la preparazione è da rinnovare. Ricarica i dati per preparare una nuova valutazione. Le modifiche alla scheda, ai report, ai documenti o al Rule Pack richiedono una nuova revisione delle associazioni.</p>}
     {pending && !busy && <><p>Esito del salvataggio non confermato. Riprova la stessa richiesta per recuperare un'eventuale valutazione già salvata.</p><button type="button" onClick={() => void evaluate()}>Riprova la stessa valutazione</button></>}
     {result && <><p role="status">Valutazione salvata.</p><EvaluationResult result={result} scope={scope} /></>}
     <EvaluationHistory scope={scope} active={open} version={result?.evaluation_id ?? ""} />

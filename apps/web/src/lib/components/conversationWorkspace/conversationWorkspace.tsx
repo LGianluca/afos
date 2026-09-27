@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { afosApi, AfosHttpError, toMutationErrorState, type MutationErrorState } from "@/lib/api/afosApiClient";
@@ -65,6 +65,8 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const scope = [organizationId, workspaceId, conversation.conversation_id] as const;
   const [messages, setMessages] = useState(initialMessages);
   const [turns, setTurns] = useState(initialTurns);
+  const [factsVersion, setFactsVersion] = useState(0);
+  const factsChanged = useCallback(() => setFactsVersion(value => value + 1), []);
   const [draft, setDraft] = useState("");
   const [intent, setIntent] = useState<"conversation" | "opportunity_research">(initialTurns.items[0]?.intent ?? "conversation");
   const [researchFocus, setResearchFocus] = useState<ResearchFocus | null>(() => {
@@ -81,6 +83,8 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
   const busy = useRef(false);
   const pending = useRef<{ key: string; content: string; intent: typeof intent; focus: ResearchFocus | null } | null>(null);
   const latest = turns.items[0];
+  const messageSequence = messages.items.reduce((max, item) => Math.max(max, item.sequence), 0);
+  const conversationVersion = `${latest?.turn_id ?? ""}:${latest?.updated_at ?? ""}:${messageSequence}`;
   const hasSavedReport = turns.items.some(t => t.report_available);
   const budgetBlocked = intent === "opportunity_research"
     ? turns.research_blocked_by_budget : turns.generation_blocked_by_budget;
@@ -160,8 +164,8 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
       <h1 id="conversation-title">{copy.conversation.title}</h1>
       <p>{copy.conversation.notice}</p>
     </header>
-    <ConversationFacts scope={scope} refreshToken={`${latest?.turn_id ?? ""}:${latest?.updated_at ?? ""}:${messages.items.length}`} />
-    <ConversationEvaluation scope={scope} projectId={conversation.project_id} />
+    <ConversationFacts scope={scope} refreshToken={conversationVersion} onChanged={factsChanged} />
+    <ConversationEvaluation scope={scope} projectId={conversation.project_id} refreshToken={`${conversationVersion}:${factsVersion}`} />
     <div className={styles.history} aria-label="Cronologia messaggi" aria-live="polite">
       {!messages.items.length && <p className={styles.empty}>Descrivi il tuo progetto o scrivi una domanda. La conversazione sarà salvata nel progetto.</p>}
       {messages.items.map((m) => <article key={m.message_id} className={m.role === "user" ? styles.user : styles.assistant}>

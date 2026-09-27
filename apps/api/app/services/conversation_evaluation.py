@@ -245,6 +245,30 @@ def _digest(value) -> str:
     return sha256(_json(value).encode()).hexdigest()
 
 
+def _saved_evaluation(record: ConversationEvaluationRecord, conversation_id: UUID) -> ConversationEvaluationRead:
+    """Check the saved public view against its artifact and authorized row identity."""
+    try:
+        artifact = record.artifact
+        if (artifact["schema_version"] not in {
+                "afos.conversation-evaluation/v1", "afos.conversation-evaluation/v2",
+            } or _digest(artifact) != record.artifact_sha256):
+            raise ValueError("invalid artifact")
+        result = ConversationEvaluationRead.model_validate_json(_json(record.detail))
+        saved = ConversationEvaluationRead.model_validate_json(_json(artifact["result"]))
+        detail = result.model_dump(mode="json")
+        summary = {key: detail[key] for key in ConversationEvaluationSummary.model_fields}
+        if (result != saved or record.summary != summary
+                or record.conversation_id != conversation_id or result.conversation_id != conversation_id
+                or result.evaluation_id != record.evaluation_id
+                or result.actor_user_id != record.actor_user_id or result.created_at != record.created_at
+                or artifact["outcome"]["status"] != "COMPLETED"
+                or result.snapshot_sha256 != artifact["snapshot"]["case_snapshot_sha256"]):
+            raise ValueError("invalid evaluation binding")
+        return result
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise PersistenceUnavailableError("saved evaluation unavailable") from None
+
+
 def _context(sheet, now, document_scope=None) -> str:
     data = {"fact_sheet": sheet.model_dump(mode="json"), "as_of": now.date().isoformat()}
     if document_scope is not None:
@@ -381,7 +405,7 @@ class ConversationEvaluationService(ConversationFactService):
     def evaluation_form(self, actor, organization_id, workspace_id, conversation_id, dossier_id=None):
         if dossier_id is not None:
             self._uuid(dossier_id)
-        with self._scope(actor, organization_id, workspace_id, write=False) as (tx, _, access):
+        with self._scope(actor, organization_id, workspace_id, write=False, lock=True) as (tx, _, access):
             conversation = self._read_conversation(
                 tx, organization_id, workspace_id, conversation_id, write=False,
             )
@@ -390,6 +414,7 @@ class ConversationEvaluationService(ConversationFactService):
             if tx.conversation(organization_id, workspace_id, conversation_id, lock=True) is None:
                 raise ProjectNotFoundError("resource not found")
             now = self._now().astimezone(UTC)
+            self._require_principal(tx, actor, now, lock=True)
             selected = self._select(now)
             sheet = self._fact_sheet(tx, conversation, access)
             return ConversationEvaluationForm(
@@ -411,7 +436,7 @@ class ConversationEvaluationService(ConversationFactService):
             previous = tx.evaluation_replay(conversation_id, actor.user_id, request.idempotency_key)
             if previous is not None:
                 self._same_payload(previous.request_hash, fingerprint)
-                return ConversationEvaluationRead.model_validate_json(_json(previous.detail))
+                return _saved_evaluation(previous, conversation_id)
             # Match the intake lock order, then lock the conversation snapshot last.
             document_scope = self._document_scope(tx, conversation, request.dossier_id)
             if tx.conversation(organization_id, workspace_id, conversation_id, lock=True) is None:
@@ -560,7 +585,7 @@ class ConversationEvaluationService(ConversationFactService):
             record = tx.evaluation_read(conversation_id, evaluation_id)
             if record is None:
                 raise ProjectNotFoundError("resource not found")
-            return ConversationEvaluationRead.model_validate_json(_json(record.detail))
+            return _saved_evaluation(record, conversation_id)
 
     def list_evaluations(self, actor, organization_id, workspace_id, conversation_id,
                          *, after=None, limit=50):
@@ -568,8 +593,13 @@ class ConversationEvaluationService(ConversationFactService):
         with self._scope(actor, organization_id, workspace_id, write=False) as (tx, _, _):
             self._read_conversation(tx, organization_id, workspace_id, conversation_id, write=False)
             rows = tx.evaluation_history(conversation_id, after, limit + 1)
-            items = [ConversationEvaluationSummary.model_validate_json(_json(row))
-                     for row in rows[:limit]]
+            try:
+                items = [ConversationEvaluationSummary.model_validate_json(_json(row))
+                         for row in rows[:limit]]
+                if any(item.conversation_id != conversation_id for item in items):
+                    raise ValueError("invalid evaluation history binding")
+            except (ValueError, TypeError):
+                raise PersistenceUnavailableError("saved evaluation history unavailable") from None
             return ConversationEvaluationHistory(
                 items=items, next_cursor=items[-1].evaluation_id if len(rows) > limit else None,
             )
