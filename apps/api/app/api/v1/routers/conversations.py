@@ -33,6 +33,12 @@ from app.api.v1.schemas.conversations import (
     TurnRead,
 )
 from app.services.authentication import AuthenticationService
+from app.services.conversation_facts import (
+    ChangeConversationFactRequest,
+    ConversationFactHistory,
+    ConversationFactRevision,
+    ConversationFactSheet,
+)
 from app.services.conversation_orchestrator import ConversationOrchestrator, ConversationTurnService
 from app.services.opportunity_research import ResearchReport
 
@@ -61,6 +67,68 @@ def create_conversation_router(
         prefix="/v1/organizations/{organization_id}/workspaces/{workspace_id}",
         tags=["conversations"],
     )
+
+    @router.get(
+        "/conversations/{conversation_id}/facts",
+        operation_id="readConversationFactsV1",
+        response_model=ConversationFactSheet,
+        responses=_responses("Conversation facts and unconfirmed proposals"),
+    )
+    def facts(organization_id: str, workspace_id: str, conversation_id: str,
+              request: Request, response: Response):
+        try:
+            service, actor = _actor(runtime_provider(request), request)
+            _reject_query_parameters(request)
+            result = service.get_fact_sheet(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.post(
+        "/conversations/{conversation_id}/facts/{field_key}/revisions",
+        operation_id="changeConversationFactV1", status_code=201,
+        response_model=ConversationFactRevision,
+        responses=_responses("Human fact revision persisted", created=True),
+        openapi_extra=_request_body("ChangeConversationFactRequest"),
+    )
+    async def change_fact(organization_id: str, workspace_id: str, conversation_id: str,
+                          field_key: str, request: Request, response: Response):
+        try:
+            service, actor = await run_in_threadpool(_actor, runtime_provider(request), request)
+            _reject_query_parameters(request)
+            payload = await _payload(request, ChangeConversationFactRequest)
+            result = await run_in_threadpool(
+                service.change_fact, actor, _uuid(organization_id), _uuid(workspace_id),
+                _uuid(conversation_id), field_key, payload,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/facts/{field_key}/history",
+        operation_id="listConversationFactHistoryV1",
+        response_model=ConversationFactHistory,
+        responses=_responses("Human fact revision history, newest first"),
+        openapi_extra=_pagination_contract(),
+    )
+    def fact_history(organization_id: str, workspace_id: str, conversation_id: str,
+                     field_key: str, request: Request, response: Response):
+        try:
+            service, actor = _actor(runtime_provider(request), request)
+            cursor, limit = _pagination(request)
+            result = service.list_fact_history(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
+                field_key, after=cursor, limit=limit,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
 
     @router.post(
         "/conversations",

@@ -11,12 +11,12 @@ from typing import Protocol
 from uuid import UUID
 
 from app.services import conversation_grounded_answer
+from app.services.conversation_facts import ConversationFactService, FactTransaction
 from app.services.conversation_research_context import (
     attach_focused_research,
     attach_saved_research,
     context_audit,
 )
-from app.services.conversations import ConversationService, ConversationTransaction
 from app.services.llm_provider import (
     PROMPT_VERSION,
     GenerationBudget,
@@ -116,7 +116,7 @@ class AttemptRecord:
     provider_audit: dict | None = None
 
 
-class TurnTransaction(ConversationTransaction, Protocol):
+class TurnTransaction(FactTransaction, Protocol):
     def prior_report(self, conversation_id: UUID, before_sequence: int) -> TurnRecord | None: ...
     def turn_for_message(self, message_id: UUID) -> TurnRecord | None: ...
     def turn(self, conversation_id: UUID, turn_id: UUID) -> TurnRecord | None: ...
@@ -137,7 +137,7 @@ class TurnTransaction(ConversationTransaction, Protocol):
     ) -> None: ...
 
 
-class ConversationTurnService(ConversationService):
+class ConversationTurnService(ConversationFactService):
     def create_turn(
         self,
         actor: Actor,

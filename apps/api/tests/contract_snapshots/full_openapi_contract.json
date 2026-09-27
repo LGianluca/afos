@@ -327,6 +327,83 @@
         "title": "CaseFactValueType",
         "type": "string"
       },
+      "ChangeConversationFactRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "CONFIRM",
+              "REVOKE"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "expected_message_sequence": {
+            "minimum": 0,
+            "title": "Expected Message Sequence",
+            "type": "integer"
+          },
+          "expected_revision": {
+            "maximum": 2147483646,
+            "minimum": 0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "proposal_fact_index": {
+            "anyOf": [
+              {
+                "maximum": 11,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposal Fact Index"
+          },
+          "proposal_report_turn_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposal Report Turn Id"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 1600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "expected_revision",
+          "expected_message_sequence",
+          "action"
+        ],
+        "title": "ChangeConversationFactRequest",
+        "type": "object"
+      },
       "ChangeOrganizationRoleRequest": {
         "additionalProperties": false,
         "properties": {
@@ -391,6 +468,332 @@
           "evidence"
         ],
         "title": "Claim",
+        "type": "object"
+      },
+      "ConversationFactField": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationFactRevision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "omitted_proposals": {
+            "title": "Omitted Proposals",
+            "type": "integer"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationFactProposal"
+            },
+            "title": "Proposals",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "MISSING",
+              "PROPOSED",
+              "DIFFERING_PROPOSALS",
+              "CONFIRMED",
+              "REVIEW"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "value_type": {
+            "enum": [
+              "text",
+              "decimal"
+            ],
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_key",
+          "label",
+          "value_type",
+          "state",
+          "current",
+          "proposals",
+          "omitted_proposals"
+        ],
+        "title": "ConversationFactField",
+        "type": "object"
+      },
+      "ConversationFactHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationFactRevision"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ConversationFactHistory",
+        "type": "object"
+      },
+      "ConversationFactProposal": {
+        "additionalProperties": false,
+        "properties": {
+          "declared_at": {
+            "format": "date-time",
+            "title": "Declared At",
+            "type": "string"
+          },
+          "declared_by_name": {
+            "title": "Declared By Name",
+            "type": "string"
+          },
+          "declared_by_user_id": {
+            "format": "uuid",
+            "title": "Declared By User Id",
+            "type": "string"
+          },
+          "message_id": {
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "message_sequence": {
+            "title": "Message Sequence",
+            "type": "integer"
+          },
+          "nature": {
+            "enum": [
+              "USER_DECLARED",
+              "INFERRED"
+            ],
+            "title": "Nature",
+            "type": "string"
+          },
+          "profile_fact_index": {
+            "title": "Profile Fact Index",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "report_finished_at": {
+            "format": "date-time",
+            "title": "Report Finished At",
+            "type": "string"
+          },
+          "report_turn_id": {
+            "format": "uuid",
+            "title": "Report Turn Id",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_turn_id",
+          "profile_fact_index",
+          "report_finished_at",
+          "value",
+          "nature",
+          "message_id",
+          "message_sequence",
+          "quote",
+          "declared_by_user_id",
+          "declared_by_name",
+          "declared_at"
+        ],
+        "title": "ConversationFactProposal",
+        "type": "object"
+      },
+      "ConversationFactRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "CONFIRM",
+              "REVOKE"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_display_name": {
+            "title": "Actor Display Name",
+            "type": "string"
+          },
+          "actor_user_id": {
+            "format": "uuid",
+            "title": "Actor User Id",
+            "type": "string"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/FactProvenance"
+          },
+          "reviewed_message_sequence": {
+            "title": "Reviewed Message Sequence",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "revision_id": {
+            "format": "uuid",
+            "title": "Revision Id",
+            "type": "string"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id"
+          },
+          "source_profile_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Profile Index"
+          },
+          "source_report_turn_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Report Turn Id"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "revision_id",
+          "conversation_id",
+          "field_key",
+          "revision",
+          "action",
+          "value",
+          "actor_user_id",
+          "actor_display_name",
+          "created_at",
+          "reviewed_message_sequence",
+          "source_report_turn_id",
+          "source_message_id",
+          "source_profile_index",
+          "provenance"
+        ],
+        "title": "ConversationFactRevision",
+        "type": "object"
+      },
+      "ConversationFactSheet": {
+        "additionalProperties": false,
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "excluded_proposals": {
+            "title": "Excluded Proposals",
+            "type": "integer"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationFactField"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "message_sequence": {
+            "title": "Message Sequence",
+            "type": "integer"
+          },
+          "reports_truncated": {
+            "title": "Reports Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "message_sequence",
+          "can_edit",
+          "fields",
+          "reports_truncated",
+          "excluded_proposals"
+        ],
+        "title": "ConversationFactSheet",
         "type": "object"
       },
       "ConversationList": {
@@ -1387,6 +1790,120 @@
           "observations"
         ],
         "title": "Fact",
+        "type": "object"
+      },
+      "FactProvenance": {
+        "additionalProperties": false,
+        "properties": {
+          "declared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared At"
+          },
+          "declared_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared By Name"
+          },
+          "declared_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared By User Id"
+          },
+          "kind": {
+            "enum": [
+              "MANUAL",
+              "PROFILE",
+              "CORRECTED_PROFILE",
+              "REVOKED"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Sha256"
+          },
+          "proposal_nature": {
+            "anyOf": [
+              {
+                "enum": [
+                  "USER_DECLARED",
+                  "INFERRED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Nature"
+          },
+          "proposal_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Value"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "report_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Sha256"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "FactProvenance",
         "type": "object"
       },
       "FactSet": {
@@ -9185,6 +9702,954 @@
           }
         },
         "summary": "Read",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/facts": {
+      "get": {
+        "operationId": "readConversationFactsV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationFactSheet"
+                }
+              }
+            },
+            "description": "Conversation facts and unconfirmed proposals",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Facts",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/facts/{field_key}/history": {
+      "get": {
+        "operationId": "listConversationFactHistoryV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "field_key",
+            "required": true,
+            "schema": {
+              "title": "Field Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationFactHistory"
+                }
+              }
+            },
+            "description": "Human fact revision history, newest first",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fact History",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/facts/{field_key}/revisions": {
+      "post": {
+        "operationId": "changeConversationFactV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "field_key",
+            "required": true,
+            "schema": {
+              "title": "Field Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeConversationFactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationFactRevision"
+                }
+              }
+            },
+            "description": "Human fact revision persisted",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change Fact",
         "tags": [
           "conversations"
         ]

@@ -15,10 +15,11 @@ state verificate. Le note operative precedenti restano evidenze storiche.
 | Leggibilità della chat | PR #75 aperta, CI fallita prima degli step | Markdown, tabelle, elenchi e navigazione degli estratti citati |
 | Approfondimento del bando selezionato | Implementato su `feat/research-focus-v1`, senza test/CI né PR | Scelta persistita del report/opportunità e priorità alle evidenze collegate |
 | Risposte ancorate alle evidenze | Implementato su `feat/evidence-grounded-answers-v1`, senza test/CI né PR | Requisiti, importi, date e documenti con citazioni letterali controllate prima del salvataggio |
-| Collegamento al Rule Engine | Successivo | Dati confermati dall'utente e Rule Pack approvati/versionati |
+| Scheda dati confermati | Implementata su `feat/conversation-confirmed-facts-v1`, senza test/CI né PR | Proposte dai messaggi, conferma/correzione/revoca umana, provenienza e storico per campo |
+| Collegamento al Rule Engine | Successivo | Mappatura esplicita dei dati nei Rule Pack approvati/versionati e snapshot per la valutazione |
 | Dossier dalla conversazione | Successivo | Artefatto collegato a progetto, conversazione e snapshot autoritativo |
 
-Il [checkpoint corrente](agent/checkpoint-grounded-answers-20260927.md)
+Il [checkpoint corrente](agent/checkpoint-conversation-facts-20260927.md)
 descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
 assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
@@ -33,6 +34,11 @@ contesto. Il rendering non acquisisce fonti né cambia risposte o report salvati
 Il nuovo candidato struttura le risposte e controlla i riferimenti letterali;
 questa validazione non dimostra la correttezza semantica della sintesi.
 I limiti semantici osservati nella prova #74 restano aperti.
+La scheda conserva dichiarazioni umane relative alla singola conversazione;
+non costituisce verifica documentale, non alimenta ancora LLM o Rule Engine e
+non riusa automaticamente i dati tra conversazioni. Le proposte coprono solo i
+profili dei cinque report più recenti; le differenze segnalate sono confronti
+testuali, non una rilevazione completa delle contraddizioni.
 
 Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),
 [OpenRouter](architecture/adr-openrouter-provider-v0.md) e snapshot OpenAPI.

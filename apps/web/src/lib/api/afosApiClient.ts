@@ -1,4 +1,5 @@
 import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport, ResearchFocus } from "@/lib/types/api/conversations.types";
+import type { FactChange, FactHistory, FactRevision, FactSheet } from "@/lib/types/api/conversationFacts.types";
 import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
@@ -137,6 +138,9 @@ function listPath(path: string, cursor?: string) {
 
 export const afosApi = {
   conversations: {
+    facts: (o: string, w: string, c: string) => request<FactSheet>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/facts`),
+    changeFact: (o: string, w: string, c: string, field: string, payload: FactChange) => post<FactRevision>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/facts/${encodeURIComponent(field)}/revisions`, payload),
+    factHistory: (o: string, w: string, c: string, field: string, cursor?: string) => request<FactHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/facts/${encodeURIComponent(field)}/history${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
     create: (o: string, w: string, key: string, projectId?: string) => post<ConversationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations`, { idempotency_key: key, ...(projectId ? { project_id: projectId } : {}) }),
     list: (o: string, w: string, p: string, cursor?: string) => request<Page<ConversationRead>>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/conversations${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
     messages: (o: string, w: string, c: string, cursor?: string) => request<Page<MessageRead>>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
@@ -212,4 +216,3 @@ export const afosApi = {
     create: (o: string, w: string, p: string, d: string, payload: GovernedEvaluationRequest) => post<GovernedEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/projects/${p}/dossiers/${d}/governed-evaluations`, payload),
   },
 };
-

@@ -26,10 +26,12 @@ generazione LLM, ricerca delle opportunità e approfondimento delle fonti salvat
 La CI della baseline è riuscita; questo stato non attesta la versione attiva sul VPS.
 
 La PR #75 aperta migliora leggibilità della chat e navigazione delle citazioni.
-Il branch `feat/evidence-grounded-answers-v1` prosegue il candidato
-`feat/research-focus-v1`, basato sulla #75: scelta del report/bando e risposte
-strutturate con controllo letterale delle citazioni. Stato e verifiche mancanti nel
-[checkpoint corrente](docs/agent/checkpoint-grounded-answers-20260927.md).
+Il branch `feat/conversation-confirmed-facts-v1` prosegue i candidati
+`feat/research-focus-v1` e `feat/evidence-grounded-answers-v1`, basati sulla #75:
+scelta del report/bando, risposte strutturate e scheda dati con conferma umana,
+provenienza e storico. Il collegamento dei dati ai Rule Pack resta successivo.
+Stato e verifiche mancanti nel
+[checkpoint corrente](docs/agent/checkpoint-conversation-facts-20260927.md).
 Per indicazione dell'utente lo sviluppo prosegue senza test/CI e senza nuove PR.
 
 La baseline comprende:

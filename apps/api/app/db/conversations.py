@@ -9,14 +9,17 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.models.conversation_facts import ConversationFactRevision
 from app.db.models.conversations import (
     Conversation,
     ConversationMessage,
     ConversationTurn,
     ConversationTurnAttempt,
 )
+from app.db.models.user import User
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
+from app.services.conversation_facts import FactReportRecord, FactRevisionRecord
 from app.services.conversation_orchestrator import (
     AttemptRecord,
     ConversationTurnService,
@@ -38,6 +41,64 @@ def _message(row: ConversationMessage) -> MessageRecord:
 
 
 class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
+    def fact_reports(self, conversation_id, limit):
+        rows = self._scalars(select(ConversationTurn).where(
+            ConversationTurn.conversation_id == conversation_id,
+            ConversationTurn.intent == "opportunity_research",
+            ConversationTurn.status == "SUCCEEDED", ConversationTurn.research_report.is_not(None),
+        ).order_by(ConversationTurn.input_sequence.desc()).limit(limit))
+        return tuple(FactReportRecord(r.turn_id, r.input_sequence, r.research_report) for r in rows)
+
+    def fact_report(self, conversation_id, turn_id):
+        row = self._scalar(select(ConversationTurn).where(
+            ConversationTurn.conversation_id == conversation_id, ConversationTurn.turn_id == turn_id,
+            ConversationTurn.intent == "opportunity_research",
+            ConversationTurn.status == "SUCCEEDED", ConversationTurn.research_report.is_not(None),
+        ))
+        return FactReportRecord(row.turn_id, row.input_sequence, row.research_report) if row else None
+
+    def fact_messages(self, conversation_id, ids):
+        return tuple(_message(row) for row in self._scalars(select(ConversationMessage).where(
+            ConversationMessage.conversation_id == conversation_id,
+            ConversationMessage.role == "user", ConversationMessage.message_id.in_(ids),
+        )))
+
+    def fact_user_names(self, ids):
+        return {row.user_id: row.display_name for row in self._scalars(
+            select(User).where(User.user_id.in_(ids))
+        )}
+
+    def fact_current(self, conversation_id, field_key):
+        return self._record(self._scalar(select(ConversationFactRevision).where(
+            ConversationFactRevision.conversation_id == conversation_id,
+            ConversationFactRevision.field_key == field_key,
+        ).order_by(ConversationFactRevision.revision.desc()).limit(1)), FactRevisionRecord)
+
+    def fact_replay(self, conversation_id, user_id, key):
+        return self._record(self._scalar(select(ConversationFactRevision).where(
+            ConversationFactRevision.conversation_id == conversation_id,
+            ConversationFactRevision.actor_user_id == user_id,
+            ConversationFactRevision.idempotency_key == key,
+        )), FactRevisionRecord)
+
+    def fact_history(self, conversation_id, field_key, after, limit):
+        statement = select(ConversationFactRevision).where(
+            ConversationFactRevision.conversation_id == conversation_id,
+            ConversationFactRevision.field_key == field_key,
+        )
+        if after is not None:
+            cursor = self._scalar(statement.where(ConversationFactRevision.revision_id == after))
+            if cursor is None:
+                raise ProjectValidationError("fact cursor is invalid")
+            statement = statement.where(ConversationFactRevision.revision < cursor.revision)
+        return tuple(self._record(row, FactRevisionRecord) for row in self._scalars(
+            statement.order_by(ConversationFactRevision.revision.desc()).limit(limit)
+        ))
+
+    def add_fact_revision(self, record):
+        self._add(ConversationFactRevision(**asdict(record)))
+        self._flush()
+
     def prior_report(self, conversation_id, before_sequence):
         row = self._scalar(
             select(ConversationTurn)

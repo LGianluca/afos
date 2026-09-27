@@ -9,6 +9,7 @@ const MAX_REQUEST_BYTES = 1_048_576;
 const SESSION_COOKIE_NAME = "afos_session";
 const SESSION_MAX_AGE_SECONDS = "2592000";
 const UUID_SEGMENT = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const FACT_FIELD_SEGMENT = "(?:company_name|activity|company_size|registered_office|operating_site|investment_location|territory_context|investment_description|expense_description|investment_amount|timing)";
 const COOKIE_OCTETS = /^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]+$/;
 const HTTP_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT$/;
 
@@ -23,6 +24,9 @@ function route(pattern: string, method: string, allowsListQuery = false): RouteR
 }
 
 const allowedRoutes: readonly RouteRule[] = [
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/facts`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/facts/${FACT_FIELD_SEGMENT}/revisions`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/facts/${FACT_FIELD_SEGMENT}/history`, "GET", true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/turns`, "POST"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/turns`, "GET", true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/turns/${UUID_SEGMENT}/attempts`, "POST"),
@@ -423,11 +427,29 @@ async function proxy(request: NextRequest, path: string[]) {
       payload = JSON.parse(text);
       if (!payload || Array.isArray(payload) || typeof payload !== "object") throw new Error();
       const isMessage = route.endsWith("/messages") || route.endsWith("/turns");
-      const allowed = route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
+      const isFact = route.endsWith("/revisions") && route.includes("/facts/");
+      const allowed = isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
       if (payload.intent !== undefined && payload.intent !== "conversation" && payload.intent !== "opportunity_research") throw new Error();
       const uuid = new RegExp(`^${UUID_SEGMENT}$`);
       if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
           typeof payload.idempotency_key !== "string" || !uuid.test(payload.idempotency_key)) throw new Error();
+      if (isFact) {
+        if (typeof payload.expected_revision !== "number" || !Number.isSafeInteger(payload.expected_revision) ||
+            payload.expected_revision < 0 || payload.expected_revision > 2147483646 ||
+            typeof payload.expected_message_sequence !== "number" || !Number.isSafeInteger(payload.expected_message_sequence) ||
+            payload.expected_message_sequence < 0 || typeof payload.action !== "string" ||
+            !["CONFIRM", "REVOKE"].includes(payload.action)) throw new Error();
+        const source = payload.proposal_report_turn_id;
+        const index = payload.proposal_fact_index;
+        if ((source == null) !== (index == null) || (source != null &&
+            (typeof source !== "string" || !uuid.test(source) || typeof index !== "number" ||
+             !Number.isInteger(index) || index < 0 || index > 11))) throw new Error();
+        if (payload.action === "REVOKE") {
+          if (payload.value != null || source != null) throw new Error();
+        } else if (typeof payload.value !== "string" || !payload.value.trim() ||
+                   [...payload.value].length > 1600 || payload.value.includes("\u0000") ||
+                   new TextEncoder().encode(payload.value).length > 6400) throw new Error();
+      }
       const reportTurn = payload.research_report_turn_id;
       const opportunity = payload.research_opportunity_index;
       if (reportTurn !== undefined && reportTurn !== null &&
@@ -518,4 +540,3 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 export async function DELETE(request: NextRequest, context: RouteContext) {
   return proxy(request, (await context.params).path);
 }
-

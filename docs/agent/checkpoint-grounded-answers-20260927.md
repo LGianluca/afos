@@ -1,5 +1,8 @@
 # Ripresa AFOS: risposte strutturate collegate alle evidenze
 
+Checkpoint storico del blocco precedente. Prosecuzione nel
+[checkpoint della scheda dati](checkpoint-conversation-facts-20260927.md).
+
 Data: 27 settembre 2026. Branch `feat/evidence-grounded-answers-v1`.
 Base remota: `36b693b2eee5ced3699d2d8a90e46a3d7edc64e8`, candidato di selezione
 del report/bando. La catena include la PR #75 aperta, non integrata, e il blocco
