@@ -1,32 +1,50 @@
 # Roadmap operativa AFOS
 
-Aggiornata il 2026-09-07. Questa sequenza sostituisce la precedente indicazione
-di collegare subito la conversazione al dossier. Le capability deterministiche
-già presenti restano disponibili; la sequenza riguarda il prossimo valore operativo.
+Aggiornata il 2026-09-27 dopo lettura del repository remoto. Baseline `main`
+`f827cfcd5272411c46ccf0c5957de719531740b0`: PR #74 integrata il 9 settembre,
+[CI della baseline riuscita](https://github.com/LGianluca/afos/actions/runs/34343787262).
+La versione in esecuzione su PC/VPS e le modifiche locali non pubblicate non sono
+state verificate. Le note operative precedenti restano evidenze storiche.
 
-| Blocco | Stato e risultato atteso | Gate |
+| Blocco | Stato | Risultato |
 | --- | --- | --- |
-| Conversazione persistente | Base #71: progetto come contesto e messaggi recuperabili | Contratti tenant-scoped e persistenza |
-| Conversation LLM Slice v0 | #72: implementazione e test offline completati; smoke live pendente | CI sullo SHA integrato; smoke locale separato, nessuna alpha LLM dichiarata sul VPS |
-| Ricerca documentata opportunità v0 | Implementata per revisione: profilo conversazionale, discovery Responses, HTML/PDF limitati, report persistito e riapribile, avvio research senza registry | Revisione PR e CI sull'HEAD consegnato; smoke reale ancora pendente |
-| Collegamento al Rule Engine | Successivo: usare solo Rule Pack approvati/versionati quando esistono, conservando input e provenienza | PASS/FAIL/UNKNOWN/NOT_APPLICABLE/CONFLICT solo dal core deterministico |
-| Dossier governato | Successivo: artefatto legato a progetto/conversazione e snapshot autoritativo | Revisione e rilascio umano prima dell'uso esterno |
+| Conversazione persistente | Integrata, #71 | Progetto come contesto, messaggi recuperabili |
+| Conversation LLM Slice v0 | Integrata, #72 | Turni, tentativi e risposte persistenti |
+| Ricerca documentata opportunità v0 | Integrata, #73 | Profilo, discovery, acquisizione HTML/PDF e report riapribile |
+| OpenRouter e approfondimento delle fonti | Integrato, #74 | Discovery Exa diretta, riuso dell'ultimo report, audit e blocco budget |
+| Leggibilità della chat | In sviluppo sul branch `feat/conversation-readability-v1` | Markdown, tabelle, elenchi e navigazione degli estratti citati |
+| Approfondimento del bando selezionato | Proposto, da progettare | Scelta del report/opportunità e priorità alle fonti pertinenti |
+| Risposte ancorate alle evidenze | Proposto, da progettare | Requisiti, date e importi strutturati e collegati agli estratti |
+| Collegamento al Rule Engine | Successivo | Dati confermati dall'utente e Rule Pack approvati/versionati |
+| Dossier dalla conversazione | Successivo | Artefatto collegato a progetto, conversazione e snapshot autoritativo |
 
-Il [report unico del prossimo blocco](agent/opportunity-research-v0-report.md)
-contiene esito dell'implementazione autorizzata e proposta storica. Il contratto effettivo
-è nell'[ADR](architecture/adr-opportunity-research-v0.md) e negli snapshot OpenAPI.
-Il [runbook ricerca](runbooks/opportunity-research-development-smoke.md) descrive
-configurazione e smoke reale separato; nessun merge o deploy implicito.
+Il [checkpoint corrente](agent/checkpoint-conversation-readability-20260927.md)
+descrive il perimetro del blocco in sviluppo. La numerazione delle nuove PR sarà
+assegnata da GitHub; i blocchi proposti non sono dichiarati implementati.
 
-La ricerca assistita non certifica ammissibilità né completezza del mercato:
-preferenza a fonti ufficiali, distinzione fra risultati di ricerca e documenti
-letti, stati temporali motivati, incertezze e copertura esplicite.
-Fonti e documenti sono dati non fidati. Nessun catalogo universale, vector database
-o moltiplicazione di agenti in questo blocco.
+## Contratti e limiti conservati
 
-La scelta del modello e le credenziali restano configurazione esterna e rimandata;
-la loro assenza non blocca progettazione e test offline.
-[Procedura smoke Conversation LLM](runbooks/conversation-llm-development-smoke.md).
+La ricerca assistita conserva fonti, estratti, profilo e provenienza; non produce
+esiti di ammissibilità. PASS/FAIL/UNKNOWN/NOT_APPLICABLE/CONFLICT restano esiti del
+core deterministico. Il dossier esterno richiede revisione e rilascio umano.
+La chat usa soltanto l'ultimo report precedente e passaggi entro il limite di
+contesto. Il rendering non acquisisce fonti né cambia risposte o report salvati.
+I limiti semantici osservati nella prova #74 restano aperti.
 
-PR #70 segue il proprio percorso indipendente. Nessun merge implicito di #70,
-deploy o intervento VPS è parte di questa roadmap.
+Contratti: [ricerca](architecture/adr-opportunity-research-v0.md),
+[OpenRouter](architecture/adr-openrouter-provider-v0.md) e snapshot OpenAPI.
+La configurazione dei provider e le credenziali restano esterne al repository.
+
+## Flusso di sviluppo
+
+Per indicazione dell'utente, sviluppo a blocchi senza esecuzioni continue delle
+suite API/web. Per il blocco di leggibilità: controllo TypeScript e verifica
+mirata del renderer; nessuna full suite, build, inferenza o prova live locale.
+Aprire la PR quando il diff è consolidato. La CI automatica esistente resta il
+gate sul candidato: parte su PR verso main e push a main; nessun rilancio manuale
+o duplicazione locale delle suite. Dichiarare le verifiche non eseguite.
+
+PR #70 segue un percorso indipendente. Il branch `feat/opportunity-research-v0`
+conserva un commit documentale post-merge, `585e886`, da consultare se si recupera
+la prova storica #73; non contiene funzionalità applicative mancanti in main.
+Merge, deploy e interventi sul VPS richiedono autorizzazione esplicita.

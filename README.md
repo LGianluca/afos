@@ -13,19 +13,26 @@ Il primo MVP è intenzionalmente circoscritto:
 
 ## Roadmap operativa
 
-La ricerca documentata delle opportunità è il prossimo valore operativo, anche senza Rule Pack.
+La ricerca documentata delle opportunità è integrata, anche senza Rule Pack.
 Vedi [roadmap aggiornata](docs/roadmap.md), [contratto implementato](docs/architecture/adr-opportunity-research-v0.md)
 e [configurazione/smoke ricerca](docs/runbooks/opportunity-research-development-smoke.md).
 Rule Engine e dossier governato restano sviluppi successivi del percorso conversazionale.
 
 ## Stato
 
-`Gate 0 — Technical spike`
+Baseline remota al 27 settembre 2026: `main` a `f827cfc`, merge della PR #74
+del 9 settembre. Le PR #71–#74 hanno integrato conversazioni persistenti,
+generazione LLM, ricerca delle opportunità e approfondimento delle fonti salvate.
+La CI della baseline è riuscita; questo stato non attesta la versione attiva sul VPS.
 
-La baseline iniziale comprende:
+Il blocco in sviluppo migliora la leggibilità della chat e la navigazione delle
+citazioni. Stato e verifiche nel [checkpoint](docs/agent/checkpoint-conversation-readability-20260927.md).
+
+La baseline comprende:
 
 - frontend React/TypeScript;
 - API FastAPI/Python;
+- progetti e conversazioni persistenti, generazione LLM e report di ricerca;
 - Rule Engine deterministico con logica a cinque stati;
 - Rule Pack versionati;
 - test automatici e CI;
@@ -39,13 +46,15 @@ apps/api                 API, dominio e Rule Engine (namespace Python `app`)
 rule-packs               fonti, interpretazioni, regole e test normativi
 evaluation               dataset e fixture di valutazione
 docs                     architettura, ADR e specifiche
-supabase                 migrazioni, RLS e test database
+apps/api/alembic         migrazioni PostgreSQL
 ```
 
 ## Avvio rapido
 
-Le istruzioni eseguibili saranno consolidate durante Gate 0. Non usare ancora
-questa baseline in produzione o per dossier destinati a clienti.
+Per lo sviluppo conversazionale consultare il [runbook ricerca](docs/runbooks/opportunity-research-development-smoke.md)
+e la [configurazione locale OpenRouter](docs/runbooks/pr74-saved-research-followup.md).
+I checkpoint descrivono prove storiche: credenziali, budget, processi e versione
+effettivamente avviata vanno verificati nell'ambiente interessato.
 
 ### API e registry server-controlled
 
@@ -66,7 +75,10 @@ Il deployment configura path assoluti distinti:
 - `AFOS_RULE_PACK_RELEASE_REGISTRY_PATH` per il registry legacy v0;
 - `AFOS_GOVERNED_RULE_PACK_RELEASE_REGISTRY_PATH` per il registry governed v1.
 
-Almeno uno dei due deve essere presente. Un bootstrap v2-only configura soltanto il
+Nel profilo `governed` almeno uno dei due deve essere presente. Il profilo
+`AFOS_RUNTIME_PROFILE=research` consente l'avvio della ricerca senza registry;
+le capability deterministiche non configurate restano indisponibili.
+Un bootstrap v2-only configura soltanto il
 secondo; v1 resta esposta ma risponde 503 `SERVICE_UNAVAILABLE`. Analogamente, una
 capability v2 non configurata risponde 503. I file vengono letti e rivalidati una
 sola volta durante il bootstrap.
@@ -78,7 +90,7 @@ Sono accettati soltanto URL HTTP(S) senza credenziali, query string o fragment; 
 configurazione assente o invalida mantiene chiusa la shell autenticata. Il browser
 chiama il BFF same-origin e non riceve il valore della configurazione upstream.
 
-Sono operative le funzioni autenticate di tenant, progetti e intake metadati e la
+Sono implementate le funzioni autenticate di tenant, progetti, upload documenti e la
 valutazione governed PR65A/PR65B. Il BFF espone soltanto il form tenant-scoped
 autoritativo e il comando di valutazione; accetta UUID canonici lowercase, rifiuta
 query inattese, JSON ambiguo o oltre limite e non inoltra `Set-Cookie` per questi
@@ -97,10 +109,12 @@ snapshot ID/hash, misura, Rule Pack, esito, reason code e missing fact paths;
 l'input è costruito esclusivamente dal `value_type` governato e fallisce chiuso su
 binding non supportati.
 
-Il frontend non espone modalità demo, sorgenti mock o dati operativi locali. Le
-conversazioni e le cartelle operative restano non disponibili finché non esisterà un
-contratto backend tenant-scoped. Gli endpoint legacy di pre-eligibility non sono
-usati dal frontend.
+Il frontend usa i contratti backend tenant-scoped per conversazioni, messaggi,
+turni e report persistiti. Riaprire una conversazione o un report non genera nuove
+risposte. L'approfondimento usa l'ultimo report precedente entro il limite di
+contesto; scelta esplicita del bando e integrazione conversazionale con il Rule
+Engine restano blocchi successivi. Il frontend non espone modalità demo e non
+usa gli endpoint legacy di pre-eligibility.
 
 Da `apps/api`, avviare la composition root configurata con:
 

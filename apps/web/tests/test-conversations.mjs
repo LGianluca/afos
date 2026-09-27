@@ -158,6 +158,11 @@ try {
   await page.getByRole("heading", { name: "Voucher sintetico UI", exact: true }).waitFor();
   assert.equal(generations, 4, "research reload must not call provider");
   await page.getByRole("link", { name: "Fonte s1, page:1" }).click();
+  const citedPassage = page.locator('details[id$="-s1-passage-page:1"]');
+  await expect(citedPassage).toHaveAttribute("open", "");
+  await expect(citedPassage).toBeFocused();
+  await expect(citedPassage.getByText("Domande aperte per PMI.", { exact: false })).toBeVisible();
+  assert.equal(generations, 4, "opening a saved citation must not generate a response");
   assert.equal(await page.evaluate(() => window.injected), undefined);
   assert.equal(await page.getByRole("region", { name: "Report ricerca opportunità" }).count(), 2);
   assert.ok(await page.getByLabel("Attività", { exact: true }).evaluate(el => el.getBoundingClientRect().height >= 44), "select text must not be clipped by global input height");

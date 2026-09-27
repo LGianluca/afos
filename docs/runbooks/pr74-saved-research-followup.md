@@ -1,5 +1,10 @@
 # PR74: consultazione della prova eseguita e revisione
 
+> Nota del 27 settembre 2026: la PR #74 è integrata in main (`f827cfc`, 9 settembre).
+> Questo runbook conserva la configurazione e le evidenze della prova locale;
+> lo stato di processi, budget e percorsi non è stato verificato nuovamente.
+> Per lo sviluppo corrente consultare il [checkpoint di ripresa](../agent/checkpoint-conversation-readability-20260927.md).
+
 Stato autoritativo: [checkpoint consolidato](../agent/checkpoint-pr74-session-close-20260908.md).
 La prova live e stata eseguita. PR aperta per revisione, non approvata e non
 pronta al merge per il solo successo tecnico. Servizi locali lasciati attivi.

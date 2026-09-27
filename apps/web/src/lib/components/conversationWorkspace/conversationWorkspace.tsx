@@ -10,6 +10,7 @@ import type { ConversationRead, MessageRead, Page, TurnList, TurnRead } from "@/
 import { copy } from "@/lib/i18n";
 import styles from "./conversationWorkspace.module.scss";
 import { ResearchArtifact } from "./researchReport";
+import { MessageContent } from "./messageContent";
 
 type Scope = { organizationId: string; workspaceId: string };
 
@@ -151,7 +152,10 @@ export function ConversationWorkspace({ organizationId, workspaceId, conversatio
     <div className={styles.history} aria-label="Cronologia messaggi" aria-live="polite">
       {!messages.items.length && <p className={styles.empty}>Descrivi il tuo progetto o scrivi una domanda. La conversazione sarà salvata nel progetto.</p>}
       {messages.items.map((m) => <article key={m.message_id} className={m.role === "user" ? styles.user : styles.assistant}>
-        <strong>{m.role === "user" ? "Tu / team" : "AFOS"}</strong><p>{m.content}</p>
+        <strong>{m.role === "user" ? "Tu / team" : "AFOS"}</strong>
+        {m.role === "assistant"
+          ? <MessageContent content={m.content} className={styles.markdown} tableClassName={styles.tableScroll} />
+          : <p>{m.content}</p>}
       </article>)}
       {messages.next_cursor && <button disabled={phase !== "idle"} onClick={async () => {
         try {

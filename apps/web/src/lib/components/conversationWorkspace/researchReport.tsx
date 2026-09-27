@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { afosApi } from "@/lib/api/afosApiClient";
 import type { ResearchReport } from "@/lib/types/api/conversations.types";
 import styles from "./conversationWorkspace.module.scss";
+import { safeExternalHref } from "./messageContent";
 
 const labels: Record<string, string> = {
   OPEN: "Aperto secondo le fonti", OFFICIALLY_ANNOUNCED: "Apertura ufficialmente annunciata",
@@ -18,9 +19,25 @@ const labels: Record<string, string> = {
   relevance: "Pertinenza", temporal_status: "Stato temporale",
 };
 
-function safeLink(url: string): string | undefined {
-  try { const u = new URL(url); return u.protocol === "https:" && !u.username && !u.password ? u.href : undefined; }
-  catch { return undefined; }
+function passageId(turnId: string, sourceId: string, anchor: string): string {
+  return `${turnId}-${sourceId}-passage-${anchor}`;
+}
+
+function revealEvidence(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  // Expand the passage and its enclosing source before native hash navigation.
+  let element: HTMLElement | null = target;
+  while (element) {
+    if (element instanceof HTMLDetailsElement) element.open = true;
+    element = element.parentElement;
+  }
+  target.focus({ preventScroll: true });
+}
+
+function SourceLink({ url, label }: { url: string; label: string }) {
+  const href = safeExternalHref(url);
+  return href ? <a href={href} target="_blank" rel="noopener noreferrer">{label}</a> : <span>{label}</span>;
 }
 
 export function ResearchArtifact({ scope, turnId }: { scope: readonly [string, string, string]; turnId: string }) {
@@ -49,18 +66,29 @@ export function ResearchArtifact({ scope, turnId }: { scope: readonly [string, s
       <h3>{op.claims.find(cl => cl.field === "measure")?.text ?? `Opportunità ${i + 1}`}</h3>
       <p><strong>{labels[op.temporal_status]}</strong></p>
       {op.claims.map((cl, j) => <div key={j}><p><strong>{labels[cl.field]}</strong> · {labels[cl.nature]}<br />{cl.text}</p>
-        {cl.evidence.map((e, k) => <blockquote key={k}>{e.quote} <a href={`#${turnId}-${e.source_id}`}>Fonte {e.source_id}, {e.anchor}</a></blockquote>)}
+        {cl.evidence.map((e, k) => {
+          const source = report.sources.find(s => s.source_id === e.source_id);
+          const id = source?.passages.some(p => p.anchor === e.anchor)
+            ? passageId(turnId, e.source_id, e.anchor) : source ? `${turnId}-${e.source_id}` : null;
+          return <blockquote key={k}>{e.quote}{" "}{id
+            ? <a href={`#${encodeURIComponent(id)}`} onClick={event => {
+              if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) revealEvidence(id);
+            }}>Fonte {e.source_id}, {e.anchor}</a>
+            : <span>Fonte {e.source_id}, {e.anchor}</span>}</blockquote>;
+        })}
       </div>)}
       {!!op.questions.length && <><h4>Da approfondire</h4><ul>{op.questions.map(q => <li key={q}>{q}</li>)}</ul></>}
     </article>)}
     {report.status !== "NEEDS_INFORMATION" && !report.opportunities.length && <p>{report.status === "PARTIAL" ? "Nessun confronto concluso. Le fonti disponibili richiedono approfondimento." : "Nessuna opportunità individuata nelle fonti consultate; non dimostra che non ne esistano."}</p>}
-    {!!report.sources.length && <><h3>Fonti e acquisizione</h3>{report.sources.map(s => <details key={s.source_id} id={`${turnId}-${s.source_id}`}>
+    {!!report.sources.length && <><h3>Fonti e acquisizione</h3>{report.sources.map(s => <details key={s.source_id} id={`${turnId}-${s.source_id}`} tabIndex={-1}>
       <summary>{s.title} · {labels[s.status]}</summary>
-      <p><a href={safeLink(s.final_url)} target="_blank" rel="noopener noreferrer">{s.final_url}</a></p>
+      <p><SourceLink url={s.final_url} label={s.final_url} /></p>
       <p>Consultata il {new Date(s.acquired_at).toLocaleString("it-IT", { timeZone: "Europe/Rome" })}. {s.official_basis || "Ufficialità non qualificata"}. {s.limitation}</p>
-      {s.passages.map(p => <details key={p.anchor}><summary>Estratto {p.anchor}</summary><p>{p.text}</p></details>)}
+      {s.passages.map(p => <details key={p.anchor} id={passageId(turnId, s.source_id, p.anchor)} tabIndex={-1}>
+        <summary>Estratto {p.anchor}</summary><p>{p.text}</p>
+      </details>)}
     </details>)}</>}
-    {!!report.hits.length && <details><summary>Piste di ricerca (non equivalgono a fonti lette)</summary><ul>{report.hits.map((h, i) => <li key={i}><a href={safeLink(h.url)} target="_blank" rel="noopener noreferrer">{h.title}</a></li>)}</ul></details>}
+    {!!report.hits.length && <details><summary>Piste di ricerca (non equivalgono a fonti lette)</summary><ul>{report.hits.map((h, i) => <li key={i}><SourceLink url={h.url} label={h.title} /></li>)}</ul></details>}
     <h3>Limiti</h3><ul>{report.limitations.map(l => <li key={l}>{l}</li>)}</ul>
   </section>;
 }
