@@ -4750,6 +4750,961 @@
         ]
       }
     },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier": {
+      "get": {
+        "operationId": "readConversationDossierV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDossierRead"
+                }
+              }
+            },
+            "description": "Saved internal dossier and current human review",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dossier",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier/reviews": {
+      "get": {
+        "operationId": "listConversationDossierReviewsV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDossierReviewHistory"
+                }
+              }
+            },
+            "description": "Human dossier review history, newest revision first",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dossier Reviews",
+        "tags": [
+          "conversations"
+        ]
+      },
+      "post": {
+        "operationId": "reviewConversationDossierV1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluation_id",
+            "required": true,
+            "schema": {
+              "title": "Evaluation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewConversationDossierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDossierReview"
+                }
+              }
+            },
+            "description": "Human internal dossier review recorded",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Invalid request",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthApiError"
+                }
+              }
+            },
+            "description": "Authentication required",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Authorization denied",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource not found",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Resource conflict",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Request body exceeds 1048576 bytes",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Unsupported media type",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Internal Project failure",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectApiError"
+                }
+              }
+            },
+            "description": "Project unavailable",
+            "headers": {
+              "Cache-Control": {
+                "description": "Response is not cacheable",
+                "schema": {
+                  "const": "no-store",
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "MIME type sniffing is disabled",
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Review Dossier",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
     "/v1/organizations/{organization_id}/workspaces/{workspace_id}/conversations/{conversation_id}/facts": {
       "get": {
         "operationId": "readConversationFactsV1",
@@ -14624,6 +15579,226 @@
       "title": "ConversationDocumentScope",
       "type": "object"
     },
+    "ConversationDossierContent": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "items": {
+            "$ref": "#/components/schemas/DossierAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "dossier_id": {
+          "title": "Dossier Id",
+          "type": "string"
+        },
+        "dossier_sha256": {
+          "title": "Dossier Sha256",
+          "type": "string"
+        },
+        "evaluation": {
+          "$ref": "#/components/schemas/ConversationEvaluationRead"
+        },
+        "evidence_inventory": {
+          "items": {
+            "$ref": "#/components/schemas/EvidenceInventoryItem"
+          },
+          "title": "Evidence Inventory",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "project_id": {
+          "format": "uuid",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "requirements": {
+          "items": {
+            "$ref": "#/components/schemas/RequirementFinding"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "afos.conversation-dossier/v1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "dossier_id",
+        "project_id",
+        "dossier_sha256",
+        "as_of",
+        "evaluation",
+        "requirements",
+        "evidence_inventory",
+        "actions",
+        "limitations"
+      ],
+      "title": "ConversationDossierContent",
+      "type": "object"
+    },
+    "ConversationDossierRead": {
+      "additionalProperties": false,
+      "properties": {
+        "can_review": {
+          "title": "Can Review",
+          "type": "boolean"
+        },
+        "content": {
+          "$ref": "#/components/schemas/ConversationDossierContent"
+        },
+        "content_sha256": {
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "latest_review": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ConversationDossierReview"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_state": {
+          "enum": [
+            "UNREVIEWED",
+            "REVIEWED",
+            "CHANGES_REQUESTED"
+          ],
+          "title": "Review State",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "content",
+        "content_sha256",
+        "revision",
+        "review_state",
+        "latest_review",
+        "can_review"
+      ],
+      "title": "ConversationDossierRead",
+      "type": "object"
+    },
+    "ConversationDossierReview": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_display_name": {
+          "title": "Actor Display Name",
+          "type": "string"
+        },
+        "actor_user_id": {
+          "format": "uuid",
+          "title": "Actor User Id",
+          "type": "string"
+        },
+        "content_sha256": {
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "REVIEWED",
+            "CHANGES_REQUESTED"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "evaluation_id": {
+          "format": "uuid",
+          "title": "Evaluation Id",
+          "type": "string"
+        },
+        "human_confirmed": {
+          "const": true,
+          "title": "Human Confirmed",
+          "type": "boolean"
+        },
+        "notes": {
+          "title": "Notes",
+          "type": "string"
+        },
+        "review_id": {
+          "format": "uuid",
+          "title": "Review Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "review_id",
+        "evaluation_id",
+        "revision",
+        "content_sha256",
+        "decision",
+        "notes",
+        "human_confirmed",
+        "actor_user_id",
+        "actor_display_name",
+        "created_at"
+      ],
+      "title": "ConversationDossierReview",
+      "type": "object"
+    },
+    "ConversationDossierReviewHistory": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/ConversationDossierReview"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Cursor"
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "title": "ConversationDossierReviewHistory",
+      "type": "object"
+    },
     "ConversationEvaluationField": {
       "additionalProperties": false,
       "properties": {
@@ -18764,6 +19939,56 @@
         "finished_at"
       ],
       "title": "ResearchReport",
+      "type": "object"
+    },
+    "ReviewConversationDossierRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "content_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "REVIEWED",
+            "CHANGES_REQUESTED"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "expected_revision": {
+          "maximum": 2147483646,
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "human_confirmed": {
+          "const": true,
+          "title": "Human Confirmed",
+          "type": "boolean"
+        },
+        "idempotency_key": {
+          "format": "uuid",
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "notes": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "expected_revision",
+        "content_sha256",
+        "decision",
+        "notes",
+        "human_confirmed"
+      ],
+      "title": "ReviewConversationDossierRequest",
       "type": "object"
     },
     "RuleEvaluationStage": {

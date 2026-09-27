@@ -1,5 +1,8 @@
 # Ripresa AFOS: evidenze documentali dalla conversazione
 
+Checkpoint storico. Il [checkpoint corrente](checkpoint-conversation-internal-dossier-20260927.md)
+descrive il successivo dossier interno consultabile e la revisione umana.
+
 Data: 27 settembre 2026. Branch `feat/conversation-document-evidence-v1`.
 Base remota: `4b5792d1e13080777f3fc221cc2e7c830c713279`, valutazione governata.
 La catena include scheda dati, risposte strutturate, selezione del bando e #75.

@@ -34,11 +34,17 @@ from app.api.v1.schemas.conversations import (
 )
 from app.persistence.errors import PersistenceUnavailableError
 from app.services.authentication import AuthenticationService
+from app.services.conversation_dossier import (
+    ConversationDossierRead,
+    ConversationDossierReview,
+    ConversationDossierReviewHistory,
+    ConversationDossierService,
+    ReviewConversationDossierRequest,
+)
 from app.services.conversation_evaluation import (
     ConversationEvaluationForm,
     ConversationEvaluationHistory,
     ConversationEvaluationRead,
-    ConversationEvaluationService,
     EvaluateConversationRequest,
 )
 from app.services.conversation_facts import (
@@ -56,7 +62,7 @@ class ConversationHttpRuntime(Protocol):
     authentication_service: AuthenticationService | None
     service: ConversationTurnService | None
     orchestrator: ConversationOrchestrator | None
-    evaluation_service: ConversationEvaluationService | None
+    evaluation_service: ConversationDossierService | None
 
 
 def _evaluation_actor(runtime, request):
@@ -169,6 +175,67 @@ def create_conversation_router(
             _reject_query_parameters(request)
             result = service.read_evaluation(
                 actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id), _uuid(evaluation_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier",
+        operation_id="readConversationDossierV1", response_model=ConversationDossierRead,
+        responses=_responses("Saved internal dossier and current human review"),
+    )
+    def dossier(organization_id: str, workspace_id: str, conversation_id: str,
+                evaluation_id: str, request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            _reject_query_parameters(request)
+            result = service.read_dossier(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id), _uuid(evaluation_id),
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.post(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier/reviews",
+        operation_id="reviewConversationDossierV1", status_code=201,
+        response_model=ConversationDossierReview,
+        responses=_responses("Human internal dossier review recorded", created=True),
+        openapi_extra=_request_body("ReviewConversationDossierRequest"),
+    )
+    async def review_dossier(organization_id: str, workspace_id: str, conversation_id: str,
+                             evaluation_id: str, request: Request, response: Response):
+        try:
+            service, actor = await run_in_threadpool(_evaluation_actor, runtime_provider(request), request)
+            _reject_query_parameters(request)
+            payload = await _payload(request, ReviewConversationDossierRequest)
+            result = await run_in_threadpool(
+                service.review_dossier, actor, _uuid(organization_id), _uuid(workspace_id),
+                _uuid(conversation_id), _uuid(evaluation_id), payload,
+            )
+        except Exception as error:
+            return _error(error)
+        response.headers.update(SECURITY_HEADERS)
+        return result
+
+    @router.get(
+        "/conversations/{conversation_id}/evaluations/{evaluation_id}/dossier/reviews",
+        operation_id="listConversationDossierReviewsV1",
+        response_model=ConversationDossierReviewHistory,
+        responses=_responses("Human dossier review history, newest revision first"),
+        openapi_extra=_pagination_contract(),
+    )
+    def dossier_reviews(organization_id: str, workspace_id: str, conversation_id: str,
+                        evaluation_id: str, request: Request, response: Response):
+        try:
+            service, actor = _evaluation_actor(runtime_provider(request), request)
+            cursor, limit = _pagination(request)
+            result = service.list_dossier_reviews(
+                actor, _uuid(organization_id), _uuid(workspace_id), _uuid(conversation_id),
+                _uuid(evaluation_id), after=cursor, limit=limit,
             )
         except Exception as error:
             return _error(error)

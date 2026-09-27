@@ -1,5 +1,7 @@
 # Evidenze documentali nella valutazione conversazionale
 
+Questo contratto è esteso dal [dossier interno e revisione v1](conversation-internal-dossier-v1.md).
+
 Data: 27 settembre 2026. Candidato `feat/conversation-document-evidence-v1`,
 basato su `4b5792d1e13080777f3fc221cc2e7c830c713279`.
 Estende il [blocco di valutazione](conversation-rule-pack-evaluation-v1.md).

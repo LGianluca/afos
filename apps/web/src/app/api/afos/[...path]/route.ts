@@ -25,6 +25,9 @@ function route(pattern: string, method: string, allowsListQuery = false, allowsD
 }
 
 const allowedRoutes: readonly RouteRule[] = [
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations/${UUID_SEGMENT}/dossier`, "GET"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations/${UUID_SEGMENT}/dossier/reviews`, "POST"),
+  route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations/${UUID_SEGMENT}/dossier/reviews`, "GET", true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluation/form`, "GET", false, true),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations`, "POST"),
   route(`v1/organizations/${UUID_SEGMENT}/workspaces/${UUID_SEGMENT}/conversations/${UUID_SEGMENT}/evaluations`, "GET", true),
@@ -438,11 +441,21 @@ async function proxy(request: NextRequest, path: string[]) {
       const isMessage = route.endsWith("/messages") || route.endsWith("/turns");
       const isFact = route.endsWith("/revisions") && route.includes("/facts/");
       const isEvaluation = route.endsWith("/evaluations");
-      const allowed = isEvaluation ? ["idempotency_key", "pack_sha256", "context_sha256", "human_confirmed", "mappings", "dossier_id", "document_mappings"] : isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
+      const isDossierReview = route.endsWith("/dossier/reviews");
+      const allowed = isDossierReview ? ["idempotency_key", "expected_revision", "content_sha256", "decision", "notes", "human_confirmed"] : isEvaluation ? ["idempotency_key", "pack_sha256", "context_sha256", "human_confirmed", "mappings", "dossier_id", "document_mappings"] : isFact ? ["idempotency_key", "expected_revision", "expected_message_sequence", "action", "value", "proposal_report_turn_id", "proposal_fact_index"] : route.endsWith("/turns") ? ["idempotency_key", "content", "intent", "research_report_turn_id", "research_opportunity_index"] : isMessage ? ["idempotency_key", "content"] : route.endsWith("/attempts") ? ["idempotency_key"] : ["idempotency_key", "project_id"];
       if (payload.intent !== undefined && payload.intent !== "conversation" && payload.intent !== "opportunity_research") throw new Error();
       const uuid = new RegExp(`^${UUID_SEGMENT}$`);
       if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
           typeof payload.idempotency_key !== "string" || !uuid.test(payload.idempotency_key)) throw new Error();
+      if (isDossierReview) {
+        if (typeof payload.expected_revision !== "number" || !Number.isSafeInteger(payload.expected_revision) ||
+            payload.expected_revision < 0 || payload.expected_revision > 2147483646 ||
+            typeof payload.content_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(payload.content_sha256) ||
+            typeof payload.decision !== "string" || !["REVIEWED", "CHANGES_REQUESTED"].includes(payload.decision) ||
+            payload.human_confirmed !== true ||
+            typeof payload.notes !== "string" || !payload.notes.trim() || [...payload.notes].length > 2000 ||
+            payload.notes.includes("\u0000") || new TextEncoder().encode(payload.notes).length > 8000) throw new Error();
+      }
       if (isEvaluation) {
         if (payload.human_confirmed !== true || typeof payload.pack_sha256 !== "string" ||
             !/^[0-9a-f]{64}$/.test(payload.pack_sha256) || typeof payload.context_sha256 !== "string" ||

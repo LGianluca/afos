@@ -6,6 +6,7 @@ import { MutationAlert } from "@/lib/components/mutationAlert/mutationAlert";
 import type { ConversationEvaluationForm, ConversationEvaluationHistory, ConversationEvaluationRead, ConversationMapping, EvaluateConversationRequest, EvaluationValueType } from "@/lib/types/api/conversationEvaluation.types";
 import styles from "./conversationWorkspace.module.scss";
 import { DocumentEvidenceEditor, EvaluationDossierPicker, documentDraftReady, emptyDocumentDraft, type DocumentDraft } from "./conversationDocuments";
+import { ConversationDossier } from "./conversationDossier";
 
 type Scope = readonly [string, string, string];
 const date = (value: string) => new Date(value).toLocaleString("it-IT", { timeZone: "Europe/Rome" });
@@ -20,7 +21,7 @@ function initialValue(type: EvaluationValueType, value: string) {
   return pattern.test(value) ? value : "";
 }
 
-function EvaluationResult({ result }: { result: ConversationEvaluationRead }) {
+function EvaluationResult({ result, scope }: { result: ConversationEvaluationRead; scope: Scope }) {
   return <section className={styles.factCard} aria-label="Valutazione salvata">
     <h3>{outcomes[result.outcome]}</h3>
     <p>Valutazione interna del {date(result.created_at)}, richiesta da {result.actor_display_name}. Descrive lo snapshot salvato: successive modifiche ai dati richiedono una nuova valutazione.</p>
@@ -45,6 +46,7 @@ function EvaluationResult({ result }: { result: ConversationEvaluationRead }) {
       </div>)}
     </details>}
     <details><summary>Riferimenti della valutazione</summary><p>ID: {result.evaluation_id}</p><p>Hash snapshot: {result.snapshot_sha256}</p><p>Codici esito: {result.reason_codes.join(", ") || "—"}</p></details>
+    <ConversationDossier key={`${scope.join(":")}:${result.evaluation_id}`} scope={scope} evaluationId={result.evaluation_id} />
   </section>;
 }
 
@@ -89,7 +91,7 @@ function EvaluationHistory({ scope, active, version }: { scope: Scope; active: b
       finally { if (reads.current === id) setBusy(false); }
     }}>Valutazioni precedenti</button>}
     <button type="button" disabled={busy} onClick={() => setReload(value => value + 1)}>Aggiorna storico</button>
-    {detail && <><button type="button" onClick={() => { details.current += 1; setDetail(null); }}>Chiudi dettaglio</button><EvaluationResult result={detail} /></>}
+    {detail && <><button type="button" onClick={() => { details.current += 1; setDetail(null); }}>Chiudi dettaglio</button><EvaluationResult result={detail} scope={scope} /></>}
   </section>;
 }
 
@@ -230,7 +232,7 @@ export function ConversationEvaluation({ scope, projectId }: { scope: Scope; pro
     </form>}
     {stale && form && <p>Ricarica i dati per preparare una nuova valutazione. Le modifiche alla scheda, ai report, ai documenti o al Rule Pack richiedono una nuova revisione delle associazioni.</p>}
     {pending && !busy && <><p>Esito del salvataggio non confermato. Riprova la stessa richiesta per recuperare un'eventuale valutazione già salvata.</p><button type="button" onClick={() => void evaluate()}>Riprova la stessa valutazione</button></>}
-    {result && <><p role="status">Valutazione salvata.</p><EvaluationResult result={result} /></>}
+    {result && <><p role="status">Valutazione salvata.</p><EvaluationResult result={result} scope={scope} /></>}
     <EvaluationHistory scope={scope} active={open} version={result?.evaluation_id ?? ""} />
   </details>;
 }

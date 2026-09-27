@@ -1,6 +1,7 @@
 import type { ConversationRead, MessageRead, TurnRead, TurnList, Page, ResearchReport, ResearchFocus } from "@/lib/types/api/conversations.types";
 import type { FactChange, FactHistory, FactRevision, FactSheet } from "@/lib/types/api/conversationFacts.types";
 import type { ConversationEvaluationForm, ConversationEvaluationHistory, ConversationEvaluationRead, EvaluateConversationRequest } from "@/lib/types/api/conversationEvaluation.types";
+import type { ConversationDossierRead, ConversationDossierReview, ConversationDossierReviewHistory, ReviewConversationDossierRequest } from "@/lib/types/api/conversationDossier.types";
 import { browserAttemptTimeoutMs, GENERATION_INTENT_HEADER } from "./attemptTimeout.ts";
 import type {
   LoginRequest,
@@ -139,6 +140,9 @@ function listPath(path: string, cursor?: string) {
 
 export const afosApi = {
   conversations: {
+    dossier: (o: string, w: string, c: string, e: string) => request<ConversationDossierRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier`),
+    reviewDossier: (o: string, w: string, c: string, e: string, payload: ReviewConversationDossierRequest) => post<ConversationDossierReview>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/reviews`, payload),
+    dossierReviews: (o: string, w: string, c: string, e: string, cursor?: string) => request<ConversationDossierReviewHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations/${e}/dossier/reviews?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
     evaluationForm: (o: string, w: string, c: string, dossier?: string) => request<ConversationEvaluationForm>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluation/form${dossier ? `?dossier_id=${encodeURIComponent(dossier)}` : ""}`),
     evaluate: (o: string, w: string, c: string, payload: EvaluateConversationRequest) => post<ConversationEvaluationRead>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations`, payload),
     evaluations: (o: string, w: string, c: string, cursor?: string) => request<ConversationEvaluationHistory>(`/v1/organizations/${o}/workspaces/${w}/conversations/${c}/evaluations?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),

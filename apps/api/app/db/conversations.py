@@ -10,6 +10,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from app.db.intake import _document, _dossier
+from app.db.models.conversation_dossier_review import ConversationDossierReview
 from app.db.models.conversation_evaluation import ConversationEvaluation
 from app.db.models.conversation_facts import ConversationFactRevision
 from app.db.models.conversations import (
@@ -24,10 +25,8 @@ from app.db.models.dossier import Dossier
 from app.db.models.user import User
 from app.db.projects import SQLAlchemyProjectTransaction
 from app.db.session import acquire_session
-from app.services.conversation_evaluation import (
-    ConversationEvaluationRecord,
-    ConversationEvaluationService,
-)
+from app.services.conversation_dossier import ConversationDossierService, DossierReviewRecord
+from app.services.conversation_evaluation import ConversationEvaluationRecord
 from app.services.conversation_facts import FactReportRecord, FactRevisionRecord
 from app.services.conversation_orchestrator import (
     AttemptRecord,
@@ -50,6 +49,35 @@ def _message(row: ConversationMessage) -> MessageRecord:
 
 
 class SQLAlchemyConversationTransaction(SQLAlchemyProjectTransaction):
+    def dossier_review_current(self, evaluation_id):
+        return self._record(self._scalar(select(ConversationDossierReview).where(
+            ConversationDossierReview.evaluation_id == evaluation_id,
+        ).order_by(ConversationDossierReview.revision.desc()).limit(1)), DossierReviewRecord)
+
+    def dossier_review_replay(self, evaluation_id, user_id, key):
+        return self._record(self._scalar(select(ConversationDossierReview).where(
+            ConversationDossierReview.evaluation_id == evaluation_id,
+            ConversationDossierReview.actor_user_id == user_id,
+            ConversationDossierReview.idempotency_key == key,
+        )), DossierReviewRecord)
+
+    def dossier_review_history(self, evaluation_id, after, limit):
+        statement = select(ConversationDossierReview).where(
+            ConversationDossierReview.evaluation_id == evaluation_id,
+        )
+        if after is not None:
+            cursor = self._scalar(statement.where(ConversationDossierReview.review_id == after))
+            if cursor is None:
+                raise ProjectValidationError("review cursor is invalid")
+            statement = statement.where(ConversationDossierReview.revision < cursor.revision)
+        return tuple(self._record(row, DossierReviewRecord) for row in self._scalars(
+            statement.order_by(ConversationDossierReview.revision.desc()).limit(limit)
+        ))
+
+    def add_dossier_review(self, record):
+        self._add(ConversationDossierReview(**asdict(record)))
+        self._flush()
+
     def evaluation_dossier(self, organization_id, workspace_id, project_id, dossier_id):
         row = self._scalar(select(Dossier).where(
             Dossier.organization_id == organization_id, Dossier.workspace_id == workspace_id,
@@ -423,6 +451,6 @@ def create_conversation_service(session_factory: Callable[[], Session]) -> Conve
 def create_conversation_evaluation_service(session_factory, registry_provider=None):
     if not callable(session_factory):
         raise TypeError("conversation session factory is not callable")
-    return ConversationEvaluationService(
+    return ConversationDossierService(
         lambda: SQLAlchemyConversationTransaction(acquire_session(session_factory)), registry_provider,
     )
