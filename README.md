@@ -1,7 +1,7 @@
 # AFOS — Agentic Finance OS
 
 AFOS è il sistema operativo agentico per la finanza agevolata sviluppato da
-Yepa Research S.r.l.
+Lammino Gianluca.
 
 Il primo MVP è intenzionalmente circoscritto:
 
@@ -126,4 +126,4 @@ La procedura completa, inclusi arresto, cleanup e troubleshooting, è nel
 
 ## Proprietà
 
-Copyright © 2026 Yepa Research S.r.l. Tutti i diritti riservati.
+Copyright © 2026 Lammino Gianluca. Tutti i diritti riservati.
